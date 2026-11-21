@@ -31,8 +31,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   // Top App Perspective Switcher ('customer' | 'rider' | 'inspector')
   String _currentViewMode = 'customer';
 
-  // Customer Form State
-  String _activeTab = 'pickup'; // 'pickup' | 'buy'
+  // Customer Form State (First Buy For Me, Next Pick and Deliver)
+  String _activeTab = 'buy'; // 'buy' | 'pickup'
   int _activeRidersCount = 0;
   bool _isLoadingRiders = false;
   Timer? _pollingTimer;
@@ -59,6 +59,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String _selectedCategoryLabel = '💊 Medicine';
   String _selectedBuyCategory = 'Meat';
   String _selectedBuyCategoryLabel = '🥩 Fresh Meat';
+  String _selectedStoreCategory = 'Rice Shop';
+  String _selectedStoreShop = 'Bismillah Rice & Provision';
   bool _isSenderMe = true;
   bool _isReceiverMe = false;
   bool _isUrgent = false;
@@ -4788,18 +4790,38 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       ),
                       const SizedBox(width: 6),
 
-                      // Direct Customer Support & Helpline Trigger
+                      // Shop '+' Icon: Shop Owner Login Portal
                       GestureDetector(
-                        onTap: () => _launchWhatsAppEnquiry(),
+                        onTap: () => _openShopOwnerLoginDialog(),
                         child: Container(
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
                             color: const Color(0xFF1E293B).withOpacity(0.9),
-                            border: Border.all(color: const Color(0xFF334155)),
+                            border: Border.all(color: const Color(0xFFFC8019)),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.headset_mic_rounded, color: Color(0xFF38BDF8), size: 16),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              const Icon(Icons.storefront_rounded, color: Color(0xFFFB923C), size: 17),
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: Container(
+                                  padding: const EdgeInsets.all(1.5),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFFC8019),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Text(
+                                    '+',
+                                    style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w900),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -4809,7 +4831,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
               const SizedBox(height: 16),
 
-              // Tactile Pill Service Buttons + History Icon Button Row
+              // Tactile Pill Service Buttons (BUY FOR ME FIRST, PICK AND DELIVER NEXT)
               Row(
                 children: [
                   Expanded(
@@ -4823,10 +4845,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: _buildServiceTabButton('pickup', Icons.inventory_2_outlined, 'Pick and Deliver'),
+                            child: _buildServiceTabButton('buy', Icons.storefront_rounded, 'Buy For Me'),
                           ),
                           Expanded(
-                            child: _buildServiceTabButton('buy', Icons.shopping_bag_outlined, 'Buy For Me'),
+                            child: _buildServiceTabButton('pickup', Icons.inventory_2_outlined, 'Pick and Deliver'),
                           ),
                         ],
                       ),
@@ -4857,9 +4879,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
               const SizedBox(height: 12),
 
-              // Form Variant Content
-              if (_activeTab == 'pickup') _buildPickupFormGroup(),
+              // Form Variant Content (First Buy For Me, Next Pick and Deliver)
               if (_activeTab == 'buy') _buildBuyFormGroup(),
+              if (_activeTab == 'pickup') _buildPickupFormGroup(),
 
               const SizedBox(height: 12),
 
@@ -5593,6 +5615,388 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
+  // ── Shop Owner Login Portal Dialog ──────────────────────────────────
+  void _openShopOwnerLoginDialog() {
+    final TextEditingController userCtrl = TextEditingController(text: 'bismillah');
+    final TextEditingController passCtrl = TextEditingController(text: 'zippo123');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) {
+        return Container(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(modalCtx).viewInsets.bottom + 20,
+            top: 20,
+            left: 20,
+            right: 20,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF7ED),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFFEDD5)),
+                        ),
+                        child: const Icon(Icons.storefront_rounded, color: Color(0xFFFC8019), size: 22),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          Text('Shop Owner Portal', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                          Text('14 Melapalayam Stores Console', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                        ],
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    onPressed: () => Navigator.pop(modalCtx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const Text('Shop Username:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+              const SizedBox(height: 4),
+              TextField(
+                controller: userCtrl,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                decoration: InputDecoration(
+                  hintText: 'e.g. bismillah, seenilala, hoteltaj, kajasuper',
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text('Password:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+              const SizedBox(height: 4),
+              TextField(
+                controller: passCtrl,
+                obscureText: true,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                decoration: InputDecoration(
+                  hintText: '••••••••',
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFC8019),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(modalCtx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Logged in as "${userCtrl.text}"! Switched to Shop Owner Portal.'),
+                        backgroundColor: const Color(0xFFFC8019),
+                      ),
+                    );
+                  },
+                  child: const Text('Sign In to Shop Console →', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ── Helper: 2-Column Store Category Card ────────────────────────────
+  Widget _buildStoreCategoryGridCard(String id, String emoji, String title, String subtitle, Color color) {
+    final bool isSelected = _selectedStoreCategory == id;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedStoreCategory = id;
+        });
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: isSelected ? color.withOpacity(0.08) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected ? color : const Color(0xFFE2E8F0),
+            width: isSelected ? 2 : 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 20)),
+                if (isSelected)
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+                color: isSelected ? color : const Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Helper: Partner Shops List for Selected Category ────────────────
+  Widget _buildPartnerShopsListSection() {
+    final Map<String, List<Map<String, dynamic>>> shopsByCategory = {
+      'Rice Shop': [
+        {
+          'name': 'Bismillah Rice & Provision',
+          'landmark': 'Near Periya Pallivasal, Melapalayam Bazaar',
+          'hours': '08:30 AM – 09:30 PM',
+          'items': ['25kg Ponni Boiled Rice (₹1450)', '25kg Idli Rice (₹1320)', '25kg Seeraga Samba (₹2450)'],
+        },
+        {
+          'name': 'Nellai Ponni Rice Mandy',
+          'landmark': 'Opp. Bus Stand Arch, Palayamkottai Road',
+          'hours': '08:30 AM – 09:30 PM',
+          'items': ['25kg Raw Ponni Rice (₹1380)', '25kg Sona Masoori (₹1400)', '25kg Steam Rice (₹1490)'],
+        },
+        {
+          'name': 'Mubarak Rice Traders',
+          'landmark': 'Hameempuram Main Road, Melapalayam',
+          'hours': '08:30 AM – 09:30 PM',
+          'items': ['25kg Kuthiraivali / Ponni (₹1420)', '25kg Idli Rice (₹1300)', '25kg Basmati (₹2600)'],
+        },
+      ],
+      'Bakery': [
+        {
+          'name': 'Seenilala Sweets & Bakery',
+          'landmark': 'Bazaar Corner, Near Roundana',
+          'hours': '07:00 AM – 10:30 PM',
+          'items': ['Tirunelveli Wheat Halwa (₹300/kg)', 'Karupatti Halwa (₹360/kg)', 'Cashew Mysore Pak (₹440/kg)'],
+        },
+        {
+          'name': 'Mohideen Store & Bakery',
+          'landmark': 'Ambai Road, Near Post Office',
+          'hours': '07:00 AM – 10:30 PM',
+          'items': ['Mohideen Wheat Halwa (₹300/kg)', 'Kara Mixture (₹240/kg)', 'Butter Biscuits (₹280/kg)'],
+        },
+        {
+          'name': 'Al-Madina Bakery',
+          'landmark': 'High Ground Road, Melapalayam',
+          'hours': '07:00 AM – 10:30 PM',
+          'items': ['Chicken Puffs (₹25/pc)', 'Egg Puffs (₹20/pc)', 'Sweet Coconut Bun (₹30/pc)', 'Ghee Halwa (₹320/kg)'],
+        },
+      ],
+      'Juice Shop': [
+        {
+          'name': 'AJ Cool Bar',
+          'landmark': 'Near Melapalayam Railway Gate',
+          'hours': '10:00 AM – 11:00 PM',
+          'items': ['Watermelon Juice (₹40)', 'Pomegranate Juice (₹70)', 'Rose Milk with Sabja (₹50)', 'Jigarthanda (₹75)'],
+        },
+        {
+          'name': 'Al Saudia Juice & Shake',
+          'landmark': 'Santhaipettai Market Corner',
+          'hours': '10:00 AM – 11:00 PM',
+          'items': ['Sharjah Shake (₹80)', 'Fig & Honey Shake (₹90)', 'Lime Mint Cooler (₹35)'],
+        },
+      ],
+      'Hotel': [
+        {
+          'name': 'Hotel Taj',
+          'landmark': 'Main Road, Near Clock Tower',
+          'hours': '11:30 AM – 10:30 PM',
+          'items': ['Mutton Dum Biryani (₹220)', 'Chicken 65 Biryani (₹160)', 'Bun Parotta 2 Pcs (₹45)'],
+        },
+        {
+          'name': 'AR Rahuman Hotel',
+          'landmark': 'Melapalayam Bus Stop',
+          'hours': '11:30 AM – 10:30 PM',
+          'items': ['Mutton Biryani (₹210)', 'Chicken Fried Rice (₹130)', 'Chicken Kothu Parotta (₹110)'],
+        },
+        {
+          'name': 'RK Mess & Hotel',
+          'landmark': 'Market Road, Melapalayam',
+          'hours': '11:30 AM – 10:30 PM',
+          'items': ['Full South Indian Meals (₹90)', 'Fish Curry Meals (₹130)', 'Parotta & Salna Set (₹40)'],
+        },
+      ],
+      'Grocery': [
+        {
+          'name': 'Kaja Super Market',
+          'landmark': 'Near Melapalayam Police Station',
+          'hours': '07:30 AM – 10:00 PM',
+          'items': ['Sunflower Oil 1L (₹135)', 'Toor Dal 1kg (₹165)', '30 Farm Eggs Tray (₹195)'],
+        },
+        {
+          'name': 'Star Provision Store',
+          'landmark': 'Big Mosque West Street',
+          'hours': '07:30 AM – 10:00 PM',
+          'items': ['Aashirvaad Atta 5kg (₹245)', 'Sugar 1kg (₹46)', 'Cardamom Tea 250g (₹95)'],
+        },
+        {
+          'name': 'Melai Fresh Grocery',
+          'landmark': 'Uzhavar Sandhai Road, Melapalayam',
+          'hours': '07:30 AM – 10:00 PM',
+          'items': ['Daily Onion & Tomato 2kg (₹85)', 'Potato & Carrot 1kg (₹60)', 'Pure Coconut Oil 1L (₹190)'],
+        },
+      ],
+    };
+
+    final shops = shopsByCategory[_selectedStoreCategory] ?? [];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'PARTNER SHOPS IN $_selectedStoreCategory',
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5),
+            ),
+            const Text(
+              'Direct Shop Price • 0% Markup',
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF16A34A)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ...shops.map((shop) {
+          final isSelected = _buyShopCtrl.text == shop['name'];
+          return Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isSelected ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isSelected ? const Color(0xFF22C55E) : const Color(0xFFE2E8F0),
+                width: isSelected ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        shop['name']!,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDCFCE7),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text('● Open Now', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '📍 ${shop['landmark']} • ⏰ ${shop['hours']}',
+                  style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: (shop['items'] as List<String>).map((item) {
+                    return InkWell(
+                      onTap: () {
+                        setState(() {
+                          _buyShopCtrl.text = shop['name']!;
+                          if (_buyListCtrl.text.isEmpty) {
+                            _buyListCtrl.text = item;
+                          } else if (!_buyListCtrl.text.contains(item)) {
+                            _buyListCtrl.text += '\n$item';
+                          }
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text('+ $item', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ],
+    );
+  }
+
   // Buy For Me Form Group (First Choose Category, then Shop Name, Items to Buy, Delivery Address)
   Widget _buildBuyFormGroup() {
     final currentCat = AppConstants.buyForMeCategories.firstWhere(
@@ -5611,84 +6015,63 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Choose Buy Category First (6 items in 3 columns)
-          const Text(
-            'CHOOSE BUY CATEGORY (பிரிவு தேர்வு செய்க)',
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5),
+          // 1. Clean 2-Column Category Grid (2 Cards Per Row)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'CHOOSE SHOP CATEGORY (2 CARDS PER ROW)',
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFFFEDD5)),
+                ),
+                child: const Text('14 Partner Stores', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          
+          // 2-Column Category Grid
           GridView.count(
-            crossAxisCount: 3,
+            crossAxisCount: 2,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.45,
-            children: AppConstants.buyForMeCategories.map((item) {
-              final isSelected = _selectedBuyCategory == item['id'];
-              return GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _selectedBuyCategory = item['id']!;
-                    _selectedBuyCategoryLabel = '${item['emoji']} ${item['label']}';
-                  });
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFF4FBF0) : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected ? const Color(0xFF76C457) : const Color(0xFFE2E8F0),
-                      width: isSelected ? 1.8 : 1,
-                    ),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(item['emoji']!, style: const TextStyle(fontSize: 16)),
-                      const SizedBox(height: 2),
-                      Text(
-                        item['label']!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                          color: isSelected ? const Color(0xFF172E12) : const Color(0xFF334155),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.6,
+            children: [
+              _buildStoreCategoryGridCard('Rice Shop', '🌾', 'Rice Shop', '25kg Ponni & Basmati Sacks', const Color(0xFFD97706)),
+              _buildStoreCategoryGridCard('Bakery', '🧁', 'Bakery', 'Tirunelveli Halwa (100g-1kg)', const Color(0xFFEA580C)),
+              _buildStoreCategoryGridCard('Juice Shop', '🥤', 'Juice Shop', 'Chilled Juices & Shakes', const Color(0xFFE11D48)),
+              _buildStoreCategoryGridCard('Hotel', '🍛', 'Hotel', 'Dum Biryani & Parotta', const Color(0xFFDC2626)),
+              _buildStoreCategoryGridCard('Grocery', '🛒', 'Grocery', 'Cooking Oils & 30 Eggs Tray', const Color(0xFF15803D)),
+            ],
           ),
 
-          // Manual Entry for Others (like Pick and Deliver)
-          if (_selectedBuyCategory == 'Others') ...[
-            const SizedBox(height: 10),
-            TextField(
-              controller: _customBuyItemCtrl,
-              style: const TextStyle(fontSize: 12),
-              decoration: _cleanInputDecoration('Specify item details manually (பொருள் விபரங்கள் உள்ளிடவும்)...'),
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
+          const SizedBox(height: 14),
 
-          const SizedBox(height: 12),
+          // Partner Shops for selected category
+          _buildPartnerShopsListSection(),
+
+          const SizedBox(height: 14),
 
           // 2. Shop Name Field
-          const Text('SHOP / STALL NAME (கடை பெயர் / இடம்)',
+          const Text('SELECTED PARTNER SHOP (கடை பெயர் / இடம்)',
               style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5)),
           const SizedBox(height: 4),
           TextField(
             controller: _buyShopCtrl,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            decoration: _cleanInputDecoration('e.g. Melapalayam Bazaar / Periya Theru Stall'),
+            decoration: _cleanInputDecoration('e.g. Bismillah Rice / Seenilala Sweets / Hotel Taj'),
           ),
           const SizedBox(height: 10),
 
-          // 3. Items To Buy Field (with dynamic hint per category)
+          // 3. Items To Buy Field
           const Text('ITEMS TO BUY (வாங்க வேண்டிய பொருட்கள்)',
               style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5)),
           const SizedBox(height: 4),
@@ -5696,7 +6079,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             controller: _buyListCtrl,
             maxLines: 2,
             style: const TextStyle(fontSize: 12),
-            decoration: _cleanInputDecoration(itemHint),
+            decoration: _cleanInputDecoration('e.g. 1) 25kg Ponni Boiled Rice (Old Harvest)\n2) 1/2kg Tirunelveli Wheat Halwa'),
           ),
           const SizedBox(height: 10),
           Row(
