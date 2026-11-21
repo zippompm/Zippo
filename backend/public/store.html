@@ -1,0 +1,3422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZIPPO Store — Melapalayam Local Shops & Errand Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            swiggy: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              200: '#FED7AA',
+              400: '#FB923C',
+              500: '#FC8019',
+              600: '#EA580C',
+              700: '#C2410C',
+            },
+            zippo: {
+              50: '#F0FDF4',
+              100: '#DCFCE7',
+              500: '#22C55E',
+              600: '#16A34A',
+              700: '#15803D',
+              900: '#14532D',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start sm:py-6 text-slate-900 bg-slate-900">
+
+  <!-- Desktop Presentation Bar -->
+  <div class="hidden sm:flex items-center justify-between w-full max-w-[480px] mb-2 px-2 text-xs text-slate-400">
+    <div class="flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-zippo-500 live-dot"></span>
+      <span class="font-bold text-white tracking-wide">ZIPPO Melapalayam</span>
+      <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-md border border-slate-700">v2 Isolated</span>
+    </div>
+    <button id="toggleFrameBtn" onclick="toggleFrameWidth()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-3 py-1 rounded-lg border border-slate-700 shadow transition">
+      Expand View
+    </button>
+  </div>
+
+  <!-- Main Mobile App Shell -->
+  <div id="appShell" class="w-full sm:max-w-[480px] min-h-screen sm:min-h-[880px] sm:max-h-[920px] bg-[#F8FAFC] sm:rounded-[36px] sm:border-[6px] sm:border-slate-800 sm:shadow-2xl flex flex-col overflow-hidden relative transition-all duration-200">
+
+    <!-- TOP HEADER BAR (BRAND + ROLE PORTAL BUTTONS + CART + RIDER COUNTER) -->
+    <header class="bg-white px-3.5 pt-3 pb-3 border-b border-slate-200 shadow-2xs z-30 shrink-0">
+      <div class="flex items-center justify-between gap-1.5">
+        
+        <!-- Brand & Location -->
+        <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="backToHome()">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-zippo-500 to-zippo-600 text-white font-display font-extrabold text-lg flex items-center justify-center shadow-md shadow-zippo-500/25 shrink-0">
+            Z
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-sm font-extrabold text-slate-900 truncate">ZIPPO</h1>
+              <span class="text-[10px] font-black bg-zippo-50 text-zippo-700 border border-zippo-200 px-1.5 py-0.2 rounded-md">STORE</span>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate flex items-center gap-1">
+              <span>📍 Melapalayam</span>
+              <span class="text-slate-300">•</span>
+              <span class="text-zippo-600 font-semibold">Direct Shop Price</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Role Portal Icons & Cart -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          
+          <!-- Shield Icon: Rider Login & Console -->
+          <button
+            onclick="openRiderPortal()"
+            title="Rider Console & Incoming Orders"
+            class="relative p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition"
+            aria-label="Rider Portal">
+            <svg class="w-4 h-4 text-slate-800" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+            <span id="riderStatusDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-zippo-500 live-dot"></span>
+          </button>
+
+          <!-- Storefront '+' Icon: Shop Owner Login Portal -->
+          <button
+            onclick="openShopOwnerPortal()"
+            title="Shop Owner Login Portal"
+            class="relative p-2 rounded-xl bg-swiggy-50 hover:bg-swiggy-100 text-swiggy-700 border border-swiggy-200 transition"
+            aria-label="Shop Owner Portal">
+            <svg class="w-4 h-4 text-swiggy-600" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.614A2.993 2.993 0 009 9.35c.828 0 1.579-.336 2.12-.88a3.003 3.003 0 004.256 0c.54.544 1.291.88 2.12.88 1.026 0 1.937-.514 2.482-1.303M3.75 9.35L5.25 4.5h13.5l1.5 4.85" />
+            </svg>
+            <span class="absolute -top-1 -right-1 bg-swiggy-500 text-white text-[9px] font-black w-3.5 h-3.5 rounded-full flex items-center justify-center">+</span>
+          </button>
+
+          <!-- Cart Button -->
+          <button
+            onclick="openCartDrawer()"
+            title="View Cart"
+            class="relative p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition flex items-center gap-1"
+            aria-label="Cart">
+            <svg class="w-4 h-4 text-slate-800" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+            </svg>
+            <span id="cartCountBadge" class="bg-swiggy-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+
+          <!-- Online Riders Counter Pill -->
+          <div class="hidden xs:flex bg-zippo-50 border border-zippo-200 rounded-xl px-2 py-1 text-right items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-zippo-500 live-dot"></span>
+            <span id="onlineRidersText" class="text-[11px] font-extrabold text-zippo-700 whitespace-nowrap">8 Riders</span>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- MAIN HOME TABS: TAB 1 (PICK & DELIVER) vs TAB 2 (BUY FOR ME) -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mt-2.5">
+        <button
+          id="mainTabPick"
+          onclick="switchMainTab('pickup')"
+          class="py-2 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 3.75h-7.5M16.5 7.5a2.25 2.25 0 012.25 2.25v2.25m-2.25-4.5H12m4.5 0v3.75"/></svg>
+          <span>Pick & Deliver</span>
+        </button>
+        <button
+          id="mainTabBuy"
+          onclick="switchMainTab('buy')"
+          class="py-2 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 bg-white text-swiggy-600 shadow-sm border border-slate-200">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.614A2.993 2.993 0 009 9.35c.828 0 1.579-.336 2.12-.88a3.003 3.003 0 004.256 0c.54.544 1.291.88 2.12.88 1.026 0 1.937-.514 2.482-1.303M3.75 9.35L5.25 4.5h13.5l1.5 4.85"/></svg>
+          <span>Buy For Me (Shops)</span>
+          <span class="text-[9px] bg-swiggy-500 text-white font-black px-1.5 py-0.2 rounded-full">14</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENT CONTAINER -->
+    <div id="scrollContainer" class="flex-1 flex flex-col overflow-y-auto pb-28 relative">
+
+      <!-- ======================================================== -->
+      <!-- SECTION 1: PICK AND DELIVER TAB (INTACT V1 ERRAND FLOW)  -->
+      <!-- ======================================================== -->
+      <section id="pickAndDeliverSection" class="hidden p-4 space-y-4">
+        
+        <div class="bg-gradient-to-br from-zippo-900 to-slate-900 rounded-3xl p-4 text-white shadow-md relative overflow-hidden">
+          <div class="relative z-10">
+            <span class="text-[10px] font-black uppercase tracking-wider text-zippo-400 bg-zippo-900/60 border border-zippo-500/30 px-2 py-0.5 rounded-md">Hyper-Local 15-Minute Engine</span>
+            <h2 class="text-base font-extrabold mt-1">Send or Pick Anything in Melapalayam</h2>
+            <p class="text-xs text-slate-300 mt-0.5">Medicines, Lunchbox, Forgotten Keys, Documents, or Small Parcels.</p>
+          </div>
+          <div class="mt-3 flex items-center justify-between text-xs pt-2.5 border-t border-slate-700/60">
+            <span class="text-zippo-300 font-bold">Base Fare: ₹30 up to 2 km</span>
+            <span class="text-slate-300 font-medium">Extra: +₹10/km</span>
+          </div>
+        </div>
+
+        <!-- Errand Form -->
+        <form onsubmit="handleErrandSubmit(event)" class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs space-y-3.5">
+          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">📦 Enter Delivery Details</h3>
+
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Pickup Address & Landmark in Melapalayam:</label>
+            <input id="errandPickupAddr" type="text" required placeholder="e.g., Near Bazaar Big Mosque, Melapalayam" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zippo-500" />
+            <div class="flex flex-wrap gap-1 mt-1.5">
+              <span onclick="setErrandPickup('Melapalayam Bazaar Clock Tower')" class="cursor-pointer text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">Bazaar Clock Tower</span>
+              <span onclick="setErrandPickup('Palayamkottai Bus Stand Arch')" class="cursor-pointer text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">Bus Stand Arch</span>
+              <span onclick="setErrandPickup('Hameempuram Post Office Road')" class="cursor-pointer text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">Hameempuram</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Drop Address & Area:</label>
+            <input id="errandDropAddr" type="text" required placeholder="e.g., High Ground Road, Near Govt Hospital" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zippo-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Your Name:</label>
+              <input id="errandName" type="text" required placeholder="Full Name" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zippo-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">10-Digit Phone:</label>
+              <input id="errandPhone" type="tel" maxlength="10" required placeholder="9842100000" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zippo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Parcel Description:</label>
+            <input id="errandDesc" type="text" required placeholder="e.g., Hot tiffin carrier box / Emergency pharmacy medicine" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zippo-500" />
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-bold text-slate-400">Estimated Fare (2.0 km):</p>
+              <p class="text-base font-extrabold text-slate-900 font-display">₹30 <span class="text-xs font-normal text-slate-500">(Cash on Delivery)</span></p>
+            </div>
+            <button type="submit" class="bg-zippo-600 hover:bg-zippo-700 text-white font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-md transition">
+              Book Rider Now →
+            </button>
+          </div>
+        </form>
+
+        <div class="bg-white rounded-2xl p-3 border border-slate-200 text-slate-600 text-xs flex items-center gap-2">
+          <span class="text-base">🛡️</span>
+          <span>Orders dispatch simultaneously to all online Melapalayam ZIPPO riders.</span>
+        </div>
+
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- SECTION 2: BUY FOR ME (LOCAL SHOPS DIRECTORY & CATALOG)  -->
+      <!-- ======================================================== -->
+      <section id="buyForMeSection" class="p-4 space-y-4">
+
+        <!-- Top Search Bar inside Customer View -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input
+            id="searchInput"
+            type="text"
+            oninput="handleSearch(this.value)"
+            placeholder="Search Seenilala Halwa, Ponni Rice, Biryani, Juice..."
+            class="w-full bg-white hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-2xl pl-10 pr-9 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-swiggy-500 transition shadow-2xs"
+          />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-extrabold text-slate-500 hover:text-slate-800 bg-slate-200 px-1.5 py-0.2 rounded-full">✕</button>
+        </div>
+
+        <!-- Dynamic Category Chips Row (Shown when inside shop or category) -->
+        <div id="categoryChipsBar" class="hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Dynamic Customer Content Container -->
+        <div id="customerDynamicContent" class="space-y-4">
+          <!-- Populated by JS -->
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- FLOATING BOTTOM-RIGHT ZOMATO-STYLE MENU/ITEMS BUTTON -->
+    <!-- Positioned above any active Cart bar -->
+    <button
+      id="floatingMenuBtn"
+      onclick="openSubCategoryJumpModal()"
+      class="hidden fixed sm:absolute bottom-20 right-4 z-40 bg-slate-900/95 hover:bg-slate-900 text-white font-extrabold text-xs px-3.5 py-2.5 rounded-full shadow-xl border border-slate-700 flex items-center gap-2 backdrop-blur-md transition-all active:scale-95">
+      <svg class="w-4 h-4 text-swiggy-400" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+      <span>MENU</span>
+      <span id="floatingMenuCountBadge" class="bg-swiggy-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">2</span>
+    </button>
+
+    <!-- FLOATING BOTTOM CART BAR (CUSTOMER VIEW) -->
+    <div id="floatingCartBar" class="hidden fixed sm:absolute bottom-3 left-3 right-3 z-40 bg-gradient-to-r from-swiggy-600 to-swiggy-500 text-white p-3 rounded-2xl shadow-xl flex items-center justify-between cursor-pointer animate-slide-up" onclick="openCartDrawer()">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-white/20 p-2 rounded-xl">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
+        </div>
+        <div>
+          <p id="barCartItemCount" class="text-xs font-black uppercase tracking-wider">1 Item Added</p>
+          <p id="barCartTotal" class="text-sm font-extrabold font-display">₹300 + ₹30 Delivery</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 text-xs font-black bg-white text-swiggy-700 px-3 py-1.5 rounded-xl shadow-xs">
+        <span>View Cart</span>
+        <span>→</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 1: SUB-CATEGORY JUMP POPOVER (ZOMATO STYLE)                -->
+  <!-- ================================================================= -->
+  <div id="subCatJumpModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeSubCategoryJumpModal()">
+    <div class="w-full sm:max-w-[400px] bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 animate-slide-up space-y-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📑</span>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Browse Menu Categories</h3>
+            <p id="jumpModalShopName" class="text-[11px] text-slate-500">Tap to jump directly to section</p>
+          </div>
+        </div>
+        <button onclick="closeSubCategoryJumpModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <div id="subCatJumpList" class="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 2: SLIDE-OVER / BOTTOM-SHEET CART & CHECKOUT               -->
+  <!-- ================================================================= -->
+  <div id="cartDrawerModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCartDrawer()">
+    <div class="w-full sm:max-w-[460px] max-h-[92vh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-slide-up" onclick="event.stopPropagation()">
+      
+      <!-- Cart Header -->
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-extrabold flex items-center gap-1.5">
+            <span>🛒 Your Melapalayam Cart</span>
+          </h3>
+          <p id="cartShopNameLabel" class="text-[11px] text-slate-300">Direct Mill/Store Rates • 0% Markup</p>
+        </div>
+        <button onclick="closeCartDrawer()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-black flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <!-- Cart Body -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        
+        <!-- Cart Items List -->
+        <div id="cartItemsContainer" class="space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Heavy Load Warning if 25kg Rice Sack present -->
+        <div id="heavyLoadBanner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 text-amber-900 text-xs flex items-center gap-2">
+          <span class="text-lg">🏋️</span>
+          <div>
+            <span class="font-extrabold">Heavy 25kg Sack Added</span>
+            <p class="text-[11px] text-amber-700">A special +₹15 heavy delivery surcharge has been applied for rider bike carry.</p>
+          </div>
+        </div>
+
+        <!-- Bill Details -->
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2 text-xs">
+          <h4 class="font-extrabold text-slate-800 uppercase tracking-wider text-[10px]">Bill Breakdown</h4>
+          <div class="flex justify-between text-slate-600">
+            <span>Item Subtotal</span>
+            <span id="billItemTotal" class="font-bold text-slate-900">₹0</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Base Delivery (up to 2 km)</span>
+            <span class="font-bold text-slate-900">₹30</span>
+          </div>
+          <div id="billExtraDistRow" class="hidden flex justify-between text-slate-600">
+            <span>Extra Distance Fee</span>
+            <span id="billExtraDist" class="font-bold text-slate-900">₹0</span>
+          </div>
+          <div id="billHeavyRow" class="hidden flex justify-between text-amber-800">
+            <span>Heavy Load Fee (25kg Sacks)</span>
+            <span class="font-bold text-amber-900">+₹15</span>
+          </div>
+          <div class="pt-2 border-t border-slate-200 flex justify-between text-sm font-extrabold text-slate-900">
+            <span>Grand Total</span>
+            <span id="billGrandTotal" class="font-display text-base text-swiggy-600">₹0</span>
+          </div>
+        </div>
+
+        <!-- Customer Form (No Login Required) -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <h4 class="font-extrabold text-slate-800 uppercase tracking-wider text-[10px]">Delivery Details (100% Login-Free)</h4>
+          
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-0.5">Customer Name:</label>
+            <input id="checkoutCustomerName" type="text" placeholder="Your Name" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-swiggy-500" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-0.5">10-Digit Phone Number:</label>
+            <input id="checkoutCustomerPhone" type="tel" maxlength="10" placeholder="9842100000" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-swiggy-500" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-0.5">Delivery Address & Landmark:</label>
+            <input id="checkoutCustomerAddress" type="text" placeholder="Door No, Street Name, Landmark" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-swiggy-500" />
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-1">Quick Area Select:</label>
+            <div class="flex flex-wrap gap-1">
+              <span onclick="setCheckoutArea('Melapalayam Bazaar')" class="cursor-pointer text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">Bazaar</span>
+              <span onclick="setCheckoutArea('Palayamkottai Road')" class="cursor-pointer text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">Palayamkottai Rd</span>
+              <span onclick="setCheckoutArea('Hameempuram')" class="cursor-pointer text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">Hameempuram</span>
+              <span onclick="setCheckoutArea('Big Mosque West')" class="cursor-pointer text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">Big Mosque</span>
+              <span onclick="setCheckoutArea('High Ground')" class="cursor-pointer text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">High Ground</span>
+            </div>
+          </div>
+
+          <!-- Payment Options -->
+          <div class="pt-2 border-t border-slate-100">
+            <label class="block text-[11px] font-extrabold text-slate-700 mb-1.5">Payment Method:</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 p-2 rounded-xl border border-swiggy-500 bg-swiggy-50/50 cursor-pointer">
+                <input type="radio" name="payMethod" value="Cash on Delivery" checked class="text-swiggy-600 focus:ring-swiggy-500" />
+                <span class="text-xs font-extrabold text-slate-800">💵 Cash</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                <input type="radio" name="payMethod" value="UPI on Delivery" class="text-swiggy-600 focus:ring-swiggy-500" />
+                <span class="text-xs font-extrabold text-slate-800">📱 UPI on Delivery</span>
+              </label>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Checkout Button Bar -->
+      <div class="p-4 bg-slate-50 border-t border-slate-200 shrink-0">
+        <button
+          id="confirmPlaceOrderBtn"
+          onclick="submitStoreOrder()"
+          class="w-full bg-swiggy-500 hover:bg-swiggy-600 text-white font-extrabold text-sm py-3 rounded-2xl shadow-md transition flex items-center justify-center gap-2 active:scale-98">
+          <span>Place Order Now</span>
+          <span id="btnPayAmount">₹0</span>
+          <span>→</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 3: ORDER SUCCESS & CUSTOMER DELIVERY PIN DISPLAY           -->
+  <!-- ================================================================= -->
+  <div id="orderSuccessModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-[420px] bg-white rounded-3xl p-6 text-center space-y-4 shadow-2xl border border-slate-200 animate-slide-up">
+      <div class="w-16 h-16 rounded-3xl bg-zippo-100 text-zippo-600 flex items-center justify-center mx-auto text-3xl shadow-inner">
+        ✓
+      </div>
+      <div>
+        <span class="text-[10px] font-black uppercase tracking-wider text-zippo-600 bg-zippo-50 border border-zippo-200 px-2.5 py-0.5 rounded-full">Order Placed Successfully</span>
+        <h3 id="successOrderNum" class="text-lg font-extrabold text-slate-900 mt-1">Order #STR-0000</h3>
+        <p id="successShopLabel" class="text-xs text-slate-500 mt-0.5">Dispatched to shop & nearby online riders</p>
+      </div>
+
+      <!-- Customer 4-digit Delivery PIN -->
+      <div class="bg-slate-900 text-white rounded-2xl p-4 space-y-1">
+        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Your 4-Digit Delivery PIN:</span>
+        <div id="successDeliveryPin" class="text-3xl font-black font-display tracking-widest text-zippo-400">
+          6494
+        </div>
+        <p class="text-[11px] text-slate-400">Share this PIN with the ZIPPO rider only when the package reaches your doorstep.</p>
+      </div>
+
+      <div class="text-left bg-slate-50 rounded-2xl p-3 border border-slate-200 text-xs text-slate-600 space-y-1">
+        <div class="flex justify-between">
+          <span class="font-semibold">Estimated Arrival:</span>
+          <span class="font-bold text-slate-900">15 - 20 Mins</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="font-semibold">Total Payable:</span>
+          <span id="successPayableAmount" class="font-extrabold text-swiggy-600">₹0</span>
+        </div>
+      </div>
+
+      <button onclick="closeSuccessModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-2.5 rounded-xl transition">
+        Continue Shopping
+      </button>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 4: SHOP OWNER LOGIN PORTAL (BEHIND STOREFRONT '+' ICON)     -->
+  <!-- ================================================================= -->
+  <div id="ownerLoginModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeShopOwnerPortal()">
+    <div class="w-full max-w-[420px] bg-white rounded-3xl p-5 shadow-2xl border border-slate-200 animate-slide-up space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🏪</span>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Shop Owner Login</h3>
+            <p class="text-[11px] text-slate-500">Partner Store Management Portal</p>
+          </div>
+        </div>
+        <button onclick="closeShopOwnerPortal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <!-- Quick Demo Shop Selector -->
+      <div>
+        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Quick Fill Demo Shop Credentials:</label>
+        <select id="quickFillShopSelect" onchange="handleQuickFillShop(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+          <option value="">-- Choose one of 14 Partner Shops --</option>
+          <!-- Populated by JS -->
+        </select>
+      </div>
+
+      <form onsubmit="handleShopOwnerLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Shop Username:</label>
+          <input id="ownerUsername" type="text" required placeholder="e.g., bismillah, seenilala" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-swiggy-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Password:</label>
+          <input id="ownerPassword" type="password" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-swiggy-500" />
+        </div>
+        <button type="submit" class="w-full bg-swiggy-500 hover:bg-swiggy-600 text-white font-extrabold text-xs py-2.5 rounded-xl shadow transition">
+          Sign In to Shop Console →
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 5: SHOP OWNER ADMIN CONSOLE (ONCE LOGGED IN)                -->
+  <!-- ================================================================= -->
+  <div id="ownerConsoleModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-[500px] max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-slide-up">
+      
+      <!-- Console Header -->
+      <div class="px-4 py-3 bg-[#0F172A] text-white flex items-center justify-between shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-base">🏪</span>
+            <h3 id="ownerShopTitle" class="text-sm font-extrabold truncate">Seenilala Sweets & Bakery</h3>
+          </div>
+          <p id="ownerShopArea" class="text-[11px] text-slate-400 truncate">Melapalayam Bazaar • Partner Console</p>
+        </div>
+        <button onclick="logoutShopOwner()" class="text-[10px] font-extrabold bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 px-2.5 py-1 rounded-lg transition">
+          Logout
+        </button>
+      </div>
+
+      <!-- Shop Operating Hours Bar & Status Switch -->
+      <div class="px-4 py-2.5 bg-amber-50 border-b border-amber-200 text-slate-900 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-extrabold text-amber-900">⏰ Hours:</span>
+          <input id="ownerOpenTime" type="time" class="bg-white border border-amber-300 rounded px-1.5 py-0.5 text-xs font-bold" />
+          <span class="text-xs text-amber-700">to</span>
+          <input id="ownerCloseTime" type="time" class="bg-white border border-amber-300 rounded px-1.5 py-0.5 text-xs font-bold" />
+          <button onclick="saveShopTimings()" class="text-[10px] font-black bg-amber-600 hover:bg-amber-700 text-white px-2 py-1 rounded shadow-xs">Save</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="ownerShopStatusBadge" class="text-[10px] font-extrabold bg-zippo-100 text-zippo-800 px-2 py-0.5 rounded-full">● Open</span>
+          <button id="ownerToggleOpenBtn" onclick="toggleShopManualClose()" class="text-[10px] font-extrabold bg-slate-900 text-white px-2 py-1 rounded">
+            Toggle Status
+          </button>
+        </div>
+      </div>
+
+      <!-- Owner Tabs -->
+      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 border-b border-slate-200 text-xs font-extrabold shrink-0">
+        <button id="ownerTabLive" onclick="switchOwnerTab('live')" class="py-1.5 rounded-lg bg-white text-swiggy-600 shadow-2xs">
+          Live Orders (<span id="ownerLiveCount">0</span>)
+        </button>
+        <button id="ownerTabCatalog" onclick="switchOwnerTab('catalog')" class="py-1.5 rounded-lg text-slate-600 hover:text-slate-900">
+          Catalog & Stock
+        </button>
+        <button id="ownerTabHistory" onclick="switchOwnerTab('history')" class="py-1.5 rounded-lg text-slate-600 hover:text-slate-900">
+          Handover History
+        </button>
+      </div>
+
+      <!-- Owner Tab Contents -->
+      <div class="p-4 overflow-y-auto flex-1 space-y-4">
+        
+        <!-- Tab 1: Live Orders -->
+        <div id="ownerLiveOrdersTab" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Tab 2: Catalog & Stock Manager -->
+        <div id="ownerCatalogTab" class="hidden space-y-4">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Tab 3: Handover History -->
+        <div id="ownerHistoryTab" class="hidden space-y-3">
+          <!-- Populated by JS -->
+        </div>
+
+      </div>
+
+      <!-- Console Footer -->
+      <div class="p-2.5 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 shrink-0">
+        <span class="text-[11px]">Direct Mill Rates • Zero Commission</span>
+        <button onclick="closeShopOwnerConsole()" class="font-extrabold text-slate-800 hover:underline">Close Console</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 6: RIDER CONSOLE & INCOMING ORDERS POOL (BEHIND SHIELD ICON) -->
+  <!-- ================================================================= -->
+  <div id="riderConsoleModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-[460px] max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-slide-up">
+      
+      <!-- Rider Header -->
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-zippo-500 text-slate-950 font-black flex items-center justify-center text-sm">🛵</span>
+          <div>
+            <h3 id="riderNameTitle" class="text-sm font-extrabold">ZIPPO Rider Console</h3>
+            <p id="riderPhoneSubtitle" class="text-[11px] text-slate-400">Melapalayam Active Pool</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="riderOnlineToggleBtn" onclick="toggleRiderOnline()" class="text-[10px] font-black bg-zippo-500 text-slate-950 px-2.5 py-1 rounded-lg">
+            ● ONLINE
+          </button>
+          <button onclick="closeRiderConsole()" class="w-6 h-6 rounded-full bg-slate-800 text-slate-300 font-bold flex items-center justify-center text-xs">✕</button>
+        </div>
+      </div>
+
+      <!-- Rider Pool Orders List -->
+      <div class="p-4 overflow-y-auto flex-1 space-y-4">
+        
+        <!-- Active Trip Card if assigned -->
+        <div id="riderActiveTripContainer" class="hidden">
+          <!-- Populated by JS -->
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">📦 Available Orders Pool</h4>
+            <span id="riderPoolCountBadge" class="text-[10px] font-black bg-swiggy-100 text-swiggy-700 px-2 py-0.5 rounded-full">0 Orders</span>
+          </div>
+          <div id="riderPoolOrdersList" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+      </div>
+
+      <div class="p-3 bg-slate-100 border-t border-slate-200 text-center text-xs text-slate-500 shrink-0">
+        First rider to tap Accept locks order atomically via MongoDB
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast" class="fixed top-5 z-50 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-xl transition-all duration-200 opacity-0 pointer-events-none flex items-center gap-2">
+    <span id="toastIcon">ℹ️</span>
+    <span id="toastMsg">Notification message</span>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- APPLICATION LOGIC & STATE ENGINE                                  -->
+  <!-- ================================================================= -->
+  <script>
+    // API Configuration
+    const API_BASE = window.location.origin && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : 'http://localhost:5000';
+
+    // Visual Constants for Category Cards
+    const CATEGORY_META = {
+      'Rice Shop': {
+        imgUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=400&q=80',
+        subtitle: '25kg Ponni, Idli & Basmati Sacks',
+        tag: 'Heavy Delivery Ready'
+      },
+      'Bakery': {
+        imgUrl: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&q=80',
+        subtitle: 'Tirunelveli Halwa (100g – 1kg)',
+        tag: 'Weight Split Pricing'
+      },
+      'Juice Shop': {
+        imgUrl: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=400&q=80',
+        subtitle: 'Chilled Juices, Rose Milk & Shakes',
+        tag: '15-Min Cold Delivery'
+      },
+      'Hotel': {
+        imgUrl: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=400&q=80',
+        subtitle: 'Dum Biryani, Bun Parotta & Meals',
+        tag: 'Hot Foil-Packed'
+      },
+      'Grocery': {
+        imgUrl: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=400&q=80',
+        subtitle: 'Cooking Oils, Dal, 30 Eggs Tray',
+        tag: 'Direct Counter Rate'
+      },
+      'All': {
+        imgUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80',
+        subtitle: 'Browse All 14 Partner Stores',
+        tag: 'Full Melapalayam List'
+      }
+    };
+
+    const WEIGHT_OPTIONS = [
+      { key: '100g', label: '100g', factor: 0.1 },
+      { key: '250g', label: '250g', factor: 0.25 },
+      { key: '500g', label: '500g', factor: 0.5 },
+      { key: '1kg', label: '1kg', factor: 1.0 }
+    ];
+
+    // Core Reactive State
+    const state = {
+      activeTab: 'buy', // 'pickup' | 'buy'
+      selectedCategory: null, // null = show 2-column Category Grid
+      searchQuery: '',
+      activeCustomerShopId: null, // null = show Shop List or Grid
+      selectedWeights: {}, // { [productId]: '100g' }
+      cart: {
+        shopId: null,
+        shopName: '',
+        items: {} // key: 'prodId__weightKey' -> { prodId, name, weightKey, unitPrice, qty, isHeavy }
+      },
+      onlineRidersCount: 8,
+      isRiderOnline: true,
+      currentRider: {
+        name: 'V Mani',
+        phone: '7639483476',
+        id: 'rider-mani'
+      },
+      loggedInShop: null, // shop owner logged in
+      ownerTab: 'live', // 'live' | 'catalog' | 'history'
+      shops: [
+  {
+    "shopId": "rice-bismillah",
+    "name": "Bismillah Rice & Provision",
+    "username": "bismillah",
+    "password": "zippo123",
+    "category": "Rice Shop",
+    "badge": "BR",
+    "area": "Melapalayam Bazaar",
+    "landmark": "Near Periya Pallivasal, Melapalayam Bazaar",
+    "phone": "+91 98421 11201",
+    "openTime": "08:30",
+    "closeTime": "21:30",
+    "hours": "08:30 AM – 09:30 PM",
+    "distanceKm": 1.2,
+    "deliveryTime": "15 mins",
+    "baseFee": 30,
+    "rating": "4.9",
+    "fallbackColor": "#D97706",
+    "coverUrl": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Boiled & Idli Rice",
+      "Biryani & Basmati"
+    ],
+    "products": [
+      {
+        "id": "p-bis-1",
+        "name": "25kg Ponni Boiled Rice (Old Harvest)",
+        "subCategory": "Boiled & Idli Rice",
+        "desc": "Aged steamed Ponni rice for soft daily meals. Direct mill sack.",
+        "unitLabel": "25 kg Sack",
+        "price": 1450,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-bis-2",
+        "name": "25kg Idli Rice (Salem Special)",
+        "subCategory": "Boiled & Idli Rice",
+        "desc": "Short-grain parboiled rice for fluffy idlis and crispy dosas.",
+        "unitLabel": "25 kg Sack",
+        "price": 1320,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-bis-3",
+        "name": "25kg Seeraga Samba Biryani Rice",
+        "subCategory": "Biryani & Basmati",
+        "desc": "Aromatic small-grain Tamil Nadu biryani rice. Heavy sack.",
+        "unitLabel": "25 kg Sack",
+        "price": 2450,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": true,
+        "fallbackColor": "#92400E",
+        "imgUrl": "https://images.unsplash.com/photo-1516684732162-798a0062be99?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-bis-4",
+        "name": "10kg Royal Basmati (Extra Long Grain)",
+        "subCategory": "Biryani & Basmati",
+        "desc": "Premium extra-long aged Basmati rice for celebratory biryanis.",
+        "unitLabel": "10 kg Bag",
+        "price": 1150,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#78350F",
+        "imgUrl": "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "rice-nellai",
+    "name": "Nellai Ponni Rice Mandy",
+    "username": "nellaiponni",
+    "password": "zippo123",
+    "category": "Rice Shop",
+    "badge": "NP",
+    "area": "Palayamkottai Road",
+    "landmark": "Opp. Bus Stand Arch, Palayamkottai Road",
+    "phone": "+91 98421 11202",
+    "openTime": "08:30",
+    "closeTime": "21:30",
+    "hours": "08:30 AM – 09:30 PM",
+    "distanceKm": 1.8,
+    "deliveryTime": "18 mins",
+    "baseFee": 30,
+    "rating": "4.8",
+    "fallbackColor": "#B45309",
+    "coverUrl": "https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Daily Meals Rice",
+      "Premium & Steam Rice"
+    ],
+    "products": [
+      {
+        "id": "p-nel-1",
+        "name": "25kg Raw Ponni Rice (Fine Grain)",
+        "subCategory": "Daily Meals Rice",
+        "desc": "Non-boiled raw rice perfect for South Indian lunch feasts.",
+        "unitLabel": "25 kg Sack",
+        "price": 1380,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-nel-2",
+        "name": "25kg Sona Masoori (Nellai Harvest)",
+        "subCategory": "Daily Meals Rice",
+        "desc": "Lightweight aromatic medium-grain rice for everyday digestion.",
+        "unitLabel": "25 kg Sack",
+        "price": 1400,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-nel-3",
+        "name": "25kg Ponni Steam Rice (Super Deluxe)",
+        "subCategory": "Premium & Steam Rice",
+        "desc": "Double-steamed crystal clear rice for restaurants and homes.",
+        "unitLabel": "25 kg Sack",
+        "price": 1490,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": true,
+        "fallbackColor": "#92400E",
+        "imgUrl": "https://images.unsplash.com/photo-1516684732162-798a0062be99?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-nel-4",
+        "name": "25kg Black Kavuni Rice (Heritage Chettinad)",
+        "subCategory": "Premium & Steam Rice",
+        "desc": "Superfood organic black sweet rice packed with antioxidants.",
+        "unitLabel": "25 kg Sack",
+        "price": 2800,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": false,
+        "fallbackColor": "#1E293B",
+        "imgUrl": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "rice-mubarak",
+    "name": "Mubarak Rice Traders",
+    "username": "mubarak",
+    "password": "zippo123",
+    "category": "Rice Shop",
+    "badge": "MR",
+    "area": "Hameempuram",
+    "landmark": "Hameempuram Main Road, Melapalayam",
+    "phone": "+91 98421 11203",
+    "openTime": "08:30",
+    "closeTime": "21:30",
+    "hours": "08:30 AM – 09:30 PM",
+    "distanceKm": 2.1,
+    "deliveryTime": "20 mins",
+    "baseFee": 30,
+    "rating": "4.7",
+    "fallbackColor": "#92400E",
+    "coverUrl": "https://images.unsplash.com/photo-1516684732162-798a0062be99?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Wholesale 25kg Sacks",
+      "Wedding & Feast Special"
+    ],
+    "products": [
+      {
+        "id": "p-mub-1",
+        "name": "25kg Kuthiraivali / Ponni Rice",
+        "subCategory": "Wholesale 25kg Sacks",
+        "desc": "Barnyard millet enriched Ponni rice sack for healthy living.",
+        "unitLabel": "25 kg Sack",
+        "price": 1420,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-mub-2",
+        "name": "25kg Idli Rice (Special Polish)",
+        "subCategory": "Wholesale 25kg Sacks",
+        "desc": "Triple-sorted clean Idli rice for quick grinding batter.",
+        "unitLabel": "25 kg Sack",
+        "price": 1300,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-mub-3",
+        "name": "25kg Long Grain Biryani Basmati",
+        "subCategory": "Wedding & Feast Special",
+        "desc": "Master Chef Basmati for marriage feasts and dum dawat.",
+        "unitLabel": "25 kg Sack",
+        "price": 2600,
+        "weightSplit": false,
+        "isHeavy": true,
+        "inStock": true,
+        "fallbackColor": "#78350F",
+        "imgUrl": "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-mub-4",
+        "name": "10kg Jeera Samba (Aromatic Choice)",
+        "subCategory": "Wedding & Feast Special",
+        "desc": "Fragrant Seeraga Samba rice for Melapalayam mutton biryani.",
+        "unitLabel": "10 kg Bag",
+        "price": 1050,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#92400E",
+        "imgUrl": "https://images.unsplash.com/photo-1516684732162-798a0062be99?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "bakery-seenilala",
+    "name": "Seenilala Sweets & Bakery",
+    "username": "seenilala",
+    "password": "zippo123",
+    "category": "Bakery",
+    "badge": "SS",
+    "area": "Bazaar Corner",
+    "landmark": "Bazaar Corner, Near Roundana",
+    "phone": "+91 98421 11204",
+    "openTime": "07:00",
+    "closeTime": "22:30",
+    "hours": "07:00 AM – 10:30 PM",
+    "distanceKm": 0.9,
+    "deliveryTime": "12 mins",
+    "baseFee": 30,
+    "rating": "5.0",
+    "fallbackColor": "#EA580C",
+    "coverUrl": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Tirunelveli Halwa Special",
+      "Ghee Sweets & Savories"
+    ],
+    "products": [
+      {
+        "id": "p-see-1",
+        "name": "Tirunelveli Wheat Halwa",
+        "subCategory": "Tirunelveli Halwa Special",
+        "desc": "Traditional Thamirabarani water fermented wheat milk halwa cooked in pure ghee.",
+        "unitLabel": "per kg",
+        "price": 300,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EA580C",
+        "imgUrl": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-see-2",
+        "name": "Karupatti Halwa (Palm Jaggery)",
+        "subCategory": "Tirunelveli Halwa Special",
+        "desc": "Nutritious organic palm jaggery wheat halwa with rich earthy sweetness.",
+        "unitLabel": "per kg",
+        "price": 360,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#7C2D12",
+        "imgUrl": "https://images.unsplash.com/photo-1599785209707-a456fc1337bb?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-see-3",
+        "name": "Cashew Mysore Pak",
+        "subCategory": "Ghee Sweets & Savories",
+        "desc": "Melt-in-mouth royal ghee Mysore Pak loaded with broken cashews.",
+        "unitLabel": "per kg",
+        "price": 440,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#C2410C",
+        "imgUrl": "https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-see-4",
+        "name": "Kara Sev & Mixture",
+        "subCategory": "Ghee Sweets & Savories",
+        "desc": "Crispy spicy Tirunelveli garlic kara sev mixed with cashew & peanuts.",
+        "unitLabel": "per kg",
+        "price": 240,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1567337710282-00832b415979?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "bakery-mohideen",
+    "name": "Mohideen Store & Bakery",
+    "username": "mohideen",
+    "password": "zippo123",
+    "category": "Bakery",
+    "badge": "MS",
+    "area": "Ambai Road",
+    "landmark": "Ambai Road, Near Post Office",
+    "phone": "+91 98421 11205",
+    "openTime": "07:00",
+    "closeTime": "22:30",
+    "hours": "07:00 AM – 10:30 PM",
+    "distanceKm": 1.4,
+    "deliveryTime": "15 mins",
+    "baseFee": 30,
+    "rating": "4.8",
+    "fallbackColor": "#C2410C",
+    "coverUrl": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Famous Halwa & Sweets",
+      "Evening Snacks & Biscuits"
+    ],
+    "products": [
+      {
+        "id": "p-moh-1",
+        "name": "Mohideen Special Wheat Halwa",
+        "subCategory": "Famous Halwa & Sweets",
+        "desc": "Piping hot ghee halwa served with rich cashew crunch.",
+        "unitLabel": "per kg",
+        "price": 300,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EA580C",
+        "imgUrl": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-moh-2",
+        "name": "Badam Halwa (Almond Rich)",
+        "subCategory": "Famous Halwa & Sweets",
+        "desc": "Decadent pure crushed almond halwa with saffron essence.",
+        "unitLabel": "per kg",
+        "price": 520,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": false,
+        "fallbackColor": "#9A3412",
+        "imgUrl": "https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-moh-3",
+        "name": "Special Kara Mixture",
+        "subCategory": "Evening Snacks & Biscuits",
+        "desc": "Crispy spiced gram flour ribbons with curry leaves & fried garlic.",
+        "unitLabel": "per kg",
+        "price": 240,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1567337710282-00832b415979?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-moh-4",
+        "name": "Salt & Butter Biscuits",
+        "subCategory": "Evening Snacks & Biscuits",
+        "desc": "Freshly baked bakery tea butter biscuits with crumbly texture.",
+        "unitLabel": "per kg",
+        "price": 280,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "bakery-almadina",
+    "name": "Al-Madina Bakery",
+    "username": "almadina",
+    "password": "zippo123",
+    "category": "Bakery",
+    "badge": "AM",
+    "area": "High Ground Road",
+    "landmark": "High Ground Road, Melapalayam",
+    "phone": "+91 98421 11206",
+    "openTime": "07:00",
+    "closeTime": "22:30",
+    "hours": "07:00 AM – 10:30 PM",
+    "distanceKm": 1.6,
+    "deliveryTime": "15 mins",
+    "baseFee": 30,
+    "rating": "4.7",
+    "fallbackColor": "#D97706",
+    "coverUrl": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Hot Puffs & Buns",
+      "Sweets & Cakes"
+    ],
+    "products": [
+      {
+        "id": "p-alm-1",
+        "name": "Chicken Puffs (Crispy Flaky)",
+        "subCategory": "Hot Puffs & Buns",
+        "desc": "Hot oven baked puff pastry stuffed with minced spicy chicken masala.",
+        "unitLabel": "1 pc",
+        "price": 25,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EA580C",
+        "imgUrl": "https://images.unsplash.com/photo-1621236378699-8597fee6a1ce?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-alm-2",
+        "name": "Egg Puffs",
+        "subCategory": "Hot Puffs & Buns",
+        "desc": "Golden crisp pastry loaded with half boiled egg & onion masala.",
+        "unitLabel": "1 pc",
+        "price": 20,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-alm-3",
+        "name": "Sweet Coconut Bun",
+        "subCategory": "Hot Puffs & Buns",
+        "desc": "Soft pillowy milk bun stuffed with fresh grated sweet coconut.",
+        "unitLabel": "1 pc",
+        "price": 30,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#F59E0B",
+        "imgUrl": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-alm-4",
+        "name": "Ghee Halwa (Pure Ghee)",
+        "subCategory": "Sweets & Cakes",
+        "desc": "Traditional wheat halwa loaded with pure cow ghee and nuts.",
+        "unitLabel": "per kg",
+        "price": 320,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EA580C",
+        "imgUrl": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-alm-5",
+        "name": "Black Forest Cake",
+        "subCategory": "Sweets & Cakes",
+        "desc": "Chocolate sponge layered with fresh whipped cream & cherries.",
+        "unitLabel": "per kg",
+        "price": 480,
+        "weightSplit": true,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#451A03",
+        "imgUrl": "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "juice-aj",
+    "name": "AJ Cool Bar",
+    "username": "ajcoolbar",
+    "password": "zippo123",
+    "category": "Juice Shop",
+    "badge": "AJ",
+    "area": "Railway Gate",
+    "landmark": "Near Melapalayam Railway Gate",
+    "phone": "+91 98421 11207",
+    "openTime": "10:00",
+    "closeTime": "23:00",
+    "hours": "10:00 AM – 11:00 PM",
+    "distanceKm": 0.8,
+    "deliveryTime": "10 mins",
+    "baseFee": 30,
+    "rating": "4.9",
+    "fallbackColor": "#E11D48",
+    "coverUrl": "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Fresh Fruit Juices",
+      "Milk & Sabja Coolers"
+    ],
+    "products": [
+      {
+        "id": "p-aj-1",
+        "name": "Fresh Watermelon Juice (Chilled)",
+        "subCategory": "Fresh Fruit Juices",
+        "desc": "Freshly extracted sweet watermelon nectar with mint leaves.",
+        "unitLabel": "350 ml Glass",
+        "price": 40,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#E11D48",
+        "imgUrl": "https://images.unsplash.com/photo-1589733955941-5eeaf752f6dd?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-aj-2",
+        "name": "Pomegranate Juice (Fresh Arils)",
+        "subCategory": "Fresh Fruit Juices",
+        "desc": "100% pure ruby pomegranate pearls pressed without ice.",
+        "unitLabel": "350 ml Glass",
+        "price": 70,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#BE123C",
+        "imgUrl": "https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-aj-3",
+        "name": "Muskmelon Juice (Kirni Pazham)",
+        "subCategory": "Fresh Fruit Juices",
+        "desc": "Creamy cold muskmelon blend with cardamom and honey.",
+        "unitLabel": "350 ml Glass",
+        "price": 50,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#F59E0B",
+        "imgUrl": "https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-aj-4",
+        "name": "Rose Milk with Sabja (Melai Special)",
+        "subCategory": "Milk & Sabja Coolers",
+        "desc": "Rich thickened boiled cold milk with rose essence and cooling basil seeds.",
+        "unitLabel": "300 ml Glass",
+        "price": 50,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#FB7185",
+        "imgUrl": "https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-aj-5",
+        "name": "Jigarthanda Special (Madurai Style)",
+        "subCategory": "Milk & Sabja Coolers",
+        "desc": "Badam pisin, nannari syrup, basundi milk and ice cream scoop.",
+        "unitLabel": "350 ml Glass",
+        "price": 75,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#CA8A04",
+        "imgUrl": "https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "juice-alsaudia",
+    "name": "Al Saudia Juice & Shake",
+    "username": "alsaudia",
+    "password": "zippo123",
+    "category": "Juice Shop",
+    "badge": "AS",
+    "area": "Santhaipettai",
+    "landmark": "Santhaipettai Market Corner",
+    "phone": "+91 98421 11208",
+    "openTime": "10:00",
+    "closeTime": "23:00",
+    "hours": "10:00 AM – 11:00 PM",
+    "distanceKm": 1.1,
+    "deliveryTime": "14 mins",
+    "baseFee": 30,
+    "rating": "4.8",
+    "fallbackColor": "#BE123C",
+    "coverUrl": "https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Thick Milkshakes",
+      "Mojitos & Coolers"
+    ],
+    "products": [
+      {
+        "id": "p-sau-1",
+        "name": "Sharjah Shake (Arabian Recipe)",
+        "subCategory": "Thick Milkshakes",
+        "desc": "Thick frozen banana and Horlicks shake topped with chopped cashews.",
+        "unitLabel": "400 ml Cup",
+        "price": 80,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-sau-2",
+        "name": "Fig & Honey Shake (Anjeer Rich)",
+        "subCategory": "Thick Milkshakes",
+        "desc": "Real dried Afghani figs blended with wild organic honey and fresh cream.",
+        "unitLabel": "400 ml Cup",
+        "price": 90,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#92400E",
+        "imgUrl": "https://images.unsplash.com/photo-1553787499-6f9133860278?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-sau-3",
+        "name": "Dry Fruit Shake (Royal Delight)",
+        "subCategory": "Thick Milkshakes",
+        "desc": "Loaded with badam, cashew, pista, dates and saffron cream.",
+        "unitLabel": "400 ml Cup",
+        "price": 110,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": false,
+        "fallbackColor": "#78350F",
+        "imgUrl": "https://images.unsplash.com/photo-1541658016709-82535e94bc69?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-sau-4",
+        "name": "Lime Mint Cooler (Chilled Soda)",
+        "subCategory": "Mojitos & Coolers",
+        "desc": "Zesty fresh lemon juice crushed with garden mint & soda.",
+        "unitLabel": "350 ml Glass",
+        "price": 35,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#65A30D",
+        "imgUrl": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-sau-5",
+        "name": "Blue Curacao Mojito",
+        "subCategory": "Mojitos & Coolers",
+        "desc": "Vibrant blue citrus syrup shaken with mint, lime wedges & fizz.",
+        "unitLabel": "350 ml Glass",
+        "price": 60,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#0284C7",
+        "imgUrl": "https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "hotel-taj",
+    "name": "Hotel Taj",
+    "username": "hoteltaj",
+    "password": "zippo123",
+    "category": "Hotel",
+    "badge": "HT",
+    "area": "Clock Tower",
+    "landmark": "Main Road, Near Clock Tower",
+    "phone": "+91 98421 11209",
+    "openTime": "11:30",
+    "closeTime": "22:30",
+    "hours": "11:30 AM – 10:30 PM",
+    "distanceKm": 0.7,
+    "deliveryTime": "15 mins",
+    "baseFee": 30,
+    "rating": "4.8",
+    "fallbackColor": "#DC2626",
+    "coverUrl": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Dum Biryani",
+      "Parotta & Dinner"
+    ],
+    "products": [
+      {
+        "id": "p-taj-1",
+        "name": "Mutton Dum Biryani (Melai Special)",
+        "subCategory": "Dum Biryani",
+        "desc": "Traditional wood-fired deghi biryani with tender local tender goat meat and egg.",
+        "unitLabel": "Full Plate (750g)",
+        "price": 220,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B91C1C",
+        "imgUrl": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-taj-2",
+        "name": "Chicken 65 Biryani",
+        "subCategory": "Dum Biryani",
+        "desc": "Fragrant Seeraga Samba rice served with crispy fried Chicken 65 boneless chunks.",
+        "unitLabel": "Full Plate (750g)",
+        "price": 160,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-taj-3",
+        "name": "Bun Parotta 2 Pcs with Salna",
+        "subCategory": "Parotta & Dinner",
+        "desc": "Fluffy layered butter bun parotta served with spicy chicken empty salna.",
+        "unitLabel": "2 Pcs Set",
+        "price": 45,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-taj-4",
+        "name": "Pepper Chicken Masala (Dry Fry)",
+        "subCategory": "Parotta & Dinner",
+        "desc": "Crushed black pepper chicken roast tempered with curry leaves and shallots.",
+        "unitLabel": "Half Portion",
+        "price": 150,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#7F1D1D",
+        "imgUrl": "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "hotel-arrahuman",
+    "name": "AR Rahuman Hotel",
+    "username": "arrahuman",
+    "password": "zippo123",
+    "category": "Hotel",
+    "badge": "AR",
+    "area": "Bus Stop",
+    "landmark": "Melapalayam Bus Stop",
+    "phone": "+91 98421 11210",
+    "openTime": "11:30",
+    "closeTime": "22:30",
+    "hours": "11:30 AM – 10:30 PM",
+    "distanceKm": 1.3,
+    "deliveryTime": "18 mins",
+    "baseFee": 30,
+    "rating": "4.7",
+    "fallbackColor": "#B91C1C",
+    "coverUrl": "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Biryani & Rice",
+      "Tawa & Grill"
+    ],
+    "products": [
+      {
+        "id": "p-rah-1",
+        "name": "Mutton Biryani (Seeraga Samba)",
+        "subCategory": "Biryani & Rice",
+        "desc": "Traditional Melapalayam marriage-style mutton biryani with dalcha & raita.",
+        "unitLabel": "Full Plate",
+        "price": 210,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B91C1C",
+        "imgUrl": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-rah-2",
+        "name": "Chicken Fried Rice (Wok Tossed)",
+        "subCategory": "Biryani & Rice",
+        "desc": "Chinese style wok tossed rice with eggs, shredded chicken and spring onion.",
+        "unitLabel": "Full Plate",
+        "price": 130,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-rah-3",
+        "name": "Chicken Kothu Parotta (Tawa Smashed)",
+        "subCategory": "Tawa & Grill",
+        "desc": "Shredded parotta minced with boneless chicken salna, eggs and green chillies.",
+        "unitLabel": "Plate",
+        "price": 110,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EA580C",
+        "imgUrl": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-rah-4",
+        "name": "Grill Chicken Half (Charcoal Smoke)",
+        "subCategory": "Tawa & Grill",
+        "desc": "Charcoal grilled spicy Arabian seasoned chicken served with garlic mayonnaise.",
+        "unitLabel": "Half Bird (4 pcs)",
+        "price": 210,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#991B1B",
+        "imgUrl": "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "hotel-rk",
+    "name": "RK Mess & Hotel",
+    "username": "rkmess",
+    "password": "zippo123",
+    "category": "Hotel",
+    "badge": "RK",
+    "area": "Market Road",
+    "landmark": "Market Road, Melapalayam",
+    "phone": "+91 98421 11211",
+    "openTime": "11:30",
+    "closeTime": "22:30",
+    "hours": "11:30 AM – 10:30 PM",
+    "distanceKm": 1,
+    "deliveryTime": "14 mins",
+    "baseFee": 30,
+    "rating": "4.6",
+    "fallbackColor": "#991B1B",
+    "coverUrl": "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Afternoon Meals",
+      "Evening Tiffin"
+    ],
+    "products": [
+      {
+        "id": "p-rk-1",
+        "name": "Full South Indian Meals (Carrier Pack)",
+        "subCategory": "Afternoon Meals",
+        "desc": "Steamed rice, sambar, rasam, kootu, poriyal, appalam, curd & pickle foil-packed.",
+        "unitLabel": "Carrier Pack",
+        "price": 90,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-rk-2",
+        "name": "Fish Curry Meals (Nellai Meen Kulambu)",
+        "subCategory": "Afternoon Meals",
+        "desc": "White rice served with spicy Thamirabarani river fish tamarind curry.",
+        "unitLabel": "Carrier Pack",
+        "price": 130,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B91C1C",
+        "imgUrl": "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-rk-3",
+        "name": "Parotta & Salna Set (3 Pcs)",
+        "subCategory": "Evening Tiffin",
+        "desc": "Crispy flaky hot parottas served with unlimited vegetable salna.",
+        "unitLabel": "3 Pcs Set",
+        "price": 40,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EA580C",
+        "imgUrl": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-rk-4",
+        "name": "Egg Kothu Parotta",
+        "subCategory": "Evening Tiffin",
+        "desc": "Hot tawa beaten parotta with 2 eggs, curry leaf aroma and salna gravy.",
+        "unitLabel": "Plate",
+        "price": 85,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "groc-kaja",
+    "name": "Kaja Super Market",
+    "username": "kajasuper",
+    "password": "zippo123",
+    "category": "Grocery",
+    "badge": "KM",
+    "area": "Police Station Road",
+    "landmark": "Near Melapalayam Police Station",
+    "phone": "+91 98421 11212",
+    "openTime": "07:30",
+    "closeTime": "22:00",
+    "hours": "07:30 AM – 10:00 PM",
+    "distanceKm": 0.9,
+    "deliveryTime": "12 mins",
+    "baseFee": 30,
+    "rating": "4.8",
+    "fallbackColor": "#15803D",
+    "coverUrl": "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Cooking Oils & Dals",
+      "Dairy & Eggs"
+    ],
+    "products": [
+      {
+        "id": "p-kaj-1",
+        "name": "Sunflower Oil 1L (Gold Winner / Fortune)",
+        "subCategory": "Cooking Oils & Dals",
+        "desc": "Refined sunflower cooking oil pouch enriched with Vitamins A & D.",
+        "unitLabel": "1 Litre Pouch",
+        "price": 135,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EAB308",
+        "imgUrl": "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-kaj-2",
+        "name": "Toor Dal 1kg (First Quality Polished)",
+        "subCategory": "Cooking Oils & Dals",
+        "desc": "Unhulled split pigeon peas for rich South Indian sambar.",
+        "unitLabel": "1 kg Pack",
+        "price": 165,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#CA8A04",
+        "imgUrl": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-kaj-3",
+        "name": "30 Farm Eggs Tray (Fresh White)",
+        "subCategory": "Dairy & Eggs",
+        "desc": "Wholesale crate of 30 farm-fresh white poultry eggs in shock-absorbent tray.",
+        "unitLabel": "30 Eggs Tray",
+        "price": 195,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#16A34A",
+        "imgUrl": "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-kaj-4",
+        "name": "Fresh Curd 500ml (Aavin / Heritage)",
+        "subCategory": "Dairy & Eggs",
+        "desc": "Creamy thick curd pouch pasteurized from cow milk.",
+        "unitLabel": "500 ml Pouch",
+        "price": 38,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#22C55E",
+        "imgUrl": "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "groc-star",
+    "name": "Star Provision Store",
+    "username": "starprov",
+    "password": "zippo123",
+    "category": "Grocery",
+    "badge": "SP",
+    "area": "Big Mosque West",
+    "landmark": "Big Mosque West Street",
+    "phone": "+91 98421 11213",
+    "openTime": "07:30",
+    "closeTime": "22:00",
+    "hours": "07:30 AM – 10:00 PM",
+    "distanceKm": 1.2,
+    "deliveryTime": "15 mins",
+    "baseFee": 30,
+    "rating": "4.7",
+    "fallbackColor": "#16A34A",
+    "coverUrl": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Atta & Staples",
+      "Tea & Coffee"
+    ],
+    "products": [
+      {
+        "id": "p-sta-1",
+        "name": "Aashirvaad Wheat Atta 5kg (Sharbati)",
+        "subCategory": "Atta & Staples",
+        "desc": "100% whole wheat chakki atta for soft puffy chapatis.",
+        "unitLabel": "5 kg Bag",
+        "price": 245,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#D97706",
+        "imgUrl": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-sta-2",
+        "name": "Refined White Sugar 1kg",
+        "subCategory": "Atta & Staples",
+        "desc": "Sparkling crystalline sulfurless cane sugar.",
+        "unitLabel": "1 kg Pack",
+        "price": 46,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#CBD5E1",
+        "imgUrl": "https://images.unsplash.com/photo-1587735243615-c03f25aaff15?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-sta-3",
+        "name": "Filter Coffee & Tea Combo Pack",
+        "subCategory": "Tea & Coffee",
+        "desc": "Chakra Gold 250g Tea + Narasus 200g Filter Coffee blend.",
+        "unitLabel": "Combo Pack (450g)",
+        "price": 140,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#78350F",
+        "imgUrl": "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-sta-4",
+        "name": "Cardamom Tea Powder 250g (Three Roses)",
+        "subCategory": "Tea & Coffee",
+        "desc": "Rich Assam black CTC tea infused with real elaichi essence.",
+        "unitLabel": "250g Pack",
+        "price": 95,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#92400E",
+        "imgUrl": "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  },
+  {
+    "shopId": "groc-melaifresh",
+    "name": "Melai Fresh Grocery",
+    "username": "melaifresh",
+    "password": "zippo123",
+    "category": "Grocery",
+    "badge": "MF",
+    "area": "Uzhavar Sandhai",
+    "landmark": "Uzhavar Sandhai Road, Melapalayam",
+    "phone": "+91 98421 11214",
+    "openTime": "07:30",
+    "closeTime": "22:00",
+    "hours": "07:30 AM – 10:00 PM",
+    "distanceKm": 0.6,
+    "deliveryTime": "10 mins",
+    "baseFee": 30,
+    "rating": "4.9",
+    "fallbackColor": "#15803D",
+    "coverUrl": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=900&q=80",
+    "subCategories": [
+      "Daily Vegetables",
+      "Oils & Grains"
+    ],
+    "products": [
+      {
+        "id": "p-mel-1",
+        "name": "Daily Onion & Tomato 2kg Combo",
+        "subCategory": "Daily Vegetables",
+        "desc": "1kg farm Bellary onions + 1kg country ripe cooking tomatoes.",
+        "unitLabel": "2 kg Bag",
+        "price": 85,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-mel-2",
+        "name": "Fresh Potato & Carrot 1kg Combo",
+        "subCategory": "Daily Vegetables",
+        "desc": "500g dirt-free Ooty potatoes + 500g tender sweet carrots.",
+        "unitLabel": "1 kg Bag",
+        "price": 60,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EA580C",
+        "imgUrl": "https://images.unsplash.com/photo-1598170845058-32b9d6a5c317?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-mel-3",
+        "name": "Pure Cold Pressed Coconut Oil 1L",
+        "subCategory": "Oils & Grains",
+        "desc": "Sulphur-free wooden chekku oil from fresh Pollachi copra.",
+        "unitLabel": "1 Litre Bottle",
+        "price": 190,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#F59E0B",
+        "imgUrl": "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        "id": "p-mel-4",
+        "name": "Basmati Loose 1kg (Everyday Daawat)",
+        "subCategory": "Oils & Grains",
+        "desc": "Aged long basmati grains for quick pulavs and fried rice.",
+        "unitLabel": "1 kg Pack",
+        "price": 115,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": false,
+        "fallbackColor": "#CA8A04",
+        "imgUrl": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80"
+      }
+    ]
+  }
+],
+      activeRiderTrip: null,
+      ordersPool: []
+    };
+
+    // Helper: Escape HTML
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Helper: IST Time Calculation
+    function getISTDate() {
+      const now = new Date();
+      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      return new Date(utc + (3600000 * 5.5));
+    }
+
+    function parseTimeToMinutes(timeStr) {
+      if (!timeStr) return 0;
+      const clean = timeStr.trim();
+      const isPM = /pm/i.test(clean);
+      const isAM = /am/i.test(clean);
+      const numPart = clean.replace(/[^\d:]/g, '');
+      const parts = numPart.split(':');
+      let h = parseInt(parts[0], 10) || 0;
+      const m = parseInt(parts[1], 10) || 0;
+      if (isPM && h < 12) h += 12;
+      if (isAM && h === 12) h = 0;
+      return h * 60 + m;
+    }
+
+    function checkShopIsOpen(shop) {
+      if (!shop) return false;
+      if (shop.isManuallyClosed) return false;
+      if (!shop.openTime || !shop.closeTime) return true;
+
+      const ist = getISTDate();
+      const currentMinutes = ist.getHours() * 60 + ist.getMinutes();
+      const openMin = parseTimeToMinutes(shop.openTime);
+      const closeMin = parseTimeToMinutes(shop.closeTime);
+
+      if (closeMin >= openMin) {
+        return currentMinutes >= openMin && currentMinutes <= closeMin;
+      } else {
+        return currentMinutes >= openMin || currentMinutes <= closeMin;
+      }
+    }
+
+    // Toast Alert
+    function showToast(msg, icon = 'ℹ️') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 3000);
+    }
+
+    function toggleFrameWidth() {
+      const shell = document.getElementById('appShell');
+      const btn = document.getElementById('toggleFrameBtn');
+      if (shell.classList.contains('sm:max-w-[480px]')) {
+        shell.classList.remove('sm:max-w-[480px]');
+        shell.classList.add('sm:max-w-[820px]');
+        btn.textContent = 'Mobile View';
+      } else {
+        shell.classList.remove('sm:max-w-[820px]');
+        shell.classList.add('sm:max-w-[480px]');
+        btn.textContent = 'Expand View';
+      }
+    }
+
+    // Navigation Tabs
+    function switchMainTab(tab) {
+      state.activeTab = tab;
+      const pickBtn = document.getElementById('mainTabPick');
+      const buyBtn = document.getElementById('mainTabBuy');
+      const pickSec = document.getElementById('pickAndDeliverSection');
+      const buySec = document.getElementById('buyForMeSection');
+
+      if (tab === 'pickup') {
+        pickBtn.className = 'py-2 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 bg-white text-zippo-700 shadow-sm border border-slate-200';
+        buyBtn.className = 'py-2 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900';
+        pickSec.classList.remove('hidden');
+        buySec.classList.add('hidden');
+        document.getElementById('floatingMenuBtn').classList.add('hidden');
+      } else {
+        buyBtn.className = 'py-2 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 bg-white text-swiggy-600 shadow-sm border border-slate-200';
+        pickBtn.className = 'py-2 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900';
+        buySec.classList.remove('hidden');
+        pickSec.classList.add('hidden');
+        renderCustomerDynamicContent();
+      }
+    }
+
+    function backToHome() {
+      state.activeCustomerShopId = null;
+      state.selectedCategory = null;
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      switchMainTab('buy');
+      renderCustomerDynamicContent();
+    }
+
+    function backToCategoryHome() {
+      state.activeCustomerShopId = null;
+      state.selectedCategory = null;
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderCustomerDynamicContent();
+    }
+
+    function selectCategory(cat) {
+      state.selectedCategory = cat;
+      state.activeCustomerShopId = null;
+      renderCustomerDynamicContent();
+      document.getElementById('scrollContainer').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openShopCatalog(shopId) {
+      state.activeCustomerShopId = shopId;
+      renderCustomerDynamicContent();
+      document.getElementById('scrollContainer').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = (val || '').trim().toLowerCase();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (state.searchQuery) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderCustomerDynamicContent();
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderCustomerDynamicContent();
+    }
+
+    // Weight selection for Bakery items
+    function selectWeightPill(shopId, prodId, weightKey) {
+      state.selectedWeights[prodId] = weightKey;
+      renderCustomerDynamicContent();
+    }
+
+    function getSelectedWeightKey(prodId) {
+      return state.selectedWeights[prodId] || '100g';
+    }
+
+    function calculateSplitPrice(base1Kg, weightKey) {
+      const opt = WEIGHT_OPTIONS.find(o => o.key === weightKey);
+      const factor = opt ? opt.factor : 1.0;
+      return Math.round(base1Kg * factor);
+    }
+
+    // =========================================================================
+    // RENDER CUSTOMER DYNAMIC CONTENT
+    // =========================================================================
+    function renderCustomerDynamicContent() {
+      const container = document.getElementById('customerDynamicContent');
+      const floatingMenuBtn = document.getElementById('floatingMenuBtn');
+      const chipsBar = document.getElementById('categoryChipsBar');
+
+      // ── STEP 3: INSIDE SHOP CATALOG (SUB-CATEGORIES + FLOATING MENU) ───────
+      if (state.activeCustomerShopId) {
+        const shop = state.shops.find(s => s.shopId === state.activeCustomerShopId || s.id === state.activeCustomerShopId);
+        if (!shop) {
+          state.activeCustomerShopId = null;
+          renderCustomerDynamicContent();
+          return;
+        }
+
+        chipsBar.classList.add('hidden');
+        floatingMenuBtn.classList.remove('hidden');
+
+        const isOpen = checkShopIsOpen(shop);
+
+        // Filter products if search active
+        let products = shop.products || [];
+        if (state.searchQuery) {
+          products = products.filter(p => p.name.toLowerCase().includes(state.searchQuery) || (p.subCategory && p.subCategory.toLowerCase().includes(state.searchQuery)));
+        }
+
+        // Group products by sub-category
+        const grouped = {};
+        products.forEach(p => {
+          const sub = p.subCategory || 'General';
+          if (!grouped[sub]) grouped[sub] = [];
+          grouped[sub].push(p);
+        });
+
+        const subCategoryList = Object.keys(grouped);
+        document.getElementById('floatingMenuCountBadge').textContent = subCategoryList.length;
+
+        container.innerHTML = `
+          <!-- Shop Header Profile Card -->
+          <div class="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-2xs">
+            <div class="relative h-36 sm:h-44 w-full bg-slate-900">
+              <img src="${escapeHtml(shop.coverUrl)}" alt="${escapeHtml(shop.name)}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80'" />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent"></div>
+              
+              <button onclick="backToCategoryHome()" class="absolute top-3 left-3 bg-white/90 hover:bg-white text-slate-900 text-xs font-black px-2.5 py-1.5 rounded-xl shadow-md transition flex items-center gap-1">
+                <span>←</span>
+                <span>All Stores</span>
+              </button>
+
+              <div class="absolute top-3 right-3 flex items-center gap-1.5">
+                ${isOpen ? `
+                  <span class="bg-zippo-500 text-slate-950 text-[10px] font-black px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-950 live-dot"></span>
+                    <span>OPEN NOW</span>
+                  </span>
+                ` : `
+                  <span class="bg-rose-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-md">
+                    CLOSED (Opens at ${shop.openTime || 'regular hours'})
+                  </span>
+                `}
+              </div>
+
+              <div class="absolute bottom-3 left-3 right-3 text-white">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-swiggy-400 bg-black/40 px-2 py-0.5 rounded-md">${escapeHtml(shop.category)}</span>
+                <h2 class="text-base sm:text-lg font-extrabold leading-tight mt-0.5">${escapeHtml(shop.name)}</h2>
+                <p class="text-xs text-slate-200 truncate">📍 ${escapeHtml(shop.landmark)} • ⏰ ${escapeHtml(shop.hours || (shop.openTime + ' – ' + shop.closeTime))}</p>
+              </div>
+            </div>
+
+            <!-- Direct Shop Rate Trust Strip -->
+            <div class="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="font-extrabold text-zippo-700 flex items-center gap-1">
+                <span>✓</span> Direct Counter Price (0% Commission)
+              </span>
+              <span class="text-slate-500 font-semibold">15-Min Delivery</span>
+            </div>
+          </div>
+
+          <!-- SHOP TIMING ENFORCEMENT BANNER (IF SHOP CLOSED) -->
+          ${!isOpen ? `
+            <div class="bg-rose-50 border border-rose-300 rounded-3xl p-4 text-rose-950 space-y-1 shadow-sm">
+              <div class="flex items-center gap-2 text-rose-700 font-extrabold text-sm">
+                <span>⚠️</span>
+                <span>Shop Currently Closed • Opens at ${shop.openTime || 'regular hours'}</span>
+              </div>
+              <p class="text-xs text-rose-800 leading-relaxed">
+                You can browse products and check direct counter rates below, but adding items to cart and placing orders are temporarily paused until opening hours.
+              </p>
+            </div>
+          ` : ''}
+
+          <!-- Grouped Catalog ordered by Sub-Category -->
+          <div class="space-y-6">
+            ${subCategoryList.length === 0 ? `
+              <div class="bg-white rounded-3xl p-8 text-center border border-slate-200">
+                <p class="text-sm font-bold text-slate-700">No items matching "${escapeHtml(state.searchQuery)}"</p>
+                <button onclick="clearSearch()" class="mt-2 text-xs font-extrabold text-swiggy-600 underline">Clear search filter</button>
+              </div>
+            ` : subCategoryList.map((subCat, sIdx) => {
+              const subItems = grouped[subCat];
+              const subSlug = 'subcat-' + sIdx;
+
+              return `
+                <div id="${subSlug}" class="space-y-3 pt-2">
+                  <!-- Sub-Category Header -->
+                  <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                    <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-swiggy-500"></span>
+                      <span>${escapeHtml(subCat)}</span>
+                      <span class="text-xs text-slate-500 font-normal">(${subItems.length})</span>
+                    </h3>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sub-Category</span>
+                  </div>
+
+                  <!-- Product Cards in Sub-Category -->
+                  <div class="space-y-3.5">
+                    ${subItems.map(prod => {
+                      const isWeightSplit = Boolean(prod.weightSplit);
+                      const selectedWeight = isWeightSplit ? getSelectedWeightKey(prod.id) : 'std';
+                      const activePrice = isWeightSplit ? calculateSplitPrice(prod.price, selectedWeight) : prod.price;
+                      const cartKey = `${prod.id}__${selectedWeight}`;
+                      const inCartQty = (state.cart.shopId === shop.shopId && state.cart.items[cartKey]) ? state.cart.items[cartKey].qty : 0;
+
+                      return `
+                        <div class="bg-white rounded-3xl overflow-hidden border ${inCartQty > 0 ? 'border-swiggy-500 ring-2 ring-swiggy-500/20' : 'border-slate-200'} shadow-2xs transition ${!prod.inStock ? 'opacity-70 bg-slate-50' : ''}">
+                          
+                          <!-- Product Photo on Top of Card -->
+                          <div class="relative w-full h-40 sm:h-44 bg-slate-100">
+                            <img src="${escapeHtml(prod.imgUrl)}" alt="${escapeHtml(prod.name)}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80'" />
+                            
+                            <div class="absolute top-2.5 left-3 right-3 flex items-center justify-between gap-1 pointer-events-none">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                ${prod.isHeavy ? `<span class="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow">🏋️ 25kg Sack</span>` : ''}
+                                ${isWeightSplit ? `<span class="bg-slate-900/85 backdrop-blur-xs text-white text-[10px] font-extrabold px-2 py-0.5 rounded-lg">⚖️ 1kg Base: ₹${prod.price}</span>` : `<span class="bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">${escapeHtml(prod.unitLabel || 'Standard')}</span>`}
+                              </div>
+                              ${prod.inStock ? `
+                                <span class="bg-white/95 text-zippo-700 text-[10px] font-extrabold px-2 py-0.5 rounded-lg shadow-2xs">● In Stock</span>
+                              ` : `
+                                <span class="bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow-2xs">Out of Stock</span>
+                              `}
+                            </div>
+                          </div>
+
+                          <!-- Product Details & Controls Below Photo -->
+                          <div class="p-3.5 space-y-2.5">
+                            <div>
+                              <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(prod.name)}</h4>
+                              ${prod.desc ? `<p class="text-xs text-slate-500 mt-0.5 line-clamp-2">${escapeHtml(prod.desc)}</p>` : ''}
+                            </div>
+
+                            <div class="flex items-center justify-between pt-1">
+                              <div>
+                                <span class="text-base sm:text-lg font-extrabold text-slate-900 font-display">₹${activePrice}</span>
+                                ${isWeightSplit ? `<span class="text-xs text-swiggy-600 font-bold ml-1">for ${selectedWeight}</span>` : ''}
+                              </div>
+
+                              <!-- Add / Qty Control / Disabled States -->
+                              <div>
+                                ${!isOpen ? `
+                                  <button disabled class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed">
+                                    Shop Closed
+                                  </button>
+                                ` : !prod.inStock ? `
+                                  <button disabled class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold cursor-not-allowed">
+                                    Out of Stock
+                                  </button>
+                                ` : inCartQty === 0 ? `
+                                  <button onclick="updateCart('${shop.shopId}', '${escapeHtml(shop.name)}', '${prod.id}', '${escapeHtml(prod.name)}', '${selectedWeight}', ${activePrice}, Boolean(${prod.isHeavy}), 1)" class="px-4 py-1.5 rounded-xl bg-swiggy-50 hover:bg-swiggy-500 text-swiggy-600 hover:text-white border border-swiggy-300 font-extrabold text-xs shadow-2xs transition flex items-center gap-1">
+                                    <span>ADD</span>
+                                    <span class="text-sm font-black">+</span>
+                                  </button>
+                                ` : `
+                                  <div class="flex items-center bg-swiggy-500 text-white rounded-xl overflow-hidden shadow-xs">
+                                    <button onclick="updateCart('${shop.shopId}', '${escapeHtml(shop.name)}', '${prod.id}', '${escapeHtml(prod.name)}', '${selectedWeight}', ${activePrice}, Boolean(${prod.isHeavy}), -1)" class="w-7 h-7 flex items-center justify-center font-black text-sm hover:bg-swiggy-600">−</button>
+                                    <span class="px-2 text-xs font-extrabold">${inCartQty}</span>
+                                    <button onclick="updateCart('${shop.shopId}', '${escapeHtml(shop.name)}', '${prod.id}', '${escapeHtml(prod.name)}', '${selectedWeight}', ${activePrice}, Boolean(${prod.isHeavy}), 1)" class="w-7 h-7 flex items-center justify-center font-black text-sm hover:bg-swiggy-600">+</button>
+                                  </div>
+                                `}
+                              </div>
+                            </div>
+
+                            <!-- Bakery Weight Split Pills: 100g, 250g, 500g, 1kg -->
+                            ${isWeightSplit ? `
+                              <div class="pt-2 border-t border-slate-100">
+                                <div class="flex items-center justify-between mb-1">
+                                  <span class="text-[10px] font-bold text-slate-400">Select Weight Variant:</span>
+                                  <span class="text-[10px] text-slate-500 font-semibold">Proportional Split</span>
+                                </div>
+                                <div class="grid grid-cols-4 gap-1.5">
+                                  ${WEIGHT_OPTIONS.map(opt => {
+                                    const splitAmt = calculateSplitPrice(prod.price, opt.key);
+                                    const isSel = selectedWeight === opt.key;
+                                    return `
+                                      <button
+                                        onclick="selectWeightPill('${shop.shopId}', '${prod.id}', '${opt.key}')"
+                                        class="py-1 px-1 rounded-xl border text-center transition-all ${isSel ? 'bg-swiggy-500 text-white border-swiggy-600 shadow-2xs' : 'bg-slate-50 hover:bg-swiggy-50 text-slate-800 border-slate-200'}">
+                                        <p class="text-[11px] font-extrabold leading-none">${opt.label}</p>
+                                        <p class="text-[10px] ${isSel ? 'text-orange-100' : 'text-swiggy-600'} font-bold">₹${splitAmt}</p>
+                                      </button>
+                                    `;
+                                  }).join('')}
+                                </div>
+                              </div>
+                            ` : ''}
+
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      floatingMenuBtn.classList.add('hidden');
+
+      // ── STEP 1: INITIAL CLEAN 2-COLUMN CATEGORY GRID (2 PER ROW) ─────────
+      if (!state.selectedCategory && !state.searchQuery) {
+        chipsBar.classList.add('hidden');
+        const catKeys = ['Rice Shop', 'Bakery', 'Juice Shop', 'Hotel', 'Grocery', 'All'];
+
+        container.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Choose a Shop Category</h2>
+              <p class="text-[11px] text-slate-500">14 Melapalayam Partner Stores • 0% Markup</p>
+            </div>
+            <span class="text-[10px] font-extrabold bg-swiggy-50 text-swiggy-600 border border-swiggy-200 px-2 py-0.5 rounded-lg">14 Stores</span>
+          </div>
+
+          <!-- Clean 2-Column Grid (2 Cards Per Row) -->
+          <div class="grid grid-cols-2 gap-3">
+            ${catKeys.map(cat => {
+              const meta = CATEGORY_META[cat] || CATEGORY_META['All'];
+              const count = cat === 'All'
+                ? state.shops.length
+                : state.shops.filter(s => s.category === cat).length;
+
+              return `
+                <div
+                  onclick="selectCategory('${cat}')"
+                  class="bg-white hover:border-swiggy-500 rounded-3xl overflow-hidden border border-slate-200/90 shadow-2xs cursor-pointer transition-all active:scale-[0.98] flex flex-col group">
+                  <div class="relative h-28 w-full bg-slate-900">
+                    <img src="${meta.imgUrl}" alt="${cat}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80'" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-transparent"></div>
+                    <span class="absolute top-2 right-2 bg-white/95 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-2xs">
+                      ${count} ${count === 1 ? 'Store' : 'Stores'}
+                    </span>
+                    <div class="absolute bottom-2 left-2.5 right-2.5">
+                      <h3 class="text-sm font-extrabold text-white leading-tight">${cat === 'All' ? 'All 14 Stores' : cat + 's'}</h3>
+                    </div>
+                  </div>
+                  <div class="p-2.5 flex-1 flex flex-col justify-between space-y-1">
+                    <p class="text-[11px] text-slate-600 font-medium leading-snug line-clamp-2">${meta.subtitle}</p>
+                    <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+                      <span class="text-[10px] font-extrabold text-swiggy-600 truncate">${meta.tag}</span>
+                      <span class="text-xs font-black text-slate-800">→</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Direct Counter Rate Assurance -->
+          <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-sm">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-swiggy-400">Direct Shop Price Guarantee</p>
+              <p class="text-[11px] text-slate-300">You pay counter rate. We deliver within 15 minutes.</p>
+            </div>
+            <span class="text-lg">⚡</span>
+          </div>
+        `;
+        return;
+      }
+
+      // ── STEP 2: STORES LIST IN SELECTED CATEGORY (WITH LIVE OPEN/CLOSED STATUS) ──
+      chipsBar.classList.remove('hidden');
+      renderCategoryChipsBar();
+
+      const activeCat = state.selectedCategory || 'All';
+      let filteredShops = state.shops.filter(shop => {
+        const matchesCat = activeCat === 'All' || shop.category === activeCat;
+        if (!matchesCat) return false;
+        if (!state.searchQuery) return true;
+        const q = state.searchQuery;
+        const matchShop = shop.name.toLowerCase().includes(q) || shop.area.toLowerCase().includes(q) || shop.landmark.toLowerCase().includes(q);
+        const matchProd = (shop.products || []).some(p => p.name.toLowerCase().includes(q));
+        return matchShop || matchProd;
+      });
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button onclick="backToCategoryHome()" class="text-xs font-extrabold text-slate-700 bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl hover:border-swiggy-500 transition shadow-2xs flex items-center gap-1">
+              <span>←</span>
+              <span>Categories</span>
+            </button>
+            <h2 class="text-sm font-extrabold text-slate-900">${activeCat === 'All' ? 'All Stores' : activeCat + 's'} (${filteredShops.length})</h2>
+          </div>
+          <span class="text-[11px] font-bold text-zippo-700">0% Markup</span>
+        </div>
+
+        <div class="space-y-3.5">
+          ${filteredShops.length === 0 ? `
+            <div class="bg-white rounded-3xl p-8 text-center border border-slate-200">
+              <p class="text-sm font-bold text-slate-700">No partner stores found</p>
+              <button onclick="backToCategoryHome()" class="mt-2 text-xs font-extrabold text-swiggy-600 underline">View all categories</button>
+            </div>
+          ` : filteredShops.map(shop => {
+            const isOpen = checkShopIsOpen(shop);
+            return `
+              <div
+                onclick="openShopCatalog('${shop.shopId || shop.id}')"
+                class="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-2xs hover:border-swiggy-500 cursor-pointer transition active:scale-[0.99] flex flex-col">
+                
+                <div class="relative h-32 sm:h-36 w-full bg-slate-900">
+                  <img src="${escapeHtml(shop.coverUrl)}" alt="${escapeHtml(shop.name)}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80'" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+                  
+                  <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                    <span class="bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-extrabold px-2 py-0.5 rounded-lg">
+                      ⭐ ${shop.rating || '4.8'}
+                    </span>
+                    <span class="bg-white/90 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-lg">
+                      ${shop.distanceKm || '1.5'} km
+                    </span>
+                  </div>
+
+                  <div class="absolute top-2.5 right-2.5">
+                    ${isOpen ? `
+                      <span class="bg-zippo-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-2xs flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-950 live-dot"></span>
+                        <span>Open Now</span>
+                      </span>
+                    ` : `
+                      <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-2xs">
+                        Closed (Opens at ${shop.openTime || 'regular hours'})
+                      </span>
+                    `}
+                  </div>
+
+                  <div class="absolute bottom-2.5 left-3 right-3 text-white">
+                    <h3 class="text-sm sm:text-base font-extrabold leading-tight">${escapeHtml(shop.name)}</h3>
+                    <p class="text-[11px] text-slate-200 truncate">📍 ${escapeHtml(shop.landmark)}</p>
+                  </div>
+                </div>
+
+                <div class="p-3 flex items-center justify-between text-xs border-t border-slate-100 bg-slate-50/50">
+                  <div class="text-[11px] text-slate-600 font-semibold flex items-center gap-1.5">
+                    <span>⏰ ${escapeHtml(shop.hours || (shop.openTime + ' – ' + shop.closeTime))}</span>
+                  </div>
+                  <span class="text-[10px] font-extrabold text-swiggy-600 bg-swiggy-50 border border-swiggy-200 px-2 py-0.5 rounded-md">
+                    Direct Shop Price • 0% Markup
+                  </span>
+                </div>
+
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderCategoryChipsBar() {
+      const chipsBar = document.getElementById('categoryChipsBar');
+      const cats = ['All', 'Rice Shop', 'Bakery', 'Juice Shop', 'Hotel', 'Grocery'];
+      chipsBar.innerHTML = cats.map(c => {
+        const isSel = (state.selectedCategory || 'All') === c;
+        return `
+          <button
+            onclick="selectCategory('${c}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 transition ${isSel ? 'bg-swiggy-500 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'}">
+            ${c}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // SUB-CATEGORY JUMP POPOVER (ZOMATO STYLE)
+    // =========================================================================
+    function openSubCategoryJumpModal() {
+      const shop = state.shops.find(s => s.shopId === state.activeCustomerShopId || s.id === state.activeCustomerShopId);
+      if (!shop) return;
+
+      document.getElementById('jumpModalShopName').textContent = shop.name;
+      const list = document.getElementById('subCatJumpList');
+
+      // Group products
+      const grouped = {};
+      (shop.products || []).forEach(p => {
+        const sub = p.subCategory || 'General';
+        if (!grouped[sub]) grouped[sub] = 0;
+        grouped[sub]++;
+      });
+
+      const subCats = Object.keys(grouped);
+      list.innerHTML = subCats.map((cat, idx) => {
+        return `
+          <button
+            onclick="jumpToSubCategory('subcat-${idx}')"
+            class="w-full text-left p-2.5 rounded-2xl hover:bg-swiggy-50 border border-slate-200 transition flex items-center justify-between group">
+            <span class="text-xs font-extrabold text-slate-800 group-hover:text-swiggy-700">${escapeHtml(cat)}</span>
+            <span class="text-xs font-bold text-slate-500 bg-slate-100 group-hover:bg-swiggy-100 group-hover:text-swiggy-700 px-2 py-0.5 rounded-full">${grouped[cat]} items</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('subCatJumpModal').classList.remove('hidden');
+    }
+
+    function closeSubCategoryJumpModal() {
+      document.getElementById('subCatJumpModal').classList.add('hidden');
+    }
+
+    function jumpToSubCategory(elementId) {
+      closeSubCategoryJumpModal();
+      const el = document.getElementById(elementId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('bg-swiggy-50/50');
+        setTimeout(() => el.classList.remove('bg-swiggy-50/50'), 1500);
+      }
+    }
+
+    // =========================================================================
+    // CART & CHECKOUT ENGINE
+    // =========================================================================
+    function updateCart(shopId, shopName, prodId, prodName, weightKey, unitPrice, isHeavy, delta) {
+      if (state.cart.shopId && state.cart.shopId !== shopId) {
+        if (!confirm('Your cart contains items from another store. Replace cart with items from this store?')) {
+          return;
+        }
+        state.cart = { shopId: null, shopName: '', items: {} };
+      }
+
+      state.cart.shopId = shopId;
+      state.cart.shopName = shopName;
+
+      const cartKey = `${prodId}__${weightKey}`;
+      if (!state.cart.items[cartKey]) {
+        state.cart.items[cartKey] = {
+          productId: prodId,
+          name: prodName,
+          weightKey: weightKey,
+          price: unitPrice,
+          isHeavy: Boolean(isHeavy),
+          qty: 0
+        };
+      }
+
+      state.cart.items[cartKey].qty += delta;
+
+      if (state.cart.items[cartKey].qty <= 0) {
+        delete state.cart.items[cartKey];
+      }
+
+      if (Object.keys(state.cart.items).length === 0) {
+        state.cart.shopId = null;
+        state.cart.shopName = '';
+      }
+
+      renderCartBadgesAndBar();
+      renderCustomerDynamicContent();
+    }
+
+    function removeCartItem(cartKey) {
+      if (state.cart.items[cartKey]) {
+        delete state.cart.items[cartKey];
+      }
+      if (Object.keys(state.cart.items).length === 0) {
+        state.cart.shopId = null;
+        state.cart.shopName = '';
+      }
+      renderCartBadgesAndBar();
+      renderCartDrawerContents();
+      renderCustomerDynamicContent();
+    }
+
+    function calculateCartTotals() {
+      let itemsTotal = 0;
+      let totalQty = 0;
+      let hasHeavy = false;
+
+      Object.values(state.cart.items).forEach(item => {
+        itemsTotal += item.price * item.qty;
+        totalQty += item.qty;
+        if (item.isHeavy) hasHeavy = true;
+      });
+
+      const distKm = 1.5;
+      const baseFee = 30; // ₹30 base up to 2km
+      const extraKm = Math.max(0, distKm - 2.0);
+      const extraDistFee = Math.ceil(extraKm) * 10;
+      const heavyFee = hasHeavy ? 15 : 0; // +₹15 if 25kg rice sack in cart
+      const totalDeliveryFee = baseFee + extraDistFee + heavyFee;
+      const grandTotal = itemsTotal > 0 ? itemsTotal + totalDeliveryFee : 0;
+
+      return { itemsTotal, totalQty, hasHeavy, distKm, baseFee, extraDistFee, heavyFee, totalDeliveryFee, grandTotal };
+    }
+
+    function renderCartBadgesAndBar() {
+      const { itemsTotal, totalQty, grandTotal } = calculateCartTotals();
+      const badge = document.getElementById('cartCountBadge');
+      const bar = document.getElementById('floatingCartBar');
+
+      badge.textContent = totalQty;
+
+      if (totalQty > 0) {
+        bar.classList.remove('hidden');
+        document.getElementById('barCartItemCount').textContent = `${totalQty} Item${totalQty > 1 ? 's' : ''} Added`;
+        document.getElementById('barCartTotal').textContent = `₹${grandTotal} Total (with Delivery)`;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function openCartDrawer() {
+      const { totalQty } = calculateCartTotals();
+      if (totalQty === 0) {
+        showToast('Your cart is currently empty! Add items from any shop.', '🛒');
+        return;
+      }
+      renderCartDrawerContents();
+      document.getElementById('cartDrawerModal').classList.remove('hidden');
+    }
+
+    function closeCartDrawer() {
+      document.getElementById('cartDrawerModal').classList.add('hidden');
+    }
+
+    function renderCartDrawerContents() {
+      const totals = calculateCartTotals();
+      document.getElementById('cartShopNameLabel').textContent = state.cart.shopName || 'Partner Store';
+      document.getElementById('billItemTotal').textContent = `₹${totals.itemsTotal}`;
+      document.getElementById('billGrandTotal').textContent = `₹${totals.grandTotal}`;
+      document.getElementById('btnPayAmount').textContent = `₹${totals.grandTotal}`;
+
+      // Heavy load row
+      const heavyBanner = document.getElementById('heavyLoadBanner');
+      const heavyRow = document.getElementById('billHeavyRow');
+      if (totals.hasHeavy) {
+        heavyBanner.classList.remove('hidden');
+        heavyRow.classList.remove('hidden');
+      } else {
+        heavyBanner.classList.add('hidden');
+        heavyRow.classList.add('hidden');
+      }
+
+      const container = document.getElementById('cartItemsContainer');
+      const itemsList = Object.entries(state.cart.items);
+
+      container.innerHTML = itemsList.map(([key, item]) => {
+        return `
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h5 class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(item.name)}</h5>
+              <p class="text-[10px] text-slate-500 font-bold">
+                ${item.weightKey && item.weightKey !== 'std' ? `Variant: ${item.weightKey} • ` : ''}₹${item.price} each
+                ${item.isHeavy ? '• 🏋️ 25kg' : ''}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-black text-slate-900 font-display">₹${item.price * item.qty}</span>
+              
+              <div class="flex items-center bg-white border border-slate-300 rounded-xl overflow-hidden shadow-2xs">
+                <button onclick="updateCart('${state.cart.shopId}', '${escapeHtml(state.cart.shopName)}', '${item.productId}', '${escapeHtml(item.name)}', '${item.weightKey}', ${item.price}, Boolean(${item.isHeavy}), -1)" class="w-6 h-6 flex items-center justify-center font-black text-xs hover:bg-slate-100">−</button>
+                <span class="px-2 text-xs font-extrabold">${item.qty}</span>
+                <button onclick="updateCart('${state.cart.shopId}', '${escapeHtml(state.cart.shopName)}', '${item.productId}', '${escapeHtml(item.name)}', '${item.weightKey}', ${item.price}, Boolean(${item.isHeavy}), 1)" class="w-6 h-6 flex items-center justify-center font-black text-xs hover:bg-slate-100">+</button>
+              </div>
+
+              <button onclick="removeCartItem('${key}')" class="text-rose-500 hover:text-rose-700 p-1 text-sm font-bold" title="Remove Item">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setCheckoutArea(area) {
+      const addrInput = document.getElementById('checkoutCustomerAddress');
+      if (addrInput.value) {
+        addrInput.value += `, ${area}`;
+      } else {
+        addrInput.value = `${area}, Melapalayam`;
+      }
+    }
+
+    // =========================================================================
+    // SUBMIT STORE ORDER (PRE-ORDER VALIDATIONS + DUAL DISPATCH)
+    // =========================================================================
+    async function submitStoreOrder() {
+      const name = document.getElementById('checkoutCustomerName').value.trim();
+      const phone = document.getElementById('checkoutCustomerPhone').value.trim();
+      const addr = document.getElementById('checkoutCustomerAddress').value.trim();
+      const payMethod = document.querySelector('input[name="payMethod"]:checked')?.value || 'Cash on Delivery';
+
+      if (!name || !phone || !addr) {
+        showToast('Please enter your Name, 10-digit Phone, and Delivery Address!', '⚠️');
+        return;
+      }
+
+      if (phone.length < 10) {
+        showToast('Please enter a valid 10-digit phone number.', '⚠️');
+        return;
+      }
+
+      const shop = state.shops.find(s => s.shopId === state.cart.shopId || s.id === state.cart.shopId);
+      if (!shop) {
+        showToast('Target shop could not be found.', '⚠️');
+        return;
+      }
+
+      // Pre-order Validation 1: Shop operating hours check
+      if (!checkShopIsOpen(shop)) {
+        showToast(`Shop "${shop.name}" is currently closed. Opens at ${shop.openTime || 'regular hours'}.`, '⚠️');
+        return;
+      }
+
+      // Pre-order Validation 2: Rider Availability Check
+      if (state.onlineRidersCount <= 0) {
+        showToast('All ZIPPO riders are currently busy. Please try again shortly.', '⚠️');
+        return;
+      }
+
+      const totals = calculateCartTotals();
+      const orderPayload = {
+        shopId: shop.shopId,
+        shopName: shop.name,
+        customer: { name, phone, address: addr, area: 'Melapalayam' },
+        items: Object.values(state.cart.items),
+        distanceKm: 1.5,
+        paymentMethod: payMethod
+      };
+
+      try {
+        let placedOrder = null;
+        // Call backend API
+        const resp = await fetch(`${API_BASE}/api/store/orders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(orderPayload)
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          placedOrder = data.order;
+        } else {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData.message || 'Server error placing order');
+        }
+
+        handleOrderPlacedSuccess(placedOrder, totals);
+      } catch (err) {
+        console.warn('[Offline Mode/Fallback Order Placement]:', err.message);
+        // Resilient Fallback: Generate valid random 4-digit PINs locally
+        const fakeOrder = {
+          orderNumber: `STR-${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 90)}`,
+          shopId: shop.shopId,
+          shopName: shop.name,
+          customer: { name, phone, address: addr },
+          items: Object.values(state.cart.items),
+          pricing: { grandTotal: totals.grandTotal },
+          shopPickupPin: Math.floor(1000 + Math.random() * 9000).toString(),
+          customerDeliveryPin: Math.floor(1000 + Math.random() * 9000).toString(),
+          status: 'PLACED'
+        };
+        handleOrderPlacedSuccess(fakeOrder, totals);
+      }
+    }
+
+    function handleOrderPlacedSuccess(order, totals) {
+      closeCartDrawer();
+      state.cart = { shopId: null, shopName: '', items: {} };
+      renderCartBadgesAndBar();
+
+      // Push to rider pool so rider can see it
+      state.ordersPool.unshift(order);
+      renderRiderPool();
+
+      // Show Order Success Screen
+      document.getElementById('successOrderNum').textContent = `Order #${order.orderNumber}`;
+      document.getElementById('successShopLabel').textContent = `Partner: ${order.shopName || 'Store'}`;
+      document.getElementById('successDeliveryPin').textContent = order.customerDeliveryPin;
+      document.getElementById('successPayableAmount').textContent = `₹${order.pricing?.grandTotal || totals.grandTotal}`;
+      document.getElementById('orderSuccessModal').classList.remove('hidden');
+
+      showToast(`Order Placed! Shop Pickup PIN: ${order.shopPickupPin}`, '🎉');
+    }
+
+    function closeSuccessModal() {
+      document.getElementById('orderSuccessModal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // SHOP OWNER ADMIN PORTAL (BEHIND TOP SHOP '+' ICON)
+    // =========================================================================
+    function openShopOwnerPortal() {
+      if (state.loggedInShop) {
+        openShopOwnerConsole();
+        return;
+      }
+      populateQuickFillShops();
+      document.getElementById('ownerLoginModal').classList.remove('hidden');
+    }
+
+    function closeShopOwnerPortal() {
+      document.getElementById('ownerLoginModal').classList.add('hidden');
+    }
+
+    function populateQuickFillShops() {
+      const select = document.getElementById('quickFillShopSelect');
+      select.innerHTML = '<option value="">-- Choose one of 14 Partner Shops --</option>' +
+        state.shops.map(s => {
+          return `<option value="${s.username || s.shopId}">${s.name} (${s.username || s.shopId} / zippo123)</option>`;
+        }).join('');
+    }
+
+    function handleQuickFillShop(val) {
+      if (!val) return;
+      document.getElementById('ownerUsername').value = val;
+      document.getElementById('ownerPassword').value = 'zippo123';
+    }
+
+    async function handleShopOwnerLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('ownerUsername').value.trim();
+      const p = document.getElementById('ownerPassword').value.trim();
+
+      try {
+        const resp = await fetch(`${API_BASE}/api/store/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: u, password: p })
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          state.loggedInShop = data.shop;
+        } else {
+          const err = await resp.json().catch(() => ({}));
+          throw new Error(err.message || 'Login failed');
+        }
+      } catch (err) {
+        console.warn('[Offline Mode Shop Login Fallback]:', err.message);
+        const matched = state.shops.find(s => (s.username || s.shopId) === u.toLowerCase());
+        if (matched) {
+          state.loggedInShop = matched;
+        } else {
+          showToast('Invalid credentials. Select from quick-fill list!', '⚠️');
+          return;
+        }
+      }
+
+      closeShopOwnerPortal();
+      openShopOwnerConsole();
+      showToast(`Welcome, ${state.loggedInShop.name}!`, '🏪');
+    }
+
+    function openShopOwnerConsole() {
+      if (!state.loggedInShop) return;
+      const shop = state.loggedInShop;
+      document.getElementById('ownerShopTitle').textContent = shop.name;
+      document.getElementById('ownerShopArea').textContent = `${shop.landmark || shop.area} • 0% Markup Console`;
+      document.getElementById('ownerOpenTime').value = shop.openTime || '08:00';
+      document.getElementById('ownerCloseTime').value = shop.closeTime || '22:00';
+      updateOwnerShopStatusBadge();
+      switchOwnerTab(state.ownerTab || 'live');
+      document.getElementById('ownerConsoleModal').classList.remove('hidden');
+    }
+
+    function closeShopOwnerConsole() {
+      document.getElementById('ownerConsoleModal').classList.add('hidden');
+    }
+
+    function logoutShopOwner() {
+      state.loggedInShop = null;
+      closeShopOwnerConsole();
+      showToast('Logged out from Shop Console.', '👋');
+    }
+
+    function updateOwnerShopStatusBadge() {
+      const shop = state.loggedInShop;
+      const isOpen = checkShopIsOpen(shop);
+      const badge = document.getElementById('ownerShopStatusBadge');
+      if (isOpen) {
+        badge.className = 'text-[10px] font-extrabold bg-zippo-100 text-zippo-800 px-2 py-0.5 rounded-full';
+        badge.textContent = '● Open';
+      } else {
+        badge.className = 'text-[10px] font-extrabold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full';
+        badge.textContent = 'Closed';
+      }
+    }
+
+    async function toggleShopManualClose() {
+      if (!state.loggedInShop) return;
+      state.loggedInShop.isManuallyClosed = !state.loggedInShop.isManuallyClosed;
+      updateOwnerShopStatusBadge();
+      saveShopTimings();
+    }
+
+    async function saveShopTimings() {
+      if (!state.loggedInShop) return;
+      const openTime = document.getElementById('ownerOpenTime').value;
+      const closeTime = document.getElementById('ownerCloseTime').value;
+      state.loggedInShop.openTime = openTime;
+      state.loggedInShop.closeTime = closeTime;
+
+      try {
+        await fetch(`${API_BASE}/api/store/shops/${state.loggedInShop.shopId}/timing`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            openTime,
+            closeTime,
+            isManuallyClosed: state.loggedInShop.isManuallyClosed
+          })
+        });
+      } catch (e) {}
+
+      updateOwnerShopStatusBadge();
+      showToast('Shop timings updated successfully!', '⏰');
+      renderCustomerDynamicContent();
+    }
+
+    function switchOwnerTab(tab) {
+      state.ownerTab = tab;
+      const btnLive = document.getElementById('ownerTabLive');
+      const btnCat = document.getElementById('ownerTabCatalog');
+      const btnHist = document.getElementById('ownerTabHistory');
+      const tabLive = document.getElementById('ownerLiveOrdersTab');
+      const tabCat = document.getElementById('ownerCatalogTab');
+      const tabHist = document.getElementById('ownerHistoryTab');
+
+      [btnLive, btnCat, btnHist].forEach(b => b.className = 'py-1.5 rounded-lg text-slate-600 hover:text-slate-900');
+      [tabLive, tabCat, tabHist].forEach(t => t.classList.add('hidden'));
+
+      if (tab === 'live') {
+        btnLive.className = 'py-1.5 rounded-lg bg-white text-swiggy-600 shadow-2xs font-bold';
+        tabLive.classList.remove('hidden');
+        renderOwnerLiveOrders();
+      } else if (tab === 'catalog') {
+        btnCat.className = 'py-1.5 rounded-lg bg-white text-swiggy-600 shadow-2xs font-bold';
+        tabCat.classList.remove('hidden');
+        renderOwnerCatalog();
+      } else {
+        btnHist.className = 'py-1.5 rounded-lg bg-white text-swiggy-600 shadow-2xs font-bold';
+        tabHist.classList.remove('hidden');
+        renderOwnerHistory();
+      }
+    }
+
+    // Owner Live Orders
+    async function renderOwnerLiveOrders() {
+      if (!state.loggedInShop) return;
+      const container = document.getElementById('ownerLiveOrdersTab');
+      let orders = [];
+
+      try {
+        const resp = await fetch(`${API_BASE}/api/store/orders/shop/${state.loggedInShop.shopId}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          orders = data.activeOrders || [];
+        }
+      } catch (e) {
+        // Fallback filter
+        orders = state.ordersPool.filter(o => o.shopId === state.loggedInShop.shopId && !o.handover?.isHandedOver);
+      }
+
+      document.getElementById('ownerLiveCount').textContent = orders.length;
+
+      if (orders.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-50 rounded-2xl p-6 text-center border border-slate-200">
+            <span class="text-2xl">📦</span>
+            <p class="text-xs font-bold text-slate-700 mt-1">No live orders to pack right now.</p>
+            <p class="text-[11px] text-slate-400">Incoming store orders will appear here in real time.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = orders.map(ord => {
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-swiggy-300 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-black uppercase text-swiggy-600 bg-swiggy-50 border border-swiggy-200 px-2 py-0.5 rounded-md">Order #${ord.orderNumber}</span>
+                <p class="text-xs font-extrabold text-slate-900 mt-0.5">Customer: ${escapeHtml(ord.customer?.name)} (${ord.customer?.phone})</p>
+              </div>
+              <span class="text-sm font-black text-slate-900 font-display">₹${ord.pricing?.grandTotal || 0}</span>
+            </div>
+
+            <!-- Items to Pack -->
+            <div class="bg-slate-50 rounded-xl p-2.5 text-xs text-slate-700 space-y-1">
+              <span class="text-[10px] font-extrabold uppercase text-slate-400">Items to Pack:</span>
+              ${(ord.items || []).map(i => `
+                <div class="flex justify-between font-semibold">
+                  <span>${i.qty}x ${escapeHtml(i.name)} ${i.weightKey && i.weightKey !== 'std' ? `(${i.weightKey})` : ''}</span>
+                  <span>₹${i.price * i.qty}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- 4-Digit Pickup PIN Verification Section -->
+            <div class="bg-amber-50 rounded-xl p-3 border border-amber-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-amber-900">4-Digit Pickup PIN:</span>
+                <span class="text-xs font-black tracking-widest bg-white border border-amber-300 px-2 py-0.5 rounded font-mono text-amber-900">${ord.shopPickupPin}</span>
+              </div>
+              <p class="text-[10px] text-amber-700">Verify this PIN from the arriving rider before handing over parcel.</p>
+              
+              <div class="flex gap-2">
+                <input id="pinInput_${ord._id || ord.orderNumber}" type="text" maxlength="4" placeholder="Enter Rider PIN" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold tracking-widest text-center" />
+                <button onclick="verifyShopHandover('${ord._id || ord.orderNumber}', '${ord.shopPickupPin}')" class="bg-zippo-600 hover:bg-zippo-700 text-white font-extrabold text-xs px-3 py-1.5 rounded-xl whitespace-nowrap shadow-xs">
+                  Verify & Handover →
+                </button>
+              </div>
+            </div>
+
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function verifyShopHandover(orderId, expectedPin) {
+      const input = document.getElementById(`pinInput_${orderId}`);
+      const val = (input ? input.value : '').trim();
+
+      if (val !== expectedPin) {
+        showToast('Invalid PIN! Ask the assigned rider for their 4-digit Pickup PIN.', '⚠️');
+        return;
+      }
+
+      try {
+        await fetch(`${API_BASE}/api/store/orders/${orderId}/verify-pickup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ shopId: state.loggedInShop.shopId, pickupPin: val })
+        });
+      } catch (e) {}
+
+      // Update local state
+      const target = state.ordersPool.find(o => (o._id || o.orderNumber) === orderId);
+      if (target) {
+        target.handover = {
+          isHandedOver: true,
+          verifiedPin: val,
+          handoverTimestamp: new Date().toISOString()
+        };
+        target.status = 'PICKED_UP';
+      }
+
+      showToast('Handover verified! Order moved to History.', '✓');
+      renderOwnerLiveOrders();
+      renderRiderPool();
+    }
+
+    // Owner Catalog & Stock Manager
+    function renderOwnerCatalog() {
+      if (!state.loggedInShop) return;
+      const shop = state.loggedInShop;
+      const container = document.getElementById('ownerCatalogTab');
+
+      const products = shop.products || [];
+      const grouped = {};
+      products.forEach(p => {
+        const sub = p.subCategory || 'General';
+        if (!grouped[sub]) grouped[sub] = [];
+        grouped[sub].push(p);
+      });
+
+      container.innerHTML = Object.entries(grouped).map(([subCat, items]) => {
+        return `
+          <div class="space-y-2">
+            <h4 class="text-xs font-black uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1">${escapeHtml(subCat)} (${items.length})</h4>
+            <div class="space-y-2">
+              ${items.map(p => {
+                return `
+                  <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</p>
+                      <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs font-bold text-slate-700">₹</span>
+                        <input
+                          type="number"
+                          value="${p.price}"
+                          onchange="updateItemPrice('${shop.shopId}', '${p.id}', this.value)"
+                          class="w-16 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs font-extrabold text-slate-900"
+                        />
+                        ${p.weightSplit ? `<span class="text-[10px] text-swiggy-600 font-bold">(Auto-splits 100g – 1kg)</span>` : ''}
+                      </div>
+                    </div>
+
+                    <!-- In Stock Switch -->
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-[11px] font-extrabold ${p.inStock ? 'text-zippo-700' : 'text-slate-400'}">${p.inStock ? 'In Stock' : 'Out'}</span>
+                      <button
+                        onclick="toggleItemStock('${shop.shopId}', '${p.id}')"
+                        class="w-10 h-5 rounded-full transition-colors relative ${p.inStock ? 'bg-zippo-500' : 'bg-slate-300'}">
+                        <span class="w-4 h-4 rounded-full bg-white absolute top-0.5 transition-transform ${p.inStock ? 'right-0.5' : 'left-0.5'}"></span>
+                      </button>
+                    </div>
+
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function toggleItemStock(shopId, prodId) {
+      const shop = state.loggedInShop;
+      const item = shop.products.find(p => p.id === prodId);
+      if (!item) return;
+      item.inStock = !item.inStock;
+
+      try {
+        await fetch(`${API_BASE}/api/store/shops/${shopId}/products/${prodId}/stock`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inStock: item.inStock })
+        });
+      } catch (e) {}
+
+      renderOwnerCatalog();
+      renderCustomerDynamicContent();
+      showToast(`Item set to ${item.inStock ? 'In Stock' : 'Out of Stock'}!`, '🏷️');
+    }
+
+    async function updateItemPrice(shopId, prodId, newPrice) {
+      const pNum = parseFloat(newPrice);
+      if (isNaN(pNum) || pNum <= 0) return;
+      const shop = state.loggedInShop;
+      const item = shop.products.find(p => p.id === prodId);
+      if (!item) return;
+      item.price = pNum;
+
+      try {
+        await fetch(`${API_BASE}/api/store/shops/${shopId}/products/${prodId}/price`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ price: pNum })
+        });
+      } catch (e) {}
+
+      renderCustomerDynamicContent();
+      showToast(`Price updated to ₹${pNum}`, '💰');
+    }
+
+    // Owner Handover History
+    async function renderOwnerHistory() {
+      if (!state.loggedInShop) return;
+      const container = document.getElementById('ownerHistoryTab');
+      let history = [];
+
+      try {
+        const resp = await fetch(`${API_BASE}/api/store/orders/shop/${state.loggedInShop.shopId}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          history = data.handoverHistory || [];
+        }
+      } catch (e) {
+        history = state.ordersPool.filter(o => o.shopId === state.loggedInShop.shopId && o.handover?.isHandedOver);
+      }
+
+      if (history.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-50 rounded-2xl p-6 text-center border border-slate-200">
+            <span class="text-2xl">📋</span>
+            <p class="text-xs font-bold text-slate-700 mt-1">No completed handovers yet.</p>
+            <p class="text-[11px] text-slate-400">Parcels handed over to riders will be logged here with timestamps.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = history.map(h => {
+        const timeStr = h.handover?.handoverTimestamp ? new Date(h.handover.handoverTimestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Just now';
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-slate-900">Order #${h.orderNumber}</span>
+              <span class="font-extrabold text-zippo-700">₹${h.pricing?.grandTotal || 0}</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-600 text-[11px]">
+              <span>Rider: <b>${escapeHtml(h.rider?.name || 'V Mani')}</b></span>
+              <span>⏰ ${timeStr}</span>
+            </div>
+            <p class="text-[10px] text-slate-400">Pickup PIN: ${h.handover?.verifiedPin || h.shopPickupPin || 'Verified'}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RIDER PORTAL & CONSOLE (BEHIND TOP SHIELD ICON)
+    // =========================================================================
+    function openRiderPortal() {
+      document.getElementById('riderNameTitle').textContent = `${state.currentRider.name} (ZIPPO Rider)`;
+      document.getElementById('riderPhoneSubtitle').textContent = `Phone: ${state.currentRider.phone} • Active Console`;
+      renderRiderPool();
+      document.getElementById('riderConsoleModal').classList.remove('hidden');
+    }
+
+    function closeRiderConsole() {
+      document.getElementById('riderConsoleModal').classList.add('hidden');
+    }
+
+    function toggleRiderOnline() {
+      state.isRiderOnline = !state.isRiderOnline;
+      const btn = document.getElementById('riderOnlineToggleBtn');
+      const dot = document.getElementById('riderStatusDot');
+
+      if (state.isRiderOnline) {
+        btn.className = 'text-[10px] font-black bg-zippo-500 text-slate-950 px-2.5 py-1 rounded-lg';
+        btn.textContent = '● ONLINE';
+        dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-zippo-500 live-dot';
+        state.onlineRidersCount = Math.max(1, state.onlineRidersCount);
+        showToast('You are now ONLINE. You will receive store pickup broadcasts.', '🛵');
+      } else {
+        btn.className = 'text-[10px] font-black bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg';
+        btn.textContent = 'OFFLINE';
+        dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400';
+        showToast('You are OFFLINE.', '💤');
+      }
+      document.getElementById('onlineRidersText').textContent = `${state.onlineRidersCount} Riders`;
+    }
+
+    async function renderRiderPool() {
+      const container = document.getElementById('riderPoolOrdersList');
+      const badge = document.getElementById('riderPoolCountBadge');
+      const activeTripContainer = document.getElementById('riderActiveTripContainer');
+
+      // Check active trip
+      if (state.activeRiderTrip) {
+        activeTripContainer.classList.remove('hidden');
+        const t = state.activeRiderTrip;
+        activeTripContainer.innerHTML = `
+          <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-4 space-y-3 shadow-lg border border-slate-700">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-black uppercase text-zippo-400 bg-zippo-950 px-2 py-0.5 rounded-md border border-zippo-500/30">Active Trip • Order #${t.orderNumber}</span>
+              <span class="text-sm font-black text-zippo-400">Fare: ₹${t.pricing?.totalDeliveryFee || 30}</span>
+            </div>
+
+            <!-- Step 1: Head to Shop & Pickup -->
+            ${!t.handover?.isHandedOver ? `
+              <div class="bg-amber-950/60 border border-amber-500/40 rounded-2xl p-3 text-amber-200 text-xs space-y-1.5">
+                <p class="font-extrabold text-amber-300">Step 1: Go to Store for Pickup</p>
+                <p class="text-white">Store: <b>${escapeHtml(t.shopName)}</b></p>
+                <div class="bg-slate-900 p-2 rounded-xl border border-amber-400/30 text-center">
+                  <span class="text-[10px] text-slate-400 uppercase">Tell Shopkeeper Pickup PIN:</span>
+                  <p class="text-2xl font-black font-mono tracking-widest text-amber-300">${t.shopPickupPin}</p>
+                </div>
+                <p class="text-[10px] text-slate-400 text-center">Shopkeeper will verify PIN and hand over package.</p>
+              </div>
+            ` : `
+              <!-- Step 2: Deliver to Customer -->
+              <div class="bg-zippo-950/60 border border-zippo-500/40 rounded-2xl p-3 text-zippo-200 text-xs space-y-2">
+                <p class="font-extrabold text-zippo-300">Step 2: Deliver to Customer</p>
+                <p class="text-white">Customer: <b>${escapeHtml(t.customer?.name)}</b> (${t.customer?.phone})</p>
+                <p class="text-slate-300">Address: ${escapeHtml(t.customer?.address)}</p>
+                <p class="text-white font-bold">Collect Payment: ${t.paymentMethod || 'Cash'} (₹${t.pricing?.grandTotal})</p>
+
+                <div class="pt-2 border-t border-zippo-700/50 space-y-1.5">
+                  <label class="block text-[10px] font-bold text-slate-300">Enter Customer 4-Digit Delivery PIN:</label>
+                  <div class="flex gap-2">
+                    <input id="riderDeliveryPinInput" type="text" maxlength="4" placeholder="4-Digit PIN" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-1.5 text-xs text-white text-center font-mono font-bold tracking-widest" />
+                    <button onclick="completeRiderDelivery('${t._id || t.orderNumber}', '${t.customerDeliveryPin}')" class="bg-zippo-500 hover:bg-zippo-600 text-slate-950 font-black text-xs px-3 py-1.5 rounded-xl whitespace-nowrap shadow">
+                      Complete Trip ✓
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+      } else {
+        activeTripContainer.classList.add('hidden');
+      }
+
+      // Available Orders Pool
+      let pool = [];
+      try {
+        const resp = await fetch(`${API_BASE}/api/store/orders/rider/pool`);
+        if (resp.ok) {
+          const data = await resp.json();
+          pool = data.orders || [];
+        }
+      } catch (e) {
+        pool = state.ordersPool.filter(o => o.status === 'PLACED');
+      }
+
+      badge.textContent = `${pool.length} Orders`;
+
+      if (pool.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-50 rounded-2xl p-5 text-center border border-slate-200">
+            <p class="text-xs font-bold text-slate-600">No available orders in pool.</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">When customers place orders, broadcasts appear here instantly.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = pool.map(ord => {
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-black text-swiggy-600 uppercase bg-swiggy-50 border border-swiggy-200 px-2 py-0.5 rounded-md">Order #${ord.orderNumber}</span>
+                <h5 class="text-xs font-extrabold text-slate-900 mt-0.5">🏪 ${escapeHtml(ord.shopName)}</h5>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-black text-zippo-700 font-display">₹30 Delivery Fare</span>
+                <p class="text-[10px] text-slate-400">15 mins</p>
+              </div>
+            </div>
+
+            <div class="text-[11px] text-slate-600 space-y-0.5">
+              <p>📍 Drop: ${escapeHtml(ord.customer?.address || 'Melapalayam')}</p>
+              <p>📦 Items: ${(ord.items || []).map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+            </div>
+
+            <button onclick="acceptStoreOrder('${ord._id || ord.orderNumber}')" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs py-2 rounded-xl shadow transition">
+              Accept Order (Atomic Lock) →
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function acceptStoreOrder(orderId) {
+      try {
+        const resp = await fetch(`${API_BASE}/api/store/orders/${orderId}/claim`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            riderId: state.currentRider.id,
+            riderName: state.currentRider.name,
+            riderPhone: state.currentRider.phone
+          })
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          state.activeRiderTrip = data.order;
+        } else {
+          const err = await resp.json().catch(() => ({}));
+          throw new Error(err.message || 'Order already claimed');
+        }
+      } catch (e) {
+        console.warn('[Offline Claim Fallback]:', e.message);
+        const ord = state.ordersPool.find(o => (o._id || o.orderNumber) === orderId);
+        if (ord) {
+          ord.status = 'ASSIGNED';
+          ord.rider = { name: state.currentRider.name, phone: state.currentRider.phone };
+          state.activeRiderTrip = ord;
+        }
+      }
+
+      showToast('Order Accepted! Proceed to Store for pickup.', '🛵');
+      renderRiderPool();
+    }
+
+    async function completeRiderDelivery(orderId, expectedPin) {
+      const input = document.getElementById('riderDeliveryPinInput');
+      const val = (input ? input.value : '').trim();
+
+      if (val !== expectedPin) {
+        showToast('Invalid Customer Delivery PIN! Please ask customer for correct 4-digit PIN.', '⚠️');
+        return;
+      }
+
+      try {
+        await fetch(`${API_BASE}/api/store/orders/${orderId}/complete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deliveryPin: val })
+        });
+      } catch (e) {}
+
+      state.activeRiderTrip = null;
+      showToast('Delivery completed! Earnings added.', '🎉');
+      renderRiderPool();
+    }
+
+    // =========================================================================
+    // PICK AND DELIVER ERRAND BOOKING (TAB 1 INTACT)
+    // =========================================================================
+    function setErrandPickup(landmark) {
+      document.getElementById('errandPickupAddr').value = landmark;
+    }
+
+    function handleErrandSubmit(e) {
+      e.preventDefault();
+      const pAddr = document.getElementById('errandPickupAddr').value.trim();
+      const dAddr = document.getElementById('errandDropAddr').value.trim();
+      const name = document.getElementById('errandName').value.trim();
+      const phone = document.getElementById('errandPhone').value.trim();
+      const desc = document.getElementById('errandDesc').value.trim();
+
+      if (!pAddr || !dAddr || !name || !phone) {
+        showToast('Please fill all required errand fields.', '⚠️');
+        return;
+      }
+
+      showToast(`Booking ZIPPO Rider for "${desc}"...`, '🛵');
+      setTimeout(() => {
+        showToast('Rider Assigned! V Mani (+91 7639483476) is en-route.', '✓');
+        e.target.reset();
+      }, 1000);
+    }
+
+    // =========================================================================
+    // INITIALIZATION & REAL-TIME POLLING
+    // =========================================================================
+    async function loadInitialData() {
+      try {
+        // Load Shops from Isolated Backend API
+        const resp = await fetch(`${API_BASE}/api/store/shops`);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data.shops && data.shops.length > 0) {
+            state.shops = data.shops;
+          }
+        }
+      } catch (e) {
+        console.warn('[Offline Mode]: Using embedded fallback shops.');
+      }
+
+      try {
+        // Load Live Online Riders Count
+        const countResp = await fetch(`${API_BASE}/api/store/riders/online-count`);
+        if (countResp.ok) {
+          const cData = await countResp.json();
+          state.onlineRidersCount = cData.onlineCount || 8;
+          document.getElementById('onlineRidersText').textContent = `${state.onlineRidersCount} Riders`;
+        }
+      } catch (e) {}
+
+      renderCustomerDynamicContent();
+      renderCartBadgesAndBar();
+    }
+
+    // Initialize on window load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialData();
+    });
+  </script>
+
+</body>
+</html>

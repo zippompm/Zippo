@@ -1,0 +1,173 @@
+const mongoose = require('mongoose');
+
+const storeOrderItemSchema = new mongoose.Schema({
+  productId: {
+    type: String,
+    required: true,
+  },
+  name: {
+    type: String,
+    required: true,
+  },
+  subCategory: {
+    type: String,
+    default: 'General',
+  },
+  unitLabel: {
+    type: String,
+    default: '',
+  },
+  weightKey: {
+    type: String,
+    default: 'std', // 'std', '100g', '250g', '500g', '1kg'
+  },
+  price: {
+    type: Number,
+    required: true,
+  },
+  qty: {
+    type: Number,
+    required: true,
+    min: 1,
+  },
+  total: {
+    type: Number,
+    required: true,
+  },
+  isHeavy: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const storeOrderSchema = new mongoose.Schema(
+  {
+    orderNumber: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+    },
+    shopId: {
+      type: String,
+      required: true,
+      index: true,
+    },
+    shopName: {
+      type: String,
+      required: true,
+    },
+    customer: {
+      name: {
+        type: String,
+        required: true,
+        trim: true,
+      },
+      phone: {
+        type: String,
+        required: true,
+        trim: true,
+        index: true,
+      },
+      address: {
+        type: String,
+        required: true,
+        trim: true,
+      },
+      area: {
+        type: String,
+        default: 'Melapalayam',
+        trim: true,
+      },
+    },
+    items: [storeOrderItemSchema],
+    pricing: {
+      itemsTotal: {
+        type: Number,
+        required: true,
+      },
+      distanceKm: {
+        type: Number,
+        default: 1.5,
+      },
+      baseDeliveryFee: {
+        type: Number,
+        default: 30, // ₹30 base up to 2km
+      },
+      distanceFee: {
+        type: Number,
+        default: 0, // ₹10/km after 2km
+      },
+      heavyLoadFee: {
+        type: Number,
+        default: 0, // ₹15 if 25kg rice bag in cart
+      },
+      totalDeliveryFee: {
+        type: Number,
+        required: true,
+      },
+      grandTotal: {
+        type: Number,
+        required: true,
+      },
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['Cash on Delivery', 'UPI on Delivery'],
+      default: 'Cash on Delivery',
+    },
+    status: {
+      type: String,
+      enum: ['PLACED', 'ASSIGNED', 'PICKED_UP', 'DELIVERED', 'CANCELLED'],
+      default: 'PLACED',
+      index: true,
+    },
+    shopPickupPin: {
+      type: String,
+      required: true, // 4-digit PIN verified by shopkeeper
+    },
+    customerDeliveryPin: {
+      type: String,
+      required: true, // 4-digit PIN verified by customer/rider on delivery
+    },
+    rider: {
+      riderId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Rider',
+      },
+      name: {
+        type: String,
+        default: '',
+      },
+      phone: {
+        type: String,
+        default: '',
+      },
+      assignedAt: {
+        type: Date,
+      },
+    },
+    handover: {
+      isHandedOver: {
+        type: Boolean,
+        default: false,
+      },
+      verifiedPin: {
+        type: String,
+        default: '',
+      },
+      handoverTimestamp: {
+        type: Date,
+      },
+    },
+    deliveredAt: {
+      type: Date,
+    },
+  },
+  {
+    timestamps: true,
+    collection: 'store_orders', // Safety isolation: separate collection
+  }
+);
+
+module.exports = mongoose.model('StoreOrder', storeOrderSchema);

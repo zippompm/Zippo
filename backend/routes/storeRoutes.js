@@ -1,0 +1,44 @@
+const express = require('express');
+const router = express.Router();
+const {
+  shopLogin,
+  getShops,
+  getShopById,
+  updateShopTiming,
+  updateProductStock,
+  updateProductPrice,
+  getOnlineRidersCount,
+  createStoreOrder,
+  getShopOrders,
+  verifyPickupPin,
+  getRiderStorePool,
+  claimStoreOrder,
+  completeStoreOrder,
+  getCustomerOrders,
+} = require('../controllers/storeController');
+
+// 1. Shop Owner Authentication
+router.post('/auth/login', shopLogin);
+
+// 2. Shop Directory & Catalog Operations
+router.get('/shops', getShops);
+router.get('/shops/:shopId', getShopById);
+router.patch('/shops/:shopId/timing', updateShopTiming);
+router.patch('/shops/:shopId/products/:productId/stock', updateProductStock);
+router.patch('/shops/:shopId/products/:productId/price', updateProductPrice);
+
+// 3. Online Rider Availability Count
+router.get('/riders/online-count', getOnlineRidersCount);
+
+// 4. Store Orders Lifecycle
+router.post('/orders', createStoreOrder);
+router.get('/orders/shop/:shopId', getShopOrders);
+router.get('/orders/customer/:phone', getCustomerOrders);
+router.post('/orders/:orderId/verify-pickup', verifyPickupPin);
+
+// 5. Rider Pool Operations for Store Orders
+router.get('/orders/rider/pool', getRiderStorePool);
+router.post('/orders/:orderId/claim', claimStoreOrder);
+router.post('/orders/:orderId/complete', completeStoreOrder);
+
+module.exports = router;

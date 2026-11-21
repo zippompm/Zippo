@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "721800104899",
+    "project_id": "zippo-mpm",
+    "storage_bucket": "zippo-mpm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:721800104899:android:66ff80e3a0264cc8a34b76",
+        "android_client_info": {
+          "package_name": "com.zippo.zippompm"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBZ9-ZbpKacCrqiowdaQ6exqXch4dCLexQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
