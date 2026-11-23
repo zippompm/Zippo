@@ -29,3 +29,7 @@ flutter:
   assets:
     - assets/logo.png
     - assets/download_qr.png
+    - assets/juice/fresh-juice/
+    - assets/juice/lassi-falooda/
+    - assets/juice/milkshake/
+    - assets/juice/mojito-sarbath/
