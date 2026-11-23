@@ -17,6 +17,8 @@ import '../../widgets/legal_warning_banner.dart';
 import '../admin/admin_login_screen.dart';
 import '../admin/admin_shell_screen.dart';
 import '../intro/zippo_landing_intro_screen.dart';
+import '../../models/store_v2_data.dart';
+import '../shop/shop_portal_screen.dart';
 
 class CustomerHomeScreen extends StatefulWidget {
   const CustomerHomeScreen({Key? key}) : super(key: key);
@@ -61,6 +63,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String _selectedBuyCategoryLabel = '🥩 Fresh Meat';
   String _selectedStoreCategory = 'Rice Shop';
   String _selectedStoreShop = 'Bismillah Rice & Provision';
+
+  // ── Store V2 Reactive State (matching try.html exactly) ─────────────
+  String? _storeSelectedCategory;
+  String? _storeSelectedShopId;
+  String _storeSearchQuery = '';
+  final TextEditingController _storeSearchCtrl = TextEditingController();
+  final Map<String, String> _storeSelectedWeights = {};
+  final Map<String, Map<String, dynamic>> _storeCartItems = {};
+  String? _storeCartShopId;
+  String? _storeCartShopName;
+  List<StoreShopItem> _storeShops = StoreV2Data.initial14Shops;
   bool _isSenderMe = true;
   bool _isReceiverMe = false;
   bool _isUrgent = false;
@@ -412,7 +425,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         } else if (target == 'drop') {
           _dropAddressCtrl.text = addressText;
           _dropSuggestions = [];
-        } else if (target == 'buyDrop') {
+        } else if (target == 'buyDrop' || target == 'storeDrop') {
+          _dropAddressCtrl.text = addressText;
           _buyDropCtrl.text = addressText;
           _buyDropSuggestions = [];
         }
@@ -4192,7 +4206,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFF8FAFC),
-        floatingActionButton: _currentViewMode == 'customer' && !_showTrackingModal
+        floatingActionButton: (_currentViewMode == 'customer' &&
+                !_showTrackingModal &&
+                (_activeTab == 'pickup' ||
+                    (_storeSelectedCategory == null &&
+                        _storeSelectedShopId == null &&
+                        _storeSearchQuery.isEmpty &&
+                        _storeCartItems.isEmpty)))
             ? Modern270CallOrderButton(
                 onTap: _showAvailableRidersSheet,
               )
@@ -4863,44 +4883,45 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
         ),
 
-        // Scrollable Form Body
+        // Scrollable Form Body: Buy For Me uses try.html experience, Pick and Deliver uses existing old UI
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(14),
-            children: [
-              // Active Order Banner (if exists and ongoing)
-              if (_activeOrder != null && !_activeOrder!.isDelivered && !_activeOrder!.isCancelled) ...[
-                _buildActiveOrderBanner(),
-                const SizedBox(height: 12),
-              ],
+          child: _activeTab == 'buy'
+              ? _buildBuyForMeStoreView()
+              : ListView(
+                  padding: const EdgeInsets.all(14),
+                  children: [
+                    // Active Order Banner (if exists and ongoing)
+                    if (_activeOrder != null && !_activeOrder!.isDelivered && !_activeOrder!.isCancelled) ...[
+                      _buildActiveOrderBanner(),
+                      const SizedBox(height: 12),
+                    ],
 
-              // Contact Phone Card (Stored Locally)
-              _buildContactPhoneCard(),
+                    // Contact Phone Card (Stored Locally)
+                    _buildContactPhoneCard(),
 
-              const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-              // Form Variant Content (First Buy For Me, Next Pick and Deliver)
-              if (_activeTab == 'buy') _buildBuyFormGroup(),
-              if (_activeTab == 'pickup') _buildPickupFormGroup(),
+                    // Existing Pick and Deliver Form (Followed 100% Intact)
+                    _buildPickupFormGroup(),
 
-              const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-              // Urgent Priority Card
-              _buildUrgentPriorityCard(),
+                    // Urgent Priority Card
+                    _buildUrgentPriorityCard(),
 
-              const SizedBox(height: 14),
+                    const SizedBox(height: 14),
 
-              // Modern Fare Engine & Action Button Bar (Payment Card)
-              _buildFareEngineActionCard(),
+                    // Modern Fare Engine & Action Button Bar (Payment Card)
+                    _buildFareEngineActionCard(),
 
-              const SizedBox(height: 14),
+                    const SizedBox(height: 14),
 
-              // Safety Legal Warning Banner (Amber) - Moved below payment card
-              const LegalWarningBanner(),
+                    // Safety Legal Warning Banner (Amber) - Moved below payment card
+                    const LegalWarningBanner(),
 
-              const SizedBox(height: 24),
-            ],
-          ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
         ),
       ],
     );
@@ -5615,23 +5636,1433 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // ── Shop Owner Login Portal Dialog ──────────────────────────────────
+  // ── Shop Owner Login Portal Screen (Separate Screen with 14 Stores Dropdown) ──
   void _openShopOwnerLoginDialog() {
-    final TextEditingController userCtrl = TextEditingController(text: 'bismillah');
-    final TextEditingController passCtrl = TextEditingController(text: 'zippo123');
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ShopLoginScreen(
+          shops: _storeShops,
+          onShopUpdated: (updatedShop) {
+            setState(() {
+              final idx = _storeShops.indexWhere((s) => s.shopId == updatedShop.shopId);
+              if (idx != -1) _storeShops[idx] = updatedShop;
+            });
+          },
+        ),
+      ),
+    );
+  }
 
+  // ── STORE V2 REACTIVE HELPERS & CALCULATIONS (matching try.html) ───────
+  int _calculateSplitPrice(int base1kgPrice, String weightKey) {
+    switch (weightKey) {
+      case '100g':
+        return (base1kgPrice * 0.1).round();
+      case '250g':
+        return (base1kgPrice * 0.25).round();
+      case '500g':
+        return (base1kgPrice * 0.5).round();
+      case '1kg':
+      default:
+        return base1kgPrice;
+    }
+  }
+
+  int get _storeCartItemsTotal {
+    int sum = 0;
+    for (final item in _storeCartItems.values) {
+      sum += ((item['price'] as num?)?.toInt() ?? 0) * ((item['qty'] as num?)?.toInt() ?? 0);
+    }
+    return sum;
+  }
+
+  int get _storeCartTotalQty {
+    int count = 0;
+    for (final item in _storeCartItems.values) {
+      count += ((item['qty'] as num?)?.toInt() ?? 0);
+    }
+    return count;
+  }
+
+  bool get _storeCartHasHeavy {
+    return _storeCartItems.values.any((item) => item['isHeavy'] == true);
+  }
+
+  // ── Pricing display rules (as requested by user) ──────────────────────
+  // Below 50: +5 (e.g. 40 -> 45 cut to 40)
+  // 50 to 100: +10 (e.g. 50 -> 60 cut to 50)
+  // Above 100: +15 (e.g. 1450 -> 1465 cut to 1450)
+  int _getOriginalDisplayPrice(int basePrice) {
+    if (basePrice < 50) return basePrice + 5;
+    if (basePrice <= 100) return basePrice + 10;
+    return basePrice + 15;
+  }
+
+  int _getDiscountPercent(int basePrice, int origPrice) {
+    if (origPrice <= basePrice) return 0;
+    return (((origPrice - basePrice) / origPrice) * 100).round();
+  }
+
+  // Delivery Charge Rule (as requested by user):
+  // Order >= 100: FREE delivery
+  // Order < 100: 25 rupees
+  int get _storeCartDeliveryFee {
+    if (_storeCartItemsTotal >= 100) {
+      return _storeCartHasHeavy ? 15 : 0;
+    } else {
+      return 25 + (_storeCartHasHeavy ? 15 : 0);
+    }
+  }
+
+  int get _storeCartGrandTotal => _storeCartItemsTotal + _storeCartDeliveryFee;
+
+  void _updateStoreCart({
+    required String shopId,
+    required String shopName,
+    required String productId,
+    required String productName,
+    required String weight,
+    required int price,
+    required bool isHeavy,
+    required int delta,
+  }) {
+    if (_storeCartShopId != null && _storeCartShopId != shopId && _storeCartItems.isNotEmpty) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Start New Cart?', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          content: Text('Your cart contains items from "$_storeCartShopName". Clear cart and add from "$shopName"?', style: const TextStyle(fontSize: 13)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFC8019),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () {
+                Navigator.pop(ctx);
+                setState(() {
+                  _storeCartItems.clear();
+                  _storeCartShopId = shopId;
+                  _storeCartShopName = shopName;
+                });
+                _updateStoreCart(
+                  shopId: shopId,
+                  shopName: shopName,
+                  productId: productId,
+                  productName: productName,
+                  weight: weight,
+                  price: price,
+                  isHeavy: isHeavy,
+                  delta: delta,
+                );
+              },
+              child: const Text('Clear & Add'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _storeCartShopId = shopId;
+      _storeCartShopName = shopName;
+      final key = '${productId}__$weight';
+      final existing = _storeCartItems[key];
+      final currentQty = existing != null ? (existing['qty'] as int) : 0;
+      final newQty = currentQty + delta;
+      if (newQty <= 0) {
+        _storeCartItems.remove(key);
+        if (_storeCartItems.isEmpty) {
+          _storeCartShopId = null;
+          _storeCartShopName = null;
+        }
+      } else {
+        _storeCartItems[key] = {
+          'shopId': shopId,
+          'shopName': shopName,
+          'productId': productId,
+          'productName': productName,
+          'weight': weight,
+          'price': price,
+          'isHeavy': isHeavy,
+          'qty': newQty,
+        };
+      }
+    });
+  }
+
+  // ── BUY FOR ME STORE VIEW (MATCHING try.html EXACTLY) ───────────────
+  Widget _buildBuyForMeStoreView() {
+    return Stack(
+      children: [
+        Column(
+          children: [
+            // Top Search Bar
+            _buildStoreTopSearchBar(),
+
+            // Dynamic Category Chips Bar (when in category or shop)
+            if (_storeSelectedCategory != null || _storeSelectedShopId != null)
+              _buildStoreCategoryChipsRow(),
+
+            // Main Content Body
+            Expanded(
+              child: _storeSelectedShopId != null
+                  ? _buildShopCatalogView()
+                  : (_storeSelectedCategory != null || _storeSearchQuery.isNotEmpty)
+                      ? _buildStoreDirectoryView()
+                      : _buildStoreCategoryGridView(),
+            ),
+          ],
+        ),
+
+        // Floating Bottom-Right MENU Button (inside shop)
+        if (_storeSelectedShopId != null)
+          Positioned(
+            right: 16,
+            bottom: _storeCartItems.isNotEmpty ? 84 : 20,
+            child: _buildFloatingMenuButton(),
+          ),
+
+        // Floating Bottom Cart Bar (when cart has items)
+        if (_storeCartItems.isNotEmpty)
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 14,
+            child: _buildFloatingCartBar(),
+          ),
+      ],
+    );
+  }
+
+  // 1. Top Search Bar
+  Widget _buildStoreTopSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+      child: Container(
+        height: 44,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: TextField(
+          controller: _storeSearchCtrl,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+          decoration: InputDecoration(
+            hintText: 'Search Seenilala Halwa, Ponni Rice, Biryani, Juice...',
+            hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8), fontWeight: FontWeight.normal),
+            prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF94A3B8)),
+            suffixIcon: _storeSearchCtrl.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.cancel_rounded, size: 18, color: Color(0xFF94A3B8)),
+                    onPressed: () {
+                      setState(() {
+                        _storeSearchCtrl.clear();
+                        _storeSearchQuery = '';
+                      });
+                    },
+                  )
+                : null,
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          ),
+          onChanged: (val) {
+            setState(() {
+              _storeSearchQuery = val.trim().toLowerCase();
+            });
+          },
+        ),
+      ),
+    );
+  }
+
+  // 2. Category Chips Row (Horizontal Scroll)
+  Widget _buildStoreCategoryChipsRow() {
+    final cats = ['All', 'Rice Shop', 'Bakery', 'Juice Shop', 'Hotel', 'Grocery'];
+
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        scrollDirection: Axis.horizontal,
+        itemCount: cats.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (ctx, idx) {
+          final cat = cats[idx];
+          final isSel = (cat == 'All' && _storeSelectedCategory == null) || (_storeSelectedCategory == cat);
+
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _storeSelectedShopId = null;
+                _storeSelectedCategory = cat == 'All' ? null : cat;
+              });
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSel ? const Color(0xFFFC8019) : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSel ? const Color(0xFFEA580C) : const Color(0xFFE2E8F0),
+                ),
+                boxShadow: isSel
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFFFC8019).withOpacity(0.25),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Text(
+                cat,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: isSel ? Colors.white : const Color(0xFF475569),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // 3. Step 1: 2-Column Category Grid (2 Cards Per Row)
+  Widget _buildStoreCategoryGridView() {
+    final categories = StoreV2Data.categoryMetadata;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 100),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text(
+                  'Choose a Shop Category',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                ),
+                SizedBox(height: 1),
+                Text(
+                  '14 Melapalayam Partner Stores • 0% Markup',
+                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFFFEDD5)),
+              ),
+              child: const Text(
+                '14 Stores',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // 2-Column Grid
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 0.98,
+          ),
+          itemCount: categories.length,
+          itemBuilder: (ctx, idx) {
+            final cat = categories[idx];
+            final id = cat['id'] as String;
+            final count = id == 'All'
+                ? _storeShops.length
+                : _storeShops.where((s) => s.category == id).length;
+
+            return GestureDetector(
+              onTap: () {
+                setState(() {
+                  _storeSelectedCategory = id == 'All' ? null : id;
+                  _storeSelectedShopId = null;
+                });
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Cover Image with Gradient
+                    Expanded(
+                      flex: 6,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ClipRRect(
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                            child: Image.network(
+                              cat['imgUrl'] as String,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(color: const Color(0xFF0F172A)),
+                            ),
+                          ),
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.transparent,
+                                  const Color(0xFF0F172A).withOpacity(0.85),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.95),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '$count ${count == 1 ? "Store" : "Stores"}',
+                                style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 6,
+                            left: 10,
+                            right: 10,
+                            child: Text(
+                              cat['label'] as String,
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Details Below Cover
+                    Expanded(
+                      flex: 4,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              cat['subtitle'] as String,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), height: 1.2),
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    cat['tag'] as String,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                                  ),
+                                ),
+                                const Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF0F172A)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+
+        const SizedBox(height: 14),
+
+        // Direct Counter Rate Assurance Banner
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text('⚡', style: TextStyle(fontSize: 18)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Text(
+                      'Direct Shop Price Guarantee',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFFB923C)),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'You pay exact counter price. We deliver within 15 minutes across Melapalayam.',
+                      style: TextStyle(fontSize: 10, color: Color(0xFFCBD5E1)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 4. Step 2: Store Directory List for Category
+  Widget _buildStoreDirectoryView() {
+    final activeCat = _storeSelectedCategory ?? 'All';
+    final query = _storeSearchQuery;
+
+    final filteredShops = _storeShops.where((shop) {
+      final matchesCat = activeCat == 'All' || shop.category == activeCat;
+      if (!matchesCat) return false;
+      if (query.isEmpty) return true;
+      final matchName = shop.name.toLowerCase().contains(query);
+      final matchArea = shop.landmark.toLowerCase().contains(query);
+      final matchProd = shop.products.any((p) => p.name.toLowerCase().contains(query));
+      return matchName || matchArea || matchProd;
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 100),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _storeSelectedCategory = null;
+                      _storeSearchQuery = '';
+                      _storeSearchCtrl.clear();
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Icon(Icons.arrow_back_rounded, size: 14, color: Color(0xFF0F172A)),
+                        SizedBox(width: 4),
+                        Text('Categories', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${activeCat == 'All' ? 'All Stores' : activeCat + 's'} (${filteredShops.length})',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                ),
+              ],
+            ),
+            const Text(
+              '0% Markup',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        if (filteredShops.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(30),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                const Icon(Icons.store_mall_directory_outlined, size: 40, color: Color(0xFF94A3B8)),
+                const SizedBox(height: 8),
+                Text('No partner stores found for "$query"', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      _storeSelectedCategory = null;
+                      _storeSearchQuery = '';
+                      _storeSearchCtrl.clear();
+                    });
+                  },
+                  child: const Text('View All Categories', style: TextStyle(color: Color(0xFFFC8019), fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          )
+        else
+          ...filteredShops.map((shop) {
+            final isOpen = shop.isOpenNow;
+
+            return GestureDetector(
+              onTap: () {
+                setState(() {
+                  _storeSelectedShopId = shop.shopId;
+                });
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Shop Cover Photo with Badges
+                    Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                          child: SizedBox(
+                            height: 125,
+                            width: double.infinity,
+                            child: Image.network(
+                              shop.coverUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(color: const Color(0xFF0F172A)),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          height: 125,
+                          decoration: BoxDecoration(
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withOpacity(0.25),
+                                Colors.black.withOpacity(0.75),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Top Left: Rating & Distance
+                        Positioned(
+                          top: 8,
+                          left: 10,
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.7),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.star_rounded, size: 13, color: Color(0xFFFBBF24)),
+                                    const SizedBox(width: 3),
+                                    Text(shop.rating, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.9),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text('${shop.distanceKm} km', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Top Right: Open / Closed Badge
+                        Positioned(
+                          top: 8,
+                          right: 10,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: isOpen ? const Color(0xFF22C55E) : const Color(0xFFDC2626),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (isOpen) ...[
+                                  Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Text(
+                                  isOpen ? 'Open Now' : 'Closed (Opens ${shop.openTime})',
+                                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Bottom on Cover: Name & Landmark
+                        Positioned(
+                          bottom: 8,
+                          left: 12,
+                          right: 12,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                shop.name,
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                '📍 ${shop.landmark}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 10.5, color: Colors.white.withOpacity(0.9)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    // Bottom info strip
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.access_time_rounded, size: 13, color: Color(0xFF64748B)),
+                              const SizedBox(width: 4),
+                              Text(shop.hours.isNotEmpty ? shop.hours : '${shop.openTime} – ${shop.closeTime}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF7ED),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0xFFFFEDD5)),
+                            ),
+                            child: const Text('Direct Counter Price', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+
+  // 5. Step 3: Inside Shop Catalog View
+  Widget _buildShopCatalogView() {
+    final shop = _storeShops.firstWhere(
+      (s) => s.shopId == _storeSelectedShopId,
+      orElse: () => _storeShops.first,
+    );
+    final isOpen = shop.isOpenNow;
+
+    var products = shop.products;
+    if (_storeSearchQuery.isNotEmpty) {
+      products = products
+          .where((p) =>
+              p.name.toLowerCase().contains(_storeSearchQuery) ||
+              p.subCategory.toLowerCase().contains(_storeSearchQuery))
+          .toList();
+    }
+
+    // Group products by sub-category
+    final Map<String, List<StoreProduct>> grouped = {};
+    for (final p in products) {
+      final sub = p.subCategory.isNotEmpty ? p.subCategory : 'General';
+      grouped.putIfAbsent(sub, () => []).add(p);
+    }
+    final subCatKeys = grouped.keys.toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 100),
+      children: [
+        // Shop Header Card
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                    child: SizedBox(
+                      height: 140,
+                      width: double.infinity,
+                      child: Image.network(
+                        shop.coverUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(color: const Color(0xFF0F172A)),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    height: 140,
+                    decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.3),
+                          Colors.black.withOpacity(0.85),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Back Button
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _storeSelectedShopId = null;
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.92),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Icon(Icons.arrow_back_rounded, size: 14, color: Color(0xFF0F172A)),
+                            SizedBox(width: 4),
+                            Text('All Stores', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Open / Closed Badge
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isOpen ? const Color(0xFF22C55E) : const Color(0xFFDC2626),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        isOpen ? 'OPEN NOW' : 'CLOSED (Opens ${shop.openTime})',
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  // Bottom Shop Name & Category
+                  Positioned(
+                    bottom: 10,
+                    left: 12,
+                    right: 12,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.4),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(shop.category.toUpperCase(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFFB923C))),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          shop.name,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                        ),
+                        Text(
+                          '📍 ${shop.landmark} • ⏰ ${shop.hours.isNotEmpty ? shop.hours : "${shop.openTime} – ${shop.closeTime}"}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 10.5, color: Colors.white.withOpacity(0.9)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              // Trust Strip
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: const [
+                    Text('✓ Direct Shop Price (0% Commission)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
+                    Text('15-Min Delivery', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Shop Closed Notice Banner (if closed)
+        if (!isOpen) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF1F2),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFFECDD3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFBE123C)),
+                    const SizedBox(width: 6),
+                    Text('Shop Currently Closed • Opens at ${shop.openTime}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFBE123C))),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'You can browse products and counter prices, but adding to cart is paused until opening hours.',
+                  style: TextStyle(fontSize: 10.5, color: Color(0xFF881337), height: 1.3),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 16),
+
+        // Sub-Category Sections
+        if (subCatKeys.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Center(
+              child: Text('No items match "${_storeSearchQuery}"', style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+            ),
+          )
+        else
+          ...subCatKeys.map((subCat) {
+            final prods = grouped[subCat]!;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Sub-Category Section Header
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFFC8019), shape: BoxShape.circle)),
+                          const SizedBox(width: 8),
+                          Text(subCat, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                          const SizedBox(width: 6),
+                          Text('(${prods.length})', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                        ],
+                      ),
+                      const Text('SUB-CATEGORY', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8), letterSpacing: 0.5)),
+                    ],
+                  ),
+                ),
+
+                // Products inside sub-category
+                ...prods.map((prod) {
+                  final isWeightSplit = prod.weightSplit;
+                  final selectedWeight = isWeightSplit ? (_storeSelectedWeights[prod.id] ?? '1kg') : 'std';
+                  final activePrice = isWeightSplit ? _calculateSplitPrice(prod.price, selectedWeight) : prod.price;
+                  final cartKey = '${prod.id}__$selectedWeight';
+                  final inCartQty = (_storeCartShopId == shop.shopId && _storeCartItems.containsKey(cartKey))
+                      ? (_storeCartItems[cartKey]!['qty'] as int)
+                      : 0;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: inCartQty > 0 ? const Color(0xFFFC8019) : const Color(0xFFE2E8F0),
+                        width: inCartQty > 0 ? 1.8 : 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.03),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Product Photo on Top
+                        Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
+                              child: SizedBox(
+                                height: 130,
+                                width: double.infinity,
+                                child: Image.network(
+                                  prod.imgUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(color: const Color(0xFFF1F5F9), child: const Icon(Icons.fastfood, color: Colors.grey)),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 8,
+                              left: 8,
+                              child: Row(
+                                children: [
+                                  if (prod.isHeavy)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      margin: const EdgeInsets.only(right: 4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFD97706),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text('🏋️ 25kg Sack', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                                    ),
+                                  if (isWeightSplit)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withOpacity(0.75),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text('⚖️ 1kg Base: ₹${prod.price}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                                    )
+                                  else
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withOpacity(0.7),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(prod.unitLabel, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Positioned(
+                              top: 8,
+                              right: 8,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: prod.inStock ? Colors.white.withOpacity(0.95) : const Color(0xFFDC2626),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  prod.inStock ? '● In Stock' : 'Out of Stock',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: prod.inStock ? const Color(0xFF15803D) : Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        // Product Details & Add Stepper Below
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(prod.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                              if (prod.desc.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(prod.desc, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                              ],
+                              const SizedBox(height: 8),
+
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text('₹$activePrice', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                                      const SizedBox(width: 5),
+                                      Text('₹${_getOriginalDisplayPrice(activePrice)}', style: const TextStyle(fontSize: 12, decoration: TextDecoration.lineThrough, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600)),
+                                      const SizedBox(width: 5),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFDCFCE7),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text('${_getDiscountPercent(activePrice, _getOriginalDisplayPrice(activePrice))}% OFF', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF15803D))),
+                                      ),
+                                      if (isWeightSplit) ...[
+                                        const SizedBox(width: 4),
+                                        Text('($selectedWeight)', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFEA580C))),
+                                      ],
+                                    ],
+                                  ),
+
+                                  // ADD + or Stepper
+                                  if (!isOpen)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE2E8F0),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Text('Shop Closed', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                                    )
+                                  else if (!prod.inStock)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEE2E2),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Text('Out of Stock', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+                                    )
+                                  else if (inCartQty == 0)
+                                    ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFFFFF7ED),
+                                        foregroundColor: const Color(0xFFEA580C),
+                                        elevation: 0,
+                                        side: const BorderSide(color: Color(0xFFFED7AA)),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      ),
+                                      onPressed: () {
+                                        _updateStoreCart(
+                                          shopId: shop.shopId,
+                                          shopName: shop.name,
+                                          productId: prod.id,
+                                          productName: prod.name,
+                                          weight: selectedWeight,
+                                          price: activePrice,
+                                          isHeavy: prod.isHeavy,
+                                          delta: 1,
+                                        );
+                                      },
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: const [
+                                          Text('ADD', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                                          SizedBox(width: 4),
+                                          Icon(Icons.add_rounded, size: 16),
+                                        ],
+                                      ),
+                                    )
+                                  else
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFC8019),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            icon: const Icon(Icons.remove, size: 16, color: Colors.white),
+                                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                            padding: EdgeInsets.zero,
+                                            onPressed: () {
+                                              _updateStoreCart(
+                                                shopId: shop.shopId,
+                                                shopName: shop.name,
+                                                productId: prod.id,
+                                                productName: prod.name,
+                                                weight: selectedWeight,
+                                                price: activePrice,
+                                                isHeavy: prod.isHeavy,
+                                                delta: -1,
+                                              );
+                                            },
+                                          ),
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                                            child: Text('$inCartQty', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.white)),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(Icons.add, size: 16, color: Colors.white),
+                                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                            padding: EdgeInsets.zero,
+                                            onPressed: () {
+                                              _updateStoreCart(
+                                                shopId: shop.shopId,
+                                                shopName: shop.name,
+                                                productId: prod.id,
+                                                productName: prod.name,
+                                                weight: selectedWeight,
+                                                price: activePrice,
+                                                isHeavy: prod.isHeavy,
+                                                delta: 1,
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              ),
+
+                              // Bakery Weight Split Options: 100g, 250g, 500g, 1kg
+                              if (isWeightSplit) ...[
+                                const SizedBox(height: 10),
+                                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: const [
+                                    Text('Select Weight Variant:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8))),
+                                    Text('Proportional Price', style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B))),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: ['100g', '250g', '500g', '1kg'].map((w) {
+                                    final splitP = _calculateSplitPrice(prod.price, w);
+                                    final isWSelected = selectedWeight == w;
+
+                                    return Expanded(
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          setState(() {
+                                            _storeSelectedWeights[prod.id] = w;
+                                          });
+                                        },
+                                        child: Container(
+                                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                                          padding: const EdgeInsets.symmetric(vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: isWSelected ? const Color(0xFFFC8019) : const Color(0xFFF8FAFC),
+                                            borderRadius: BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: isWSelected ? const Color(0xFFEA580C) : const Color(0xFFE2E8F0),
+                                            ),
+                                          ),
+                                          child: Column(
+                                            children: [
+                                              Text(
+                                                w,
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: isWSelected ? Colors.white : const Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    '₹$splitP',
+                                                    style: TextStyle(
+                                                      fontSize: 9.5,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: isWSelected ? const Color(0xFFFFEDD5) : const Color(0xFFEA580C),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 2),
+                                                  Text(
+                                                    '₹${_getOriginalDisplayPrice(splitP)}',
+                                                    style: TextStyle(
+                                                      fontSize: 8,
+                                                      decoration: TextDecoration.lineThrough,
+                                                      color: isWSelected ? Colors.white70 : const Color(0xFF94A3B8),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            );
+          }),
+      ],
+    );
+  }
+
+  // 6. Floating Bottom-Right MENU Button & Modal
+  Widget _buildFloatingMenuButton() {
+    final shop = _storeShops.firstWhere(
+      (s) => s.shopId == _storeSelectedShopId,
+      orElse: () => _storeShops.first,
+    );
+    final subs = shop.subCategories;
+
+    return GestureDetector(
+      onTap: () => _openSubCategoryJumpModal(shop),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A).withOpacity(0.95),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: const Color(0xFF334155)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.25),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.restaurant_menu_rounded, size: 16, color: Color(0xFFFB923C)),
+            const SizedBox(width: 6),
+            const Text('MENU', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5)),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFC8019),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${subs.length}',
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openSubCategoryJumpModal(StoreShopItem shop) {
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (modalCtx) {
+      builder: (ctx) {
         return Container(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(modalCtx).viewInsets.bottom + 20,
-            top: 20,
-            left: 20,
-            right: 20,
-          ),
+          padding: const EdgeInsets.all(20),
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -5650,88 +7081,47 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFFFEDD5)),
-                        ),
-                        child: const Icon(Icons.storefront_rounded, color: Color(0xFFFC8019), size: 22),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text('Shop Owner Portal', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-                          Text('14 Melapalayam Stores Console', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                        ],
-                      ),
+                      const Text('Browse Menu Categories', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                      Text(shop.name, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                     ],
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 20),
-                    onPressed: () => Navigator.pop(modalCtx),
+                    onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              const Text('Shop Username:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
-              const SizedBox(height: 4),
-              TextField(
-                controller: userCtrl,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                decoration: InputDecoration(
-                  hintText: 'e.g. bismillah, seenilala, hoteltaj, kajasuper',
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                ),
-              ),
               const SizedBox(height: 10),
-              const Text('Password:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
-              const SizedBox(height: 4),
-              TextField(
-                controller: passCtrl,
-                obscureText: true,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                decoration: InputDecoration(
-                  hintText: '••••••••',
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFC8019),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+              ...shop.subCategories.map((sub) {
+                final count = shop.products.where((p) => p.subCategory == sub).length;
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.subdirectory_arrow_right_rounded, color: Color(0xFFFC8019)),
+                  title: Text(sub, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text('$count items', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
                   ),
-                  onPressed: () {
-                    Navigator.pop(modalCtx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Logged in as "${userCtrl.text}"! Switched to Shop Owner Portal.'),
-                        backgroundColor: const Color(0xFFFC8019),
-                      ),
-                    );
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _storeSearchQuery = sub.toLowerCase();
+                      _storeSearchCtrl.text = sub;
+                    });
                   },
-                  child: const Text('Sign In to Shop Console →', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                ),
-              ),
+                );
+              }),
             ],
           ),
         );
@@ -5739,502 +7129,636 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // ── Helper: 2-Column Store Category Card ────────────────────────────
-  Widget _buildStoreCategoryGridCard(String id, String emoji, String title, String subtitle, Color color) {
-    final bool isSelected = _selectedStoreCategory == id;
+  // 7. Floating Bottom Cart Bar
+  Widget _buildFloatingCartBar() {
+    final totalQty = _storeCartTotalQty;
+    final totalAmt = _storeCartItemsTotal;
+    final delivery = _storeCartDeliveryFee;
+
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedStoreCategory = id;
-        });
-      },
+      onTap: () => _openStoreCartSheet(),
       child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? color.withOpacity(0.08) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? color : const Color(0xFFE2E8F0),
-            width: isSelected ? 2 : 1,
+          gradient: const LinearGradient(
+            colors: [Color(0xFFEA580C), Color(0xFFFC8019)],
           ),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
+              color: const Color(0xFFFC8019).withOpacity(0.35),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$totalQty ${totalQty == 1 ? "ITEM" : "ITEMS"} ADDED',
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
+                    ),
+                    Text(
+                      totalAmt >= 100
+                          ? '₹$totalAmt • FREE Delivery 🎉'
+                          : '₹$totalAmt + ₹$delivery Delivery',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: const [
+                  Text('View Cart', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFFC2410C))),
+                  SizedBox(width: 4),
+                  Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFFC2410C)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 8. Slide-Over Bottom Sheet Cart & Checkout Drawer
+  void _openStoreCartSheet() {
+    final TextEditingController custNameCtrl = TextEditingController();
+    final TextEditingController custPhoneCtrl = TextEditingController(text: _primaryPhoneCtrl.text);
+    final TextEditingController custAddrCtrl = TextEditingController(text: _dropAddressCtrl.text);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (modalCtx, setModalState) {
+            final cartItems = _storeCartItems.values.toList();
+            final itemsTotal = _storeCartItemsTotal;
+            final hasHeavy = _storeCartHasHeavy;
+            final deliveryFee = _storeCartDeliveryFee;
+            final grandTotal = _storeCartGrandTotal;
+
+            return Container(
+              height: MediaQuery.of(sheetCtx).size.height * 0.85,
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 16,
+                top: 16,
+                left: 18,
+                right: 18,
+              ),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFCBD5E1),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.shopping_bag_outlined, color: Color(0xFFFC8019), size: 22),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _storeCartShopName ?? 'Store Cart',
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                              ),
+                              const Text('Direct Shop Counter Pricing', style: TextStyle(fontSize: 10.5, color: Color(0xFF15803D), fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        onPressed: () => Navigator.pop(sheetCtx),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 18, color: Color(0xFFF1F5F9)),
+
+                  // Free Delivery Progress Banner (Orders >= 100 FREE)
+                  if (itemsTotal >= 100)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDF4),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                      ),
+                      child: Row(
+                        children: const [
+                          Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF16A34A)),
+                          SizedBox(width: 8),
+                          Text('🎉 You unlocked FREE Delivery! (Orders ₹100+)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
+                        ],
+                      ),
+                    )
+                  else
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF7ED),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFFEDD5)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Add ₹${100 - itemsTotal} more for FREE Delivery!', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                              Text('₹$itemsTotal / ₹100', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8))),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: (itemsTotal / 100.0).clamp(0.0, 1.0),
+                              minHeight: 5,
+                              backgroundColor: const Color(0xFFFFEDD5),
+                              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFC8019)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  // Cart Items List
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        ...cartItems.map((item) {
+                          final pName = item['productName'] as String;
+                          final weight = item['weight'] as String;
+                          final price = item['price'] as int;
+                          final qty = item['qty'] as int;
+                          final pid = item['productId'] as String;
+                          final sId = item['shopId'] as String;
+                          final sName = item['shopName'] as String;
+                          final isHeavy = item['isHeavy'] as bool;
+
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(pName, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                                      Row(
+                                        children: [
+                                          if (weight != 'std')
+                                            Text('$weight • ', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFEA580C))),
+                                          Text('₹$price', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                                          const SizedBox(width: 4),
+                                          Text('₹${_getOriginalDisplayPrice(price)}', style: const TextStyle(fontSize: 10, decoration: TextDecoration.lineThrough, color: Color(0xFF94A3B8))),
+                                          const SizedBox(width: 4),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                            decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(4)),
+                                            child: Text('${_getDiscountPercent(price, _getOriginalDisplayPrice(price))}% OFF', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                                          ),
+                                          if (isHeavy)
+                                            const Text(' • 🏋️ Heavy', style: TextStyle(fontSize: 10, color: Color(0xFFD97706), fontWeight: FontWeight.bold)),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          IconButton(
+                                            icon: const Icon(Icons.remove, size: 14),
+                                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                                            padding: EdgeInsets.zero,
+                                            onPressed: () {
+                                              _updateStoreCart(
+                                                shopId: sId,
+                                                shopName: sName,
+                                                productId: pid,
+                                                productName: pName,
+                                                weight: weight,
+                                                price: price,
+                                                isHeavy: isHeavy,
+                                                delta: -1,
+                                              );
+                                              setModalState(() {});
+                                              if (_storeCartItems.isEmpty) Navigator.pop(sheetCtx);
+                                            },
+                                          ),
+                                          Text('$qty', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                          IconButton(
+                                            icon: const Icon(Icons.add, size: 14),
+                                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                                            padding: EdgeInsets.zero,
+                                            onPressed: () {
+                                              _updateStoreCart(
+                                                shopId: sId,
+                                                shopName: sName,
+                                                productId: pid,
+                                                productName: pName,
+                                                weight: weight,
+                                                price: price,
+                                                isHeavy: isHeavy,
+                                                delta: 1,
+                                              );
+                                              setModalState(() {});
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text('₹${price * qty}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+
+                        // Heavy load notice
+                        if (hasHeavy)
+                          Container(
+                            margin: const EdgeInsets.only(top: 4, bottom: 8),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFFBEB),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFFDE68A)),
+                            ),
+                            child: Row(
+                              children: const [
+                                Text('🏋️', style: TextStyle(fontSize: 14)),
+                                SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    '+₹15 Heavy Bag Delivery Surcharge included for 25kg sack.',
+                                    style: TextStyle(fontSize: 10.5, color: Color(0xFF92400E), fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                        const SizedBox(height: 10),
+
+                        // Delivery Address & Customer Contact with Old-Style Use GPS Button
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('DELIVERY ADDRESS (சேர்க்க வேண்டிய இடம்)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF334155), letterSpacing: 0.5)),
+                            GestureDetector(
+                              onTap: () async {
+                                await _detectCurrentGPS('storeDrop');
+                                custAddrCtrl.text = _dropAddressCtrl.text;
+                                setModalState(() {});
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE5F6DE),
+                                  border: Border.all(color: const Color(0xFFCBEDBC)),
+                                  borderRadius: BorderRadius.circular(9999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: const [
+                                    Icon(Icons.location_searching, size: 11, color: Color(0xFF3A642B)),
+                                    SizedBox(width: 4),
+                                    Text('Use GPS', style: TextStyle(color: Color(0xFF3A642B), fontWeight: FontWeight.bold, fontSize: 10)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+
+                        TextField(
+                          controller: custNameCtrl,
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                          decoration: InputDecoration(
+                            hintText: 'Customer Full Name',
+                            prefixIcon: const Icon(Icons.person_outline_rounded, size: 18),
+                            filled: true,
+                            fillColor: const Color(0xFFF8FAFC),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+
+                        TextField(
+                          controller: custPhoneCtrl,
+                          keyboardType: TextInputType.phone,
+                          maxLength: 10,
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                          decoration: InputDecoration(
+                            counterText: '',
+                            hintText: '10-Digit Mobile Phone',
+                            prefixIcon: const Icon(Icons.phone_outlined, size: 18),
+                            filled: true,
+                            fillColor: const Color(0xFFF8FAFC),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+
+                        TextField(
+                          controller: custAddrCtrl,
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                          decoration: InputDecoration(
+                            hintText: 'Delivery Street / Landmark in Melapalayam',
+                            prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
+                            filled: true,
+                            fillColor: const Color(0xFFF8FAFC),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+
+                        // Quick Melapalayam Area Chips
+                        Wrap(
+                          spacing: 4,
+                          children: ['Bazaar Clock Tower', 'Hameempuram', 'Kurichi', 'Al-Ameen Nagar'].map((area) {
+                            return ActionChip(
+                              label: Text(area, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700)),
+                              backgroundColor: const Color(0xFFF1F5F9),
+                              padding: EdgeInsets.zero,
+                              onPressed: () {
+                                custAddrCtrl.text = area;
+                                setModalState(() {});
+                              },
+                            );
+                          }).toList(),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Bill Details
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Item Total', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                                  Text('₹$itemsTotal', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Delivery Fee (Melapalayam)', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                                  itemsTotal >= 100
+                                      ? Row(
+                                          children: [
+                                            const Text('₹25 ', style: TextStyle(fontSize: 11, decoration: TextDecoration.lineThrough, color: Color(0xFF94A3B8))),
+                                            Text(hasHeavy ? 'FREE + ₹15 Heavy' : 'FREE', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF16A34A))),
+                                          ],
+                                        )
+                                      : Text('₹$deliveryFee', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                                ],
+                              ),
+                              const Divider(height: 14, color: Color(0xFFE2E8F0)),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Total Amount Payable', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                                  Text('₹$grandTotal', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFEA580C))),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text('Payment: Cash on Delivery (COD) / UPI on Delivery', style: TextStyle(fontSize: 9.5, color: Color(0xFF15803D), fontWeight: FontWeight.bold)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Confirm Order Button
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFC8019),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: () {
+                        final name = custNameCtrl.text.trim();
+                        final phone = custPhoneCtrl.text.trim();
+                        final addr = custAddrCtrl.text.trim();
+
+                        if (phone.length < 10) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('⚠️ Please enter a valid 10-digit phone number'), backgroundColor: Colors.redAccent),
+                          );
+                          return;
+                        }
+                        if (addr.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('⚠️ Please enter your delivery address in Melapalayam'), backgroundColor: Colors.redAccent),
+                          );
+                          return;
+                        }
+
+                        // Rider Availability Pre-check
+                        if (_activeRidersCount == 0 && !_isRiderOnline) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('⚠️ All ZIPPO riders are currently busy. Please try again shortly.'),
+                              backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                          return;
+                        }
+
+                        // Generate random 4-digit Customer Delivery PIN & Shop Pickup PIN
+                        final rng = math.Random();
+                        final deliveryPin = (1000 + rng.nextInt(9000)).toString();
+                        final orderId = 'ZIP-STR-${rng.nextInt(90000) + 10000}';
+                        final sName = _storeCartShopName ?? 'Partner Store';
+                        final finalTotal = grandTotal;
+
+                        Navigator.pop(sheetCtx);
+
+                        setState(() {
+                          _storeCartItems.clear();
+                          _storeCartShopId = null;
+                          _storeCartShopName = null;
+                        });
+
+                        _showStoreOrderSuccessDialog(orderId, deliveryPin, sName, finalTotal);
+                      },
+                      child: Text(
+                        'Place Order • ₹$grandTotal →',
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // 9. Order Success Dialog with 4-Digit Customer Delivery PIN
+  void _showStoreOrderSuccessDialog(String orderId, String pin, String shopName, int total) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: Color(0xFFDCFCE7),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check_rounded, color: Color(0xFF16A34A), size: 36),
+            ),
+            const SizedBox(height: 12),
+            const Text('Order Dispatched!', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+            const SizedBox(height: 4),
+            Text('Sent to $shopName & online riders', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+            const SizedBox(height: 14),
+
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFFFEDD5)),
+              ),
+              child: Column(
+                children: [
+                  const Text('YOUR 4-DIGIT DELIVERY PIN', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFEA580C), letterSpacing: 0.5)),
+                  const SizedBox(height: 4),
+                  Text(
+                    pin,
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 4, color: Color(0xFF0F172A)),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text('Tell this PIN to the ZIPPO rider upon arrival', style: TextStyle(fontSize: 10, color: Color(0xFF78350F))),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(emoji, style: const TextStyle(fontSize: 20)),
-                if (isSelected)
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                  ),
+                const Text('Order ID:', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                Text(orderId, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
-                color: isSelected ? color : const Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Helper: Partner Shops List for Selected Category ────────────────
-  Widget _buildPartnerShopsListSection() {
-    final Map<String, List<Map<String, dynamic>>> shopsByCategory = {
-      'Rice Shop': [
-        {
-          'name': 'Bismillah Rice & Provision',
-          'landmark': 'Near Periya Pallivasal, Melapalayam Bazaar',
-          'hours': '08:30 AM – 09:30 PM',
-          'items': ['25kg Ponni Boiled Rice (₹1450)', '25kg Idli Rice (₹1320)', '25kg Seeraga Samba (₹2450)'],
-        },
-        {
-          'name': 'Nellai Ponni Rice Mandy',
-          'landmark': 'Opp. Bus Stand Arch, Palayamkottai Road',
-          'hours': '08:30 AM – 09:30 PM',
-          'items': ['25kg Raw Ponni Rice (₹1380)', '25kg Sona Masoori (₹1400)', '25kg Steam Rice (₹1490)'],
-        },
-        {
-          'name': 'Mubarak Rice Traders',
-          'landmark': 'Hameempuram Main Road, Melapalayam',
-          'hours': '08:30 AM – 09:30 PM',
-          'items': ['25kg Kuthiraivali / Ponni (₹1420)', '25kg Idli Rice (₹1300)', '25kg Basmati (₹2600)'],
-        },
-      ],
-      'Bakery': [
-        {
-          'name': 'Seenilala Sweets & Bakery',
-          'landmark': 'Bazaar Corner, Near Roundana',
-          'hours': '07:00 AM – 10:30 PM',
-          'items': ['Tirunelveli Wheat Halwa (₹300/kg)', 'Karupatti Halwa (₹360/kg)', 'Cashew Mysore Pak (₹440/kg)'],
-        },
-        {
-          'name': 'Mohideen Store & Bakery',
-          'landmark': 'Ambai Road, Near Post Office',
-          'hours': '07:00 AM – 10:30 PM',
-          'items': ['Mohideen Wheat Halwa (₹300/kg)', 'Kara Mixture (₹240/kg)', 'Butter Biscuits (₹280/kg)'],
-        },
-        {
-          'name': 'Al-Madina Bakery',
-          'landmark': 'High Ground Road, Melapalayam',
-          'hours': '07:00 AM – 10:30 PM',
-          'items': ['Chicken Puffs (₹25/pc)', 'Egg Puffs (₹20/pc)', 'Sweet Coconut Bun (₹30/pc)', 'Ghee Halwa (₹320/kg)'],
-        },
-      ],
-      'Juice Shop': [
-        {
-          'name': 'AJ Cool Bar',
-          'landmark': 'Near Melapalayam Railway Gate',
-          'hours': '10:00 AM – 11:00 PM',
-          'items': ['Watermelon Juice (₹40)', 'Pomegranate Juice (₹70)', 'Rose Milk with Sabja (₹50)', 'Jigarthanda (₹75)'],
-        },
-        {
-          'name': 'Al Saudia Juice & Shake',
-          'landmark': 'Santhaipettai Market Corner',
-          'hours': '10:00 AM – 11:00 PM',
-          'items': ['Sharjah Shake (₹80)', 'Fig & Honey Shake (₹90)', 'Lime Mint Cooler (₹35)'],
-        },
-      ],
-      'Hotel': [
-        {
-          'name': 'Hotel Taj',
-          'landmark': 'Main Road, Near Clock Tower',
-          'hours': '11:30 AM – 10:30 PM',
-          'items': ['Mutton Dum Biryani (₹220)', 'Chicken 65 Biryani (₹160)', 'Bun Parotta 2 Pcs (₹45)'],
-        },
-        {
-          'name': 'AR Rahuman Hotel',
-          'landmark': 'Melapalayam Bus Stop',
-          'hours': '11:30 AM – 10:30 PM',
-          'items': ['Mutton Biryani (₹210)', 'Chicken Fried Rice (₹130)', 'Chicken Kothu Parotta (₹110)'],
-        },
-        {
-          'name': 'RK Mess & Hotel',
-          'landmark': 'Market Road, Melapalayam',
-          'hours': '11:30 AM – 10:30 PM',
-          'items': ['Full South Indian Meals (₹90)', 'Fish Curry Meals (₹130)', 'Parotta & Salna Set (₹40)'],
-        },
-      ],
-      'Grocery': [
-        {
-          'name': 'Kaja Super Market',
-          'landmark': 'Near Melapalayam Police Station',
-          'hours': '07:30 AM – 10:00 PM',
-          'items': ['Sunflower Oil 1L (₹135)', 'Toor Dal 1kg (₹165)', '30 Farm Eggs Tray (₹195)'],
-        },
-        {
-          'name': 'Star Provision Store',
-          'landmark': 'Big Mosque West Street',
-          'hours': '07:30 AM – 10:00 PM',
-          'items': ['Aashirvaad Atta 5kg (₹245)', 'Sugar 1kg (₹46)', 'Cardamom Tea 250g (₹95)'],
-        },
-        {
-          'name': 'Melai Fresh Grocery',
-          'landmark': 'Uzhavar Sandhai Road, Melapalayam',
-          'hours': '07:30 AM – 10:00 PM',
-          'items': ['Daily Onion & Tomato 2kg (₹85)', 'Potato & Carrot 1kg (₹60)', 'Pure Coconut Oil 1L (₹190)'],
-        },
-      ],
-    };
-
-    final shops = shopsByCategory[_selectedStoreCategory] ?? [];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'PARTNER SHOPS IN $_selectedStoreCategory',
-              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5),
-            ),
-            const Text(
-              'Direct Shop Price • 0% Markup',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF16A34A)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ...shops.map((shop) {
-          final isSelected = _buyShopCtrl.text == shop['name'];
-          return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isSelected ? const Color(0xFF22C55E) : const Color(0xFFE2E8F0),
-                width: isSelected ? 1.5 : 1,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        shop['name']!,
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text('● Open Now', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '📍 ${shop['landmark']} • ⏰ ${shop['hours']}',
-                  style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: (shop['items'] as List<String>).map((item) {
-                    return InkWell(
-                      onTap: () {
-                        setState(() {
-                          _buyShopCtrl.text = shop['name']!;
-                          if (_buyListCtrl.text.isEmpty) {
-                            _buyListCtrl.text = item;
-                          } else if (!_buyListCtrl.text.contains(item)) {
-                            _buyListCtrl.text += '\n$item';
-                          }
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text('+ $item', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
-                      ),
-                    );
-                  }).toList(),
-                ),
+                const Text('Bill Payable (COD):', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                Text('₹$total', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF16A34A))),
               ],
             ),
-          );
-        }).toList(),
-      ],
-    );
-  }
+            const SizedBox(height: 16),
 
-  // Buy For Me Form Group (First Choose Category, then Shop Name, Items to Buy, Delivery Address)
-  Widget _buildBuyFormGroup() {
-    final currentCat = AppConstants.buyForMeCategories.firstWhere(
-      (c) => c['id'] == _selectedBuyCategory,
-      orElse: () => AppConstants.buyForMeCategories.first,
-    );
-    final itemHint = currentCat['placeholder'] ?? 'e.g. 1) Items to buy\n2) Quantity';
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Clean 2-Column Category Grid (2 Cards Per Row)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'CHOOSE SHOP CATEGORY (2 CARDS PER ROW)',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7ED),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFFEDD5)),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F172A),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                child: const Text('14 Partner Stores', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          
-          // 2-Column Category Grid
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.6,
-            children: [
-              _buildStoreCategoryGridCard('Rice Shop', '🌾', 'Rice Shop', '25kg Ponni & Basmati Sacks', const Color(0xFFD97706)),
-              _buildStoreCategoryGridCard('Bakery', '🧁', 'Bakery', 'Tirunelveli Halwa (100g-1kg)', const Color(0xFFEA580C)),
-              _buildStoreCategoryGridCard('Juice Shop', '🥤', 'Juice Shop', 'Chilled Juices & Shakes', const Color(0xFFE11D48)),
-              _buildStoreCategoryGridCard('Hotel', '🍛', 'Hotel', 'Dum Biryani & Parotta', const Color(0xFFDC2626)),
-              _buildStoreCategoryGridCard('Grocery', '🛒', 'Grocery', 'Cooking Oils & 30 Eggs Tray', const Color(0xFF15803D)),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          // Partner Shops for selected category
-          _buildPartnerShopsListSection(),
-
-          const SizedBox(height: 14),
-
-          // 2. Shop Name Field
-          const Text('SELECTED PARTNER SHOP (கடை பெயர் / இடம்)',
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5)),
-          const SizedBox(height: 4),
-          TextField(
-            controller: _buyShopCtrl,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            decoration: _cleanInputDecoration('e.g. Bismillah Rice / Seenilala Sweets / Hotel Taj'),
-          ),
-          const SizedBox(height: 10),
-
-          // 3. Items To Buy Field
-          const Text('ITEMS TO BUY (வாங்க வேண்டிய பொருட்கள்)',
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5)),
-          const SizedBox(height: 4),
-          TextField(
-            controller: _buyListCtrl,
-            maxLines: 2,
-            style: const TextStyle(fontSize: 12),
-            decoration: _cleanInputDecoration('e.g. 1) 25kg Ponni Boiled Rice (Old Harvest)\n2) 1/2kg Tirunelveli Wheat Halwa'),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF43F5E),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFFECDD3), width: 2),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'DELIVERY ADDRESS (சேர்க்க வேண்டிய இடம்)',
-                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155), letterSpacing: 0.5),
-                  ),
-                ],
-              ),
-              GestureDetector(
-                onTap: () => _detectCurrentGPS('buyDrop'),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5F6DE),
-                    border: Border.all(color: const Color(0xFFCBEDBC)),
-                    borderRadius: BorderRadius.circular(9999),
-                  ),
-                  child: Row(
-                    children: const [
-                      Icon(Icons.location_searching, size: 10, color: Color(0xFF3A642B)),
-                      SizedBox(width: 4),
-                      Text('Use GPS ', style: TextStyle(color: Color(0xFF3A642B), fontWeight: FontWeight.bold, fontSize: 9.5)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Stack(
-            children: [
-              TextField(
-                controller: _buyDropCtrl,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                decoration: _cleanInputDecoration('e.g. Hameempuram 4th Street, Melapalayam'),
-                onChanged: (val) {
-                  setState(() {});
-                  _onBuyDropAddressChanged(val);
-                },
-              ),
-              if (_isGpsLoading && _gpsTarget == 'buyDrop')
-                Positioned(
-                  left: 0, right: 0, bottom: 0,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(10)),
-                    child: const LinearProgressIndicator(
-                      minHeight: 3,
-                      backgroundColor: Color(0xFFE5F6DE),
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF3A642B)),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (_isGpsLoading && _gpsTarget == 'buyDrop')
-            Padding(
-              padding: const EdgeInsets.only(top: 4, left: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFF3A642B))),
-                  SizedBox(width: 5),
-                  Text('Getting GPS address…', style: TextStyle(fontSize: 10, color: Color(0xFF3A642B), fontWeight: FontWeight.w500)),
-                ],
-              ),
-            )
-          else if (_isSearchingBuyDrop)
-            Padding(
-              padding: const EdgeInsets.only(top: 4, left: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFF64748B))),
-                  SizedBox(width: 5),
-                  Text('Searching places…', style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-                ],
-              ),
-            )
-          else if (_buyDropCtrl.text.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 5, left: 2),
-              child: GestureDetector(
-                onTap: () => setState(() {
-                  _buyDropCtrl.clear();
-                  _buyDropSuggestions = [];
-                }),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(Icons.cancel_rounded, size: 11, color: Color(0xFF94A3B8)),
-                    SizedBox(width: 3),
-                    Text('Clear address', style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8), decoration: TextDecoration.underline)),
-                  ],
-                ),
-              ),
-            ),
-          if (_buyDropCtrl.text.isEmpty && _buyDropSuggestions.isEmpty)
-            _buildQuickLocalityChips(
-              onSelect: (addr) => setState(() {
-                _buyDropCtrl.text = addr;
-                _buyDropSuggestions = [];
-              }),
-            ),
-          _buildAddressSuggestionList(
-            suggestions: _buyDropSuggestions,
-            isSearching: _isSearchingBuyDrop,
-            onSelect: (s) {
-              setState(() {
-                _buyDropCtrl.text = s.fullAddress;
-                _buyDropSuggestions = [];
-              });
-              FocusScope.of(context).unfocus();
-            },
-          ),
-          if (_isCrossZone) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
-                border: Border.all(color: const Color(0xFFFDE68A)),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const [
-                  Row(
-                    children: [
-                      Icon(Icons.map_outlined, size: 12, color: Color(0xFFD97706)),
-                      SizedBox(width: 5),
-                      Text('Cross-Zone Delivery Area',
-                          style: TextStyle(fontSize: 10, color: Color(0xFF78350F), fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                  Text('+₹20 Surcharge', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
-                ],
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Got It', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }

@@ -730,6 +730,17 @@
       }
     };
 
+    
+    function getOriginalDisplayPrice(p) {
+      if (p < 50) return p + 5;
+      if (p <= 100) return p + 10;
+      return p + 15;
+    }
+    function getDiscountPercent(p, orig) {
+      if (orig <= p) return 0;
+      return Math.round(((orig - p) / orig) * 100);
+    }
+
     const WEIGHT_OPTIONS = [
       { key: '100g', label: '100g', factor: 0.1 },
       { key: '250g', label: '250g', factor: 0.25 },
@@ -2211,9 +2222,11 @@
                             </div>
 
                             <div class="flex items-center justify-between pt-1">
-                              <div>
+                              <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="text-base sm:text-lg font-extrabold text-slate-900 font-display">₹${activePrice}</span>
-                                ${isWeightSplit ? `<span class="text-xs text-swiggy-600 font-bold ml-1">for ${selectedWeight}</span>` : ''}
+                                <span class="text-xs text-slate-400 line-through font-semibold">₹${getOriginalDisplayPrice(activePrice)}</span>
+                                <span class="text-[10px] font-black text-zippo-700 bg-zippo-100 border border-zippo-200 px-1.5 py-0.2 rounded">${getDiscountPercent(activePrice, getOriginalDisplayPrice(activePrice))}% OFF</span>
+                                ${isWeightSplit ? `<span class="text-xs text-swiggy-600 font-bold ml-0.5">(${selectedWeight})</span>` : ''}
                               </div>
 
                               <!-- Add / Qty Control / Disabled States -->

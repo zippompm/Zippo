@@ -377,11 +377,10 @@ exports.createStoreOrder = async (req, res) => {
       });
     }
 
-    // Calculate delivery pricing
+    // Calculate delivery pricing (Order >= 100: FREE Delivery, Order < 100: ₹25)
     const dist = parseFloat(distanceKm) || shop.distanceKm || 1.5;
-    const baseDeliveryFee = 30; // ₹30 base up to 2 km
-    const extraKm = Math.max(0, dist - 2.0);
-    const distanceFee = Math.ceil(extraKm) * 10; // ₹10/km extra
+    const baseDeliveryFee = computedItemsTotal >= 100 ? 0 : 25;
+    const distanceFee = 0;
     const heavyLoadFee = hasHeavySack ? 15 : 0; // ₹15 if 25kg rice sack in cart
     const totalDeliveryFee = baseDeliveryFee + distanceFee + heavyLoadFee;
     const grandTotal = computedItemsTotal + totalDeliveryFee;
