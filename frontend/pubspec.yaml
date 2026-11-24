@@ -29,17 +29,14 @@ flutter:
   assets:
     - assets/logo.png
     - assets/download_qr.png
-    - assets/juice/fresh-juice/
-    - assets/juice/lassi-falooda/
-    - assets/juice/milkshake/
-    - assets/juice/mojito-sarbath/
-    - assets/meat/chicken/
-    - assets/meat/mutton/
-    - assets/meat/fish/
-    - assets/meat/beef/
-    - assets/stationary/
-    - assets/bakery/biscuits-snacks/
-    - assets/bakery/breads-buns/
-    - assets/bakery/cakes-pastries/
-    - assets/bakery/puffs-savories/
-    - assets/bakery/sweets/
+    - assets/ZIPPO_QR.png
+    - assets/Meat/
+    - assets/Stationery/Notes/
+    - assets/Stationery/Others/
+    - assets/Stationery/Pen_and_Pencil/
+    - assets/Stationery/Sheets/
+    - assets/Juice_Shop/Cool_Bar_Specials/
+    - assets/Juice_Shop/Fresh_Juices/
+    - assets/Juice_Shop/Milkshakes/
+    - assets/Juice_Shop/Sarbath_Soda_Mojito/
+    - assets/Juice_Shop/Sharjah_Shakes/

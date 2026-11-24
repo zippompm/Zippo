@@ -7,6 +7,8 @@ const {
   updateShopTiming,
   updateProductStock,
   updateProductPrice,
+  updateProduct,
+  uploadMedia,
   getOnlineRidersCount,
   createStoreOrder,
   getShopOrders,
@@ -24,8 +26,10 @@ router.post('/auth/login', shopLogin);
 router.get('/shops', getShops);
 router.get('/shops/:shopId', getShopById);
 router.patch('/shops/:shopId/timing', updateShopTiming);
+router.patch('/shops/:shopId/products/:productId', updateProduct);
 router.patch('/shops/:shopId/products/:productId/stock', updateProductStock);
 router.patch('/shops/:shopId/products/:productId/price', updateProductPrice);
+router.post('/upload', uploadMedia);
 
 // 3. Online Rider Availability Count
 router.get('/riders/online-count', getOnlineRidersCount);

@@ -130,6 +130,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     NotificationService.onNotificationCountChanged.addListener(_onRemoteNotificationReceived);
     _loadStoredPreferences();
     _fetchLiveActiveRiders();
+    _initStoreShopsWithCache();
 
     _pollingTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       _fetchLiveActiveRiders();
@@ -177,6 +178,54 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     _riderLoginPhoneCtrl.dispose();
     _riderOtpCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _initStoreShopsWithCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedJson = prefs.getString('cached_store_shops_v2');
+      if (cachedJson != null && cachedJson.isNotEmpty) {
+        final List<dynamic> decoded = jsonDecode(cachedJson);
+        final cachedShops = decoded
+            .map((s) => StoreShopItem.fromJson(s as Map<String, dynamic>))
+            .toList();
+        if (cachedShops.isNotEmpty && mounted) {
+          setState(() {
+            _storeShops = cachedShops;
+          });
+        }
+      }
+    } catch (_) {}
+
+    // Stale-While-Revalidate: fetch fresh catalog from backend in background
+    _syncLiveShopsFromBackend();
+  }
+
+  Future<void> _syncLiveShopsFromBackend() async {
+    try {
+      final uri = Uri.parse('${AppConstants.apiBaseUrl}/store/shops');
+      final res = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data['success'] == true && data['shops'] is List) {
+          final liveShops = (data['shops'] as List)
+              .map((s) => StoreShopItem.fromJson(s as Map<String, dynamic>))
+              .toList();
+
+          if (liveShops.isNotEmpty && mounted) {
+            setState(() {
+              _storeShops = liveShops;
+            });
+
+            // Cache to disk for instant 0ms launch next time
+            final prefs = await SharedPreferences.getInstance();
+            prefs.setString('cached_store_shops_v2', jsonEncode(data['shops']));
+          }
+        }
+      }
+    } catch (_) {
+      // Offline fallback: automatically retains cachedShops or StoreV2Data.initial14Shops
+    }
   }
 
   Future<void> _loadStoredPreferences() async {
@@ -5687,11 +5736,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
       );
     }
+    // Auto-inject Cloudinary auto-format & auto-quality CDN transforms if missing
+    String finalUrl = cleanUrl;
+    if (finalUrl.contains('res.cloudinary.com') && !finalUrl.contains('/f_auto')) {
+      finalUrl = finalUrl.replaceFirst('/upload/', '/upload/w_500,q_auto,f_auto/');
+    }
+
     return Image.network(
-      cleanUrl,
+      finalUrl,
       fit: fit,
       width: width,
       height: height,
+      cacheWidth: width != null ? (width * 2).toInt() : 400,
       errorBuilder: (_, __, ___) =>
           fallback ??
           Container(
@@ -6029,402 +6085,829 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // Dropdown Bottom Sheet listing Categories & Sub-items
+  // Dropdown Bottom Sheet with 30% Left Category Sidebar & 70% Right Shop / Subcategory Pane
   Widget _buildCategoryDropdownModal(BuildContext ctx) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(ctx).size.height * 0.82,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag handle
-          Container(
-            margin: const EdgeInsets.only(top: 10, bottom: 8),
-            width: 42,
-            height: 4,
-            decoration: BoxDecoration(
-              color: const Color(0xFFCBD5E1),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+    // Default to currently selected category or Rice Shop
+    String activeModalCategory = _storeSelectedCategory ?? 'Rice Shop';
 
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Choose Category & Items',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
-                      ),
+    final categoriesList = [
+      {
+        'id': 'Rice Shop',
+        'title': 'Rice Shops',
+        'sub': '3 Stores',
+        'icon': '🌾',
+        'hasShops': true,
+      },
+      {
+        'id': 'Bakery',
+        'title': 'Bakeries',
+        'sub': '3 Stores',
+        'icon': '🧁',
+        'hasShops': true,
+      },
+      {
+        'id': 'Juice Shop',
+        'title': 'Juices',
+        'sub': '2 Stores',
+        'icon': '🧃',
+        'hasShops': true,
+      },
+      {
+        'id': 'Hotel',
+        'title': 'Hotels',
+        'sub': '3 Stores',
+        'icon': '🍛',
+        'hasShops': true,
+      },
+      {
+        'id': 'Grocery',
+        'title': 'Groceries',
+        'sub': '3 Stores',
+        'icon': '🛒',
+        'hasShops': true,
+      },
+      {
+        'id': 'Fresh Meat',
+        'title': 'Fresh Meat',
+        'sub': '4 Varieties',
+        'icon': '🥩',
+        'hasShops': false,
+      },
+      {
+        'id': 'Stationary',
+        'title': 'Stationery',
+        'sub': '4 Varieties',
+        'icon': '📚',
+        'hasShops': false,
+      },
+    ];
+
+    return StatefulBuilder(
+      builder: (modalCtx, setModalState) {
+        final screenHeight = MediaQuery.of(ctx).size.height;
+        final screenWidth = MediaQuery.of(ctx).size.width;
+
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: screenHeight * 0.88,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            children: [
+              // Drag handle
+              Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 6),
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFCBD5E1),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+
+              // Modal Top Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF7ED),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.storefront_rounded, size: 18, color: Color(0xFFEA580C)),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              'Browse Stores & Categories',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                            Text(
+                              'Melapalayam Stores • 0% Markup Guarantee',
+                              style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    Text(
-                      'Melapalayam Stores • 0% Markup Guarantee',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _storeSelectedCategory = null;
+                          _storeSelectedShopId = null;
+                          _freshMeatSelectedType = null;
+                          _stationarySelectedType = null;
+                        });
+                        Navigator.pop(ctx);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'All Stores',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _storeSelectedCategory = null;
-                      _storeSelectedShopId = null;
-                      _freshMeatSelectedType = null;
-                      _stationarySelectedType = null;
-                    });
-                    Navigator.pop(ctx);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(10),
+              ),
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+
+              // 2-Pane Split View: Left 30% Categories | Right 70% Shops / Product Categories
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── LEFT 30% CATEGORY SIDEBAR ──
+                    Container(
+                      width: screenWidth * 0.30,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF8FAFC),
+                        border: Border(right: BorderSide(color: Color(0xFFE2E8F0))),
+                      ),
+                      child: ListView.builder(
+                        itemCount: categoriesList.length,
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        itemBuilder: (c, idx) {
+                          final cat = categoriesList[idx];
+                          final id = cat['id'] as String;
+                          final isSelected = activeModalCategory == id;
+
+                          return GestureDetector(
+                            onTap: () {
+                              setModalState(() {
+                                activeModalCategory = id;
+                              });
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: isSelected ? Colors.white : Colors.transparent,
+                                border: Border(
+                                  left: BorderSide(
+                                    color: isSelected ? const Color(0xFFEA580C) : Colors.transparent,
+                                    width: 3.5,
+                                  ),
+                                  bottom: const BorderSide(color: Color(0xFFF1F5F9), width: 0.8),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(cat['icon'] as String, style: const TextStyle(fontSize: 18)),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          cat['title'] as String,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 24),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: isSelected ? const Color(0xFFFFF7ED) : const Color(0xFFE2E8F0),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        cat['sub'] as String,
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w700,
+                                          color: isSelected ? const Color(0xFFEA580C) : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                    child: const Text(
-                      'All Stores',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+
+                    // ── RIGHT 70% CONTENT PANE ──
+                    Expanded(
+                      child: Container(
+                        color: Colors.white,
+                        child: _buildModalRightPaneContent(ctx, activeModalCategory),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // Right pane content builder (70% width)
+  Widget _buildModalRightPaneContent(BuildContext ctx, String activeCategory) {
+    // 1. FRESH MEAT (No individual shops, show 4 product categories)
+    if (activeCategory == 'Fresh Meat') {
+      return _buildFreshMeatModalRightPane(ctx);
+    }
+
+    // 2. STATIONERY (No individual shops, show 4 product categories)
+    if (activeCategory == 'Stationary') {
+      return _buildStationaryModalRightPane(ctx);
+    }
+
+    // 3. CATEGORIES WITH SHOPS (Rice, Bakery, Juice, Hotel, Grocery)
+    final categoryShops = _storeShops.where((s) => s.category == activeCategory).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 30),
+      children: [
+        // Category Header Badge
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${categoryShops.length} Partner ${categoryShops.length == 1 ? "Store" : "Stores"}',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+              ),
+              const Text(
+                '0% Markup • Direct Price',
+                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        if (categoryShops.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: const [
+                Icon(Icons.store_outlined, size: 36, color: Color(0xFF94A3B8)),
+                SizedBox(height: 6),
+                Text('No stores found in this category', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
               ],
             ),
-          ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          )
+        else
+          ...categoryShops.map((shop) {
+            final isOpen = shop.isOpenNow;
 
-          // Scrollable category groups
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 30),
-              children: [
-                // 1. FRESH MEAT (COMMON MARKET)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7ED),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFFFEDD5)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            return GestureDetector(
+              onTap: () {
+                setState(() {
+                  _storeSelectedCategory = shop.category;
+                  _storeSelectedShopId = shop.shopId;
+                  _freshMeatSelectedType = null;
+                  _stationarySelectedType = null;
+                  _storeSearchQuery = '';
+                  _storeSearchCtrl.clear();
+                });
+                Navigator.pop(ctx);
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.03),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Shop Cover Thumbnail
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 58,
+                        height: 58,
+                        child: _buildSmartImage(
+                          shop.coverUrl,
+                          fit: BoxFit.cover,
+                          fallback: Container(color: const Color(0xFF0F172A)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+
+                    // Shop Details
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Fresh Meat';
-                                _storeSelectedShopId = 'common-fresh-meat';
-                                _freshMeatSelectedType = null; // Show 3 choices!
-                              });
-                              Navigator.pop(ctx);
-                            },
-                            child: Row(
-                              children: const [
-                                Text('🥩', style: TextStyle(fontSize: 18)),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Fresh Meat Market',
-                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF9A3412)),
+                          Text(
+                            shop.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '📍 ${shop.landmark}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: isOpen ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEA580C),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              '4 Choices',
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Tap category directly or choose an item below:',
-                        style: TextStyle(fontSize: 10.5, color: Color(0xFF9A3412)),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _buildDropdownItemChip(
-                            label: '🍗 Chicken',
-                            desc: 'Broiler, Nattu Kozhi, Kaadai',
-                            isSelected: _storeSelectedCategory == 'Fresh Meat' && _freshMeatSelectedType == 'Chicken',
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Fresh Meat';
-                                _storeSelectedShopId = 'common-fresh-meat';
-                                _freshMeatSelectedType = 'Chicken';
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                          _buildDropdownItemChip(
-                            label: '🥩 Mutton',
-                            desc: 'Velladu, Semmari, Liver',
-                            isSelected: _storeSelectedCategory == 'Fresh Meat' && _freshMeatSelectedType == 'Mutton',
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Fresh Meat';
-                                _storeSelectedShopId = 'common-fresh-meat';
-                                _freshMeatSelectedType = 'Mutton';
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                          _buildDropdownItemChip(
-                            label: '🐟 Fish',
-                            desc: 'Vanjaram, Red Snapper, Prawns',
-                            isSelected: _storeSelectedCategory == 'Fresh Meat' && _freshMeatSelectedType == 'Fish',
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Fresh Meat';
-                                _storeSelectedShopId = 'common-fresh-meat';
-                                _freshMeatSelectedType = 'Fish';
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                          _buildDropdownItemChip(
-                            label: '🥩 Beef',
-                            desc: 'Boneless, Bone Curry, Keema',
-                            isSelected: _storeSelectedCategory == 'Fresh Meat' && _freshMeatSelectedType == 'Beef',
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Fresh Meat';
-                                _storeSelectedShopId = 'common-fresh-meat';
-                                _freshMeatSelectedType = 'Beef';
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                // 2. STATIONERY (COMMON MARKET)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Stationary';
-                                _storeSelectedShopId = 'common-stationary';
-                                _stationarySelectedType = null;
-                              });
-                              Navigator.pop(ctx);
-                            },
-                            child: Row(
-                              children: const [
-                                Text('📚', style: TextStyle(fontSize: 18)),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Stationery & Xerox',
-                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                                child: Text(
+                                  isOpen ? 'Open Now' : 'Closed',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    color: isOpen ? const Color(0xFF15803D) : const Color(0xFFDC2626),
+                                  ),
                                 ),
-                              ],
-                            ),
-                          ),
-                          const Text(
-                            'All Items',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _buildDropdownItemChip(
-                            label: '📓 Note',
-                            desc: 'Long size, 192 pgs',
-                            isSelected: _storeSelectedCategory == 'Stationary' && _stationarySelectedType == 'Notebooks',
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Stationary';
-                                _storeSelectedShopId = 'common-stationary';
-                                _stationarySelectedType = 'Notebooks';
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                          _buildDropdownItemChip(
-                            label: '🖊️ Pen',
-                            desc: 'Reynolds, Gel, Marker',
-                            isSelected: _storeSelectedCategory == 'Stationary' && _stationarySelectedType == 'Pens & Writing',
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Stationary';
-                                _storeSelectedShopId = 'common-stationary';
-                                _stationarySelectedType = 'Pens & Writing';
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                          _buildDropdownItemChip(
-                            label: '✏️ Pencil / Geometry',
-                            desc: 'Camlin Box, Nataraj',
-                            isSelected: _storeSelectedCategory == 'Stationary' && _stationarySelectedType == 'Exam & Geometry',
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Stationary';
-                                _storeSelectedShopId = 'common-stationary';
-                                _stationarySelectedType = 'Exam & Geometry';
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                          _buildDropdownItemChip(
-                            label: '📋 Exam Pad',
-                            desc: 'Writing clipboards',
-                            isSelected: _storeSelectedCategory == 'Stationary' && _stationarySelectedType == 'Exam & Geometry',
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Stationary';
-                                _storeSelectedShopId = 'common-stationary';
-                                _stationarySelectedType = 'Exam & Geometry';
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                          _buildDropdownItemChip(
-                            label: '🎨 Craft & Xerox',
-                            desc: 'Chart papers, Prints',
-                            isSelected: _storeSelectedCategory == 'Stationary' && _stationarySelectedType == 'Craft & Xerox',
-                            onTap: () {
-                              setState(() {
-                                _storeSelectedCategory = 'Stationary';
-                                _storeSelectedShopId = 'common-stationary';
-                                _stationarySelectedType = 'Craft & Xerox';
-                              });
-                              Navigator.pop(ctx);
-                            },
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '⭐ ${shop.rating}',
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFB45309)),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '• ${shop.distanceKm} km',
+                                style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
+                    ),
 
-                // 3. MELAPALAYAM PARTNER STORES
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Melapalayam Partner Stores',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                    // Right Arrow Indicator
+                    Container(
+                      margin: const EdgeInsets.only(top: 14),
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF7ED),
+                        shape: BoxShape.circle,
                       ),
-                      const SizedBox(height: 8),
-                      _buildPartnerStoreCategoryTile(
-                        icon: '🌾',
-                        title: 'Rice Shops (3 Stores)',
-                        sub: 'Bismillah, Periya Pallivasal • 25kg Sacks',
-                        onTap: () {
-                          setState(() {
-                            _storeSelectedCategory = 'Rice Shop';
-                            _storeSelectedShopId = null;
-                          });
-                          Navigator.pop(ctx);
-                        },
-                      ),
-                      _buildPartnerStoreCategoryTile(
-                        icon: '🧁',
-                        title: 'Bakeries & Sweets (3 Stores)',
-                        sub: 'Seenilala Halwa, Santha Halwa, Cakes',
-                        onTap: () {
-                          setState(() {
-                            _storeSelectedCategory = 'Bakery';
-                            _storeSelectedShopId = null;
-                          });
-                          Navigator.pop(ctx);
-                        },
-                      ),
-                      _buildPartnerStoreCategoryTile(
-                        icon: '🧃',
-                        title: 'Juice Shops (3 Stores)',
-                        sub: 'Haji Juice, Rose Milk, Cold Milkshakes',
-                        onTap: () {
-                          setState(() {
-                            _storeSelectedCategory = 'Juice Shop';
-                            _storeSelectedShopId = null;
-                          });
-                          Navigator.pop(ctx);
-                        },
-                      ),
-                      _buildPartnerStoreCategoryTile(
-                        icon: '🍛',
-                        title: 'Hotels & Biryani (3 Stores)',
-                        sub: 'Dum Biryani, Bun Parotta, Meals',
-                        onTap: () {
-                          setState(() {
-                            _storeSelectedCategory = 'Hotel';
-                            _storeSelectedShopId = null;
-                          });
-                          Navigator.pop(ctx);
-                        },
-                      ),
-                      _buildPartnerStoreCategoryTile(
-                        icon: '🛒',
-                        title: 'Groceries (2 Stores)',
-                        sub: 'Cooking Oils, Dals, 30 Eggs Tray',
-                        onTap: () {
-                          setState(() {
-                            _storeSelectedCategory = 'Grocery';
-                            _storeSelectedShopId = null;
-                          });
-                          Navigator.pop(ctx);
-                        },
-                      ),
-                    ],
-                  ),
+                      child: const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFEA580C)),
+                    ),
+                  ],
                 ),
-              ],
+              ),
+            );
+          }),
+
+        // View full directory option
+        const SizedBox(height: 4),
+        Center(
+          child: TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _storeSelectedCategory = activeCategory;
+                _storeSelectedShopId = null;
+                _freshMeatSelectedType = null;
+                _stationarySelectedType = null;
+              });
+              Navigator.pop(ctx);
+            },
+            icon: const Icon(Icons.grid_view_rounded, size: 14, color: Color(0xFFEA580C)),
+            label: Text(
+              'View All $activeCategory in Directory',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+  }
+
+  // Right pane for Fresh Meat Market (4 Product Categories)
+  Widget _buildFreshMeatModalRightPane(BuildContext ctx) {
+    final meatCategories = [
+      {
+        'type': 'Chicken',
+        'title': '🍗 Chicken (கோழி)',
+        'sub': 'Broiler, Nattu Kozhi, Kaadai, Boneless, Lollipop',
+        'rate': 'From ₹220 / kg',
+        'cuts': '5 Cuts',
+        'imgUrl': 'assets/meat/chicken/broiler-chicken.jpg',
+      },
+      {
+        'type': 'Mutton',
+        'title': '🥩 Mutton (ஆட்டிறைச்சி)',
+        'sub': 'Velladu Goat, Semmari Lamb, Liver, Soup Bones',
+        'rate': 'From ₹600 / kg',
+        'cuts': '4 Cuts',
+        'imgUrl': 'assets/meat/mutton/velladu-mutton.jpg',
+      },
+      {
+        'type': 'Fish',
+        'title': '🐟 Fish & Seafood (மீன்)',
+        'sub': 'Vanjaram Seer, Sankara, Nethili, Ayala, Prawns',
+        'rate': 'From ₹220 / kg',
+        'cuts': '5 Catches',
+        'imgUrl': 'assets/meat/fish/vanjaram-fish.jpg',
+      },
+      {
+        'type': 'Beef',
+        'title': '🥩 Beef (மாட்டு இறைச்சி)',
+        'sub': 'Boneless Cubes, Bone Curry, Liver, Minced Keema',
+        'rate': 'From ₹340 / kg',
+        'cuts': '4 Cuts',
+        'imgUrl': 'assets/meat/beef/beef-boneless.jpg',
+      },
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 30),
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF7ED),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFFFEDD5)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: const [
+              Text(
+                '🥩 Fresh Meat Market (4 Choices)',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF9A3412)),
+              ),
+              Text(
+                'Halal • Daily Fresh',
+                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        ...meatCategories.map((m) {
+          final type = m['type'] as String;
+
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _storeSelectedCategory = 'Fresh Meat';
+                _storeSelectedShopId = 'common-fresh-meat';
+                _freshMeatSelectedType = type;
+                _stationarySelectedType = null;
+                _storeSearchQuery = '';
+                _storeSearchCtrl.clear();
+              });
+              Navigator.pop(ctx);
+            },
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.03),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 58,
+                      height: 58,
+                      child: _buildSmartImage(
+                        m['imgUrl'] as String,
+                        fit: BoxFit.cover,
+                        fallback: Container(color: const Color(0xFF0F172A)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                m['title'] as String,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF7ED),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                m['cuts'] as String,
+                                style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          m['sub'] as String,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B), height: 1.2),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              m['rate'] as String,
+                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                            ),
+                            const Text(
+                              'View Items ➔',
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+
+        const SizedBox(height: 4),
+        Center(
+          child: TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _storeSelectedCategory = 'Fresh Meat';
+                _storeSelectedShopId = 'common-fresh-meat';
+                _freshMeatSelectedType = null; // Show all 4 choices
+              });
+              Navigator.pop(ctx);
+            },
+            icon: const Icon(Icons.list_alt_rounded, size: 14, color: Color(0xFFEA580C)),
+            label: const Text(
+              'View All Meat Products',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Right pane for Stationery & Xerox (4 Product Categories)
+  Widget _buildStationaryModalRightPane(BuildContext ctx) {
+    final stationaryCategories = [
+      {
+        'type': 'Notebooks',
+        'title': '📓 Notebooks & Long Books',
+        'sub': 'Classmate Ruled, Unruled, 192 Pgs Long Size',
+        'rate': 'From ₹65',
+        'badge': 'Long Size',
+        'imgUrl': 'assets/stationary/classmate-notebook.jpg',
+      },
+      {
+        'type': 'Pens & Writing',
+        'title': '🖊️ Pens & Writing',
+        'sub': 'Reynolds, Gel Pens, Permanent Markers, Refills',
+        'rate': 'From ₹30',
+        'badge': 'Reynolds & Gel',
+        'imgUrl': 'assets/stationary/reynolds-pen-pack.jpg',
+      },
+      {
+        'type': 'Exam & Geometry',
+        'title': '✏️ Exam & Geometry',
+        'sub': 'Camlin Geometry Box, Exam Pads, Nataraj Pencils',
+        'rate': 'From ₹45',
+        'badge': 'Camlin & Pad',
+        'imgUrl': 'assets/stationary/geometry-box.jpg',
+      },
+      {
+        'type': 'Craft & Xerox',
+        'title': '🎨 Craft & Xerox',
+        'sub': 'Chart Papers, A4 Color Sheets, Xerox & Prints',
+        'rate': 'From ₹15',
+        'badge': 'Chart & Xerox',
+        'imgUrl': 'assets/stationary/chart-papers.jpg',
+      },
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 30),
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: const [
+              Text(
+                '📚 Stationery & Xerox (4 Categories)',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+              ),
+              Text(
+                'School & Office',
+                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        ...stationaryCategories.map((s) {
+          final type = s['type'] as String;
+
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _storeSelectedCategory = 'Stationary';
+                _storeSelectedShopId = 'common-stationary';
+                _stationarySelectedType = type;
+                _freshMeatSelectedType = null;
+                _storeSearchQuery = '';
+                _storeSearchCtrl.clear();
+              });
+              Navigator.pop(ctx);
+            },
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.03),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 58,
+                      height: 58,
+                      child: _buildSmartImage(
+                        s['imgUrl'] as String,
+                        fit: BoxFit.cover,
+                        fallback: Container(color: const Color(0xFF0F172A)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                s['title'] as String,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                s['badge'] as String,
+                                style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          s['sub'] as String,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B), height: 1.2),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              s['rate'] as String,
+                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                            ),
+                            const Text(
+                              'View Items ➔',
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+
+        const SizedBox(height: 4),
+        Center(
+          child: TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _storeSelectedCategory = 'Stationary';
+                _storeSelectedShopId = 'common-stationary';
+                _stationarySelectedType = null; // Show all stationery items
+              });
+              Navigator.pop(ctx);
+            },
+            icon: const Icon(Icons.list_alt_rounded, size: 14, color: Color(0xFF0F172A)),
+            label: const Text(
+              'View All Stationery Products',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

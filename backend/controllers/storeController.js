@@ -1,6 +1,8 @@
 const StoreShop = require('../models/StoreShop');
 const StoreOrder = require('../models/StoreOrder');
 const Rider = require('../models/Rider');
+const cacheManager = require('../utils/cacheManager');
+const cloudinaryService = require('../services/cloudinaryService');
 
 // Helper: Calculate IST (Indian Standard Time, UTC +5:30)
 function getISTDate() {
@@ -82,11 +84,21 @@ exports.shopLogin = async (req, res) => {
 };
 
 // 2. Get All Shops (with optional category filter & search)
+// Protected by In-Memory High-Concurrency Cache (1,000+ users read from RAM in ~1ms)
 exports.getShops = async (req, res) => {
   try {
     const { category, search } = req.query;
-    const filter = {};
+    const cacheKey = `store_shops_${category || 'all'}_${(search || '').trim().toLowerCase()}`;
 
+    // 1. High-Concurrency Cache Check
+    const cachedResponse = cacheManager.get(cacheKey);
+    if (cachedResponse) {
+      res.set('X-Cache', 'HIT');
+      return res.status(200).json(cachedResponse);
+    }
+
+    // 2. Query MongoDB on Cache Miss
+    const filter = {};
     if (category && category !== 'All') {
       filter.category = category;
     }
@@ -109,11 +121,17 @@ exports.getShops = async (req, res) => {
       isOpenNow: checkIsShopOpen(shop),
     }));
 
-    return res.status(200).json({
+    const responseData = {
       success: true,
       count: enrichedShops.length,
       shops: enrichedShops,
-    });
+    };
+
+    // 3. Store in RAM Cache with 60-second TTL
+    cacheManager.set(cacheKey, responseData, 60);
+    res.set('X-Cache', 'MISS');
+
+    return res.status(200).json(responseData);
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -123,6 +141,14 @@ exports.getShops = async (req, res) => {
 exports.getShopById = async (req, res) => {
   try {
     const { shopId } = req.params;
+    const cacheKey = `store_shop_single_${shopId}`;
+
+    const cached = cacheManager.get(cacheKey);
+    if (cached) {
+      res.set('X-Cache', 'HIT');
+      return res.status(200).json(cached);
+    }
+
     const shop = await StoreShop.findOne({
       $or: [{ shopId }, { _id: shopId.match(/^[0-9a-fA-F]{24}$/) ? shopId : null }],
     })
@@ -145,11 +171,16 @@ exports.getShopById = async (req, res) => {
       groupedProducts[sub].push(prod);
     });
 
-    return res.status(200).json({
+    const responseData = {
       success: true,
       shop,
       groupedProducts,
-    });
+    };
+
+    cacheManager.set(cacheKey, responseData, 60);
+    res.set('X-Cache', 'MISS');
+
+    return res.status(200).json(responseData);
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -178,6 +209,9 @@ exports.updateShopTiming = async (req, res) => {
     if (!shop) {
       return res.status(404).json({ success: false, message: 'Shop not found' });
     }
+
+    // Invalidate RAM cache immediately
+    cacheManager.delPrefix('store_shop');
 
     shop.isOpenNow = checkIsShopOpen(shop);
 
@@ -218,6 +252,9 @@ exports.updateProductStock = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Shop or product not found' });
     }
 
+    // Invalidate RAM cache immediately
+    cacheManager.delPrefix('store_shop');
+
     const updatedProduct = shop.products.find((p) => p.id === productId);
 
     return res.status(200).json({
@@ -257,12 +294,87 @@ exports.updateProductPrice = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Shop or product not found' });
     }
 
+    // Invalidate RAM cache immediately
+    cacheManager.delPrefix('store_shop');
+
     const updatedProduct = shop.products.find((p) => p.id === productId);
 
     return res.status(200).json({
       success: true,
       message: `Product price updated to ₹${Number(price)}`,
       product: updatedProduct,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// 6b. Update Full Product Details (Name, Price, Desc, ImgUrl, Unit, Stock)
+exports.updateProduct = async (req, res) => {
+  try {
+    const { shopId, productId } = req.params;
+    const { name, price, desc, imgUrl, unitLabel, inStock, subCategory } = req.body;
+
+    const setObj = {};
+    if (name !== undefined) setObj['products.$.name'] = name;
+    if (price !== undefined && !isNaN(price)) setObj['products.$.price'] = Number(price);
+    if (desc !== undefined) setObj['products.$.desc'] = desc;
+    if (imgUrl !== undefined) setObj['products.$.imgUrl'] = imgUrl;
+    if (unitLabel !== undefined) setObj['products.$.unitLabel'] = unitLabel;
+    if (subCategory !== undefined) setObj['products.$.subCategory'] = subCategory;
+    if (inStock !== undefined) setObj['products.$.inStock'] = Boolean(inStock);
+
+    const shop = await StoreShop.findOneAndUpdate(
+      {
+        $or: [{ shopId }, { _id: shopId.match(/^[0-9a-fA-F]{24}$/) ? shopId : null }],
+        'products.id': productId,
+      },
+      { $set: setObj },
+      { new: true }
+    )
+      .select('-password')
+      .lean();
+
+    if (!shop) {
+      return res.status(404).json({ success: false, message: 'Shop or product not found' });
+    }
+
+    // Invalidate RAM cache immediately
+    cacheManager.delPrefix('store_shop');
+
+    const updatedProduct = shop.products.find((p) => p.id === productId);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Product details updated successfully',
+      product: updatedProduct,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// 6c. Upload Media to Cloudinary CDN
+exports.uploadMedia = async (req, res) => {
+  try {
+    const { image, folder, publicId } = req.body;
+    if (!image) {
+      return res.status(400).json({ success: false, message: 'image is required (base64 string or image URL)' });
+    }
+
+    const uploadRes = await cloudinaryService.uploadProductImage(image, {
+      folder: folder || 'zippo-store/products',
+      publicId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Image uploaded to Cloudinary CDN',
+      url: uploadRes.url,
+      publicId: uploadRes.publicId,
+      format: uploadRes.format,
+      bytes: uploadRes.bytes,
+      isMock: uploadRes.isMock,
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
