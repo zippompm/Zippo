@@ -69,8 +69,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   // ── Store V2 Reactive State (matching try.html exactly) ─────────────
   String? _storeSelectedCategory;
   String? _storeSelectedShopId;
-  String? _freshMeatSelectedType; // null = show 3 choice cards; 'Chicken', 'Mutton', 'Fish'
+  String? _freshMeatSelectedType; // null = show all; 'Chicken', 'Mutton', 'Fish', 'Beef'
   String? _stationarySelectedType; // null = show all; 'Notebooks', 'Pens & Writing', 'Exam & Geometry', 'Craft & Xerox'
+  String? _shopSelectedSubCategory; // null = show all; subcategory for partner shops
   String _storeSearchQuery = '';
   final TextEditingController _storeSearchCtrl = TextEditingController();
   final Map<String, String> _storeSelectedWeights = {};
@@ -5923,8 +5924,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ],
         ),
 
-        // Floating Bottom-Right MENU Button (inside shop, hidden during 3-choice meat selector)
-        if (_storeSelectedShopId != null && !(_storeSelectedShopId == 'common-fresh-meat' && _freshMeatSelectedType == null))
+        // Floating Bottom-Right MENU Button (inside shop)
+        if (_storeSelectedShopId != null)
           Positioned(
             right: 16,
             bottom: _storeCartItems.isNotEmpty ? 84 : 20,
@@ -6213,6 +6214,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           _storeSelectedShopId = null;
                           _freshMeatSelectedType = null;
                           _stationarySelectedType = null;
+                          _shopSelectedSubCategory = null;
                         });
                         Navigator.pop(ctx);
                       },
@@ -6401,6 +6403,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   _storeSelectedShopId = shop.shopId;
                   _freshMeatSelectedType = null;
                   _stationarySelectedType = null;
+                  _shopSelectedSubCategory = null;
                   _storeSearchQuery = '';
                   _storeSearchCtrl.clear();
                 });
@@ -6521,6 +6524,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 _storeSelectedShopId = null;
                 _freshMeatSelectedType = null;
                 _stationarySelectedType = null;
+                _shopSelectedSubCategory = null;
               });
               Navigator.pop(ctx);
             },
@@ -7060,14 +7064,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   if (id == 'Fresh Meat') {
                     _storeSelectedCategory = 'Fresh Meat';
                     _storeSelectedShopId = 'common-fresh-meat';
-                    _freshMeatSelectedType = null; // Display 3 choices (Chicken, Mutton, Fish) initially
+                    _freshMeatSelectedType = null;
+                    _stationarySelectedType = null;
+                    _shopSelectedSubCategory = null;
                   } else if (id == 'Stationary') {
                     _storeSelectedCategory = 'Stationary';
                     _storeSelectedShopId = 'common-stationary';
+                    _freshMeatSelectedType = null;
                     _stationarySelectedType = null;
+                    _shopSelectedSubCategory = null;
                   } else {
                     _storeSelectedCategory = id == 'All' ? null : id;
                     _storeSelectedShopId = null;
+                    _freshMeatSelectedType = null;
+                    _stationarySelectedType = null;
+                    _shopSelectedSubCategory = null;
                   }
                 });
               },
@@ -7510,11 +7521,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
     final isOpen = shop.isOpenNow;
 
-    // For Fresh Meat: If user hasn't chosen one of the 3 varieties, display ONLY 3 choices (Chicken, Mutton, Fish)
-    if (shop.shopId == 'common-fresh-meat' && _freshMeatSelectedType == null) {
-      return _buildFreshMeatThreeChoiceView(shop);
-    }
-
     var products = shop.products;
 
     // Filter by selected Fresh Meat variety
@@ -7524,6 +7530,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     // Filter by selected Stationery subcategory
     else if (shop.shopId == 'common-stationary' && _stationarySelectedType != null) {
       products = products.where((p) => p.subCategory == _stationarySelectedType).toList();
+    }
+    // Filter by general shop subcategory
+    else if (_shopSelectedSubCategory != null) {
+      products = products.where((p) => p.subCategory == _shopSelectedSubCategory).toList();
     }
 
     if (_storeSearchQuery.isNotEmpty) {
@@ -7600,6 +7610,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           _storeSelectedShopId = null;
                           _freshMeatSelectedType = null;
                           _stationarySelectedType = null;
+                          _shopSelectedSubCategory = null;
                         });
                       },
                       child: Container(
@@ -7712,88 +7723,53 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
         ],
 
-        // Dedicated Fresh Meat Switcher Bar (when inside Chicken, Mutton, or Fish)
-        if (shop.shopId == 'common-fresh-meat') ...[
-          const SizedBox(height: 12),
+        // Active Subcategory Filter Bar (shown only when a subcategory filter is active)
+        if ((shop.shopId == 'common-fresh-meat' && _freshMeatSelectedType != null) ||
+            (shop.shopId == 'common-stationary' && _stationarySelectedType != null) ||
+            (_shopSelectedSubCategory != null)) ...[
+          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF7ED),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFFFEDD5)),
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                Row(
+                  children: [
+                    const Icon(Icons.filter_alt_outlined, size: 15, color: Color(0xFFEA580C)),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Filtered: ${_freshMeatSelectedType ?? _stationarySelectedType ?? _shopSelectedSubCategory}',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                    ),
+                  ],
+                ),
                 GestureDetector(
                   onTap: () {
                     setState(() {
-                      _freshMeatSelectedType = null; // Return to 3 choices
+                      _freshMeatSelectedType = null;
+                      _stationarySelectedType = null;
+                      _shopSelectedSubCategory = null;
                     });
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFED7AA)),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(Icons.arrow_back_rounded, size: 14, color: Color(0xFFEA580C)),
-                        SizedBox(width: 4),
-                        Text('3 Choices', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildMeatCategoryChip('Chicken', '🍗 Chicken'),
-                        const SizedBox(width: 6),
-                        _buildMeatCategoryChip('Mutton', '🥩 Mutton'),
-                        const SizedBox(width: 6),
-                        _buildMeatCategoryChip('Fish', '🐟 Fish'),
-                        const SizedBox(width: 6),
-                        _buildMeatCategoryChip('Beef', '🥩 Beef'),
-                      ],
+                    child: const Text(
+                      'Show All ✕',
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
                     ),
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
-
-        // Dedicated Stationery Sub-category Switcher Bar
-        if (shop.shopId == 'common-stationary') ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _buildStationaryCategoryChip(null, 'All Items'),
-                  const SizedBox(width: 6),
-                  _buildStationaryCategoryChip('Notebooks', '📓 Note'),
-                  const SizedBox(width: 6),
-                  _buildStationaryCategoryChip('Pens & Writing', '🖊️ Pen'),
-                  const SizedBox(width: 6),
-                  _buildStationaryCategoryChip('Exam & Geometry', '✏️ Pencil / Pad'),
-                  const SizedBox(width: 6),
-                  _buildStationaryCategoryChip('Craft & Xerox', '🎨 Craft & Xerox'),
-                ],
-              ),
             ),
           ),
         ],
@@ -8738,25 +8714,78 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ],
               ),
               const SizedBox(height: 10),
+              // "All Items" option at the top
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.apps_rounded, color: Color(0xFFFC8019)),
+                title: const Text('All Categories & Items', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text('${shop.products.length} items', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C))),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _freshMeatSelectedType = null;
+                    _stationarySelectedType = null;
+                    _shopSelectedSubCategory = null;
+                    _storeSearchQuery = '';
+                    _storeSearchCtrl.clear();
+                  });
+                },
+              ),
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
               ...shop.subCategories.map((sub) {
                 final count = shop.products.where((p) => p.subCategory == sub).length;
+                final isSelected = (shop.shopId == 'common-fresh-meat' && _freshMeatSelectedType == sub) ||
+                    (shop.shopId == 'common-stationary' && _stationarySelectedType == sub) ||
+                    (_shopSelectedSubCategory == sub);
+
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.subdirectory_arrow_right_rounded, color: Color(0xFFFC8019)),
-                  title: Text(sub, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                  leading: Icon(
+                    isSelected ? Icons.check_circle_rounded : Icons.subdirectory_arrow_right_rounded,
+                    color: isSelected ? const Color(0xFF16A34A) : const Color(0xFFFC8019),
+                  ),
+                  title: Text(
+                    sub,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+                      color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF334155),
+                    ),
+                  ),
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: isSelected ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text('$count items', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                    child: Text(
+                      '$count items',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        color: isSelected ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                      ),
+                    ),
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
                     setState(() {
-                      _storeSearchQuery = sub.toLowerCase();
-                      _storeSearchCtrl.text = sub;
+                      if (shop.shopId == 'common-fresh-meat') {
+                        _freshMeatSelectedType = sub;
+                      } else if (shop.shopId == 'common-stationary') {
+                        _stationarySelectedType = sub;
+                      } else {
+                        _shopSelectedSubCategory = sub;
+                      }
+                      _storeSearchQuery = '';
+                      _storeSearchCtrl.clear();
                     });
                   },
                 );
