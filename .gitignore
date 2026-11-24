@@ -9,3 +9,4 @@ frontend/build/
 .idea/
 .vscode/
 *.log
+images/

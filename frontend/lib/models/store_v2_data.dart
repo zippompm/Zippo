@@ -183,7 +183,7 @@ class StoreV2Data {
       'label': 'Juice Shops',
       'subtitle': 'Chilled Juices, Rose Milk & Shakes',
       'tag': '15-Min Cold Delivery',
-      'imgUrl': 'assets/juice/lassi-falooda/rose-milk.jpg',
+      'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526760/zippo-store/Juice_Shop/Cool_Bar_Specials/lassi.jpg',
     },
     {
       'id': 'Hotel',
@@ -197,14 +197,14 @@ class StoreV2Data {
       'label': 'Fresh Meat',
       'subtitle': 'Chicken, Mutton, Fish & Beef',
       'tag': 'Halal Cut • Morning Fresh',
-      'imgUrl': 'assets/meat/chicken/broiler-chicken.jpg',
+      'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
     },
     {
       'id': 'Stationary',
       'label': 'Stationery',
       'subtitle': 'Notebooks, Pens, Geometry & Xerox',
       'tag': 'School & Office Supplies',
-      'imgUrl': 'assets/stationary/classmate-notebook.jpg',
+      'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526797/zippo-store/Stationery/Notes/long_size_ruled_notebook.jpg',
     },
     {
       'id': 'Grocery',
@@ -543,7 +543,7 @@ class StoreV2Data {
       hours: '07:00 AM – 10:30 PM',
       distanceKm: 1.6,
       rating: '4.7',
-      coverUrl: 'assets/bakery/puffs-savories/chicken-puffs.jpg',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
       subCategories: ['Hot Puffs & Buns', 'Sweets & Cakes'],
       products: [
         StoreProduct(
@@ -554,7 +554,7 @@ class StoreV2Data {
           unitLabel: '1 pc',
           price: 25,
           inStock: true,
-          imgUrl: 'assets/bakery/puffs-savories/chicken-puffs.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
         ),
         StoreProduct(
           id: 'p-alm-2',
@@ -603,7 +603,7 @@ class StoreV2Data {
       hours: '10:00 AM – 11:00 PM',
       distanceKm: 0.8,
       rating: '4.9',
-      coverUrl: 'assets/juice/lassi-falooda/rose-milk.jpg',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526760/zippo-store/Juice_Shop/Cool_Bar_Specials/lassi.jpg',
       subCategories: ['Fresh Fruit Juices', 'Milk & Sabja Coolers'],
       products: [
         StoreProduct(
@@ -614,7 +614,7 @@ class StoreV2Data {
           unitLabel: '350 ml Glass',
           price: 40,
           inStock: true,
-          imgUrl: 'assets/juice/fresh-juice/watermelon-juice.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526773/zippo-store/Juice_Shop/Fresh_Juices/watermelon_juice.jpg',
         ),
         StoreProduct(
           id: 'p-aj-2',
@@ -624,7 +624,7 @@ class StoreV2Data {
           unitLabel: '350 ml Glass',
           price: 70,
           inStock: true,
-          imgUrl: 'assets/juice/fresh-juice/pomegranate-juice.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526771/zippo-store/Juice_Shop/Fresh_Juices/pomegranate_juice.jpg',
         ),
         StoreProduct(
           id: 'p-aj-3',
@@ -634,7 +634,7 @@ class StoreV2Data {
           unitLabel: '300 ml Glass',
           price: 50,
           inStock: true,
-          imgUrl: 'assets/juice/lassi-falooda/rose-milk.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526760/zippo-store/Juice_Shop/Cool_Bar_Specials/lassi.jpg',
         ),
         StoreProduct(
           id: 'p-aj-4',
@@ -644,7 +644,7 @@ class StoreV2Data {
           unitLabel: '350 ml Glass',
           price: 75,
           inStock: true,
-          imgUrl: 'assets/juice/lassi-falooda/jigarthanda.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526760/zippo-store/Juice_Shop/Cool_Bar_Specials/lassi.jpg',
         ),
       ],
     ),
@@ -1015,7 +1015,7 @@ class StoreV2Data {
       hours: '06:00 AM – 09:00 PM',
       distanceKm: 0.8,
       rating: '4.9',
-      coverUrl: 'assets/meat/chicken/broiler-chicken.jpg',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
       subCategories: ['Chicken', 'Mutton', 'Fish', 'Beef'],
       products: [
         // Chicken Varieties
@@ -1028,7 +1028,7 @@ class StoreV2Data {
           price: 220,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/chicken/broiler-chicken.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
         ),
         StoreProduct(
           id: 'meat-chk-2',
@@ -1039,7 +1039,7 @@ class StoreV2Data {
           price: 200,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/chicken/broiler-chicken.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
         ),
         StoreProduct(
           id: 'meat-chk-3',
@@ -1050,7 +1050,7 @@ class StoreV2Data {
           price: 480,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/chicken/nattu-kozhi.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/nattu_kozhi.jpg',
         ),
         StoreProduct(
           id: 'meat-chk-4',
@@ -1060,7 +1060,7 @@ class StoreV2Data {
           unitLabel: '4 Whole Birds',
           price: 240,
           inStock: true,
-          imgUrl: 'assets/meat/chicken/kaadai.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
         ),
         StoreProduct(
           id: 'meat-chk-5',
@@ -1071,7 +1071,7 @@ class StoreV2Data {
           price: 340,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/chicken/chicken-boneless.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
         ),
         StoreProduct(
           id: 'meat-chk-6',
@@ -1081,7 +1081,7 @@ class StoreV2Data {
           unitLabel: '10 Pieces (500g)',
           price: 180,
           inStock: true,
-          imgUrl: 'assets/meat/chicken/chicken-lollipop.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
         ),
 
         // Mutton Varieties (Velladu, Semmari Aadu)
@@ -1094,7 +1094,7 @@ class StoreV2Data {
           price: 900,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/mutton/velladu-mutton.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/mutton.jpg',
         ),
         StoreProduct(
           id: 'meat-mut-2',
@@ -1105,7 +1105,7 @@ class StoreV2Data {
           price: 850,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/mutton/semmari-mutton.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/mutton.jpg',
         ),
         StoreProduct(
           id: 'meat-mut-3',
@@ -1115,7 +1115,7 @@ class StoreV2Data {
           unitLabel: '500g Pack',
           price: 230,
           inStock: true,
-          imgUrl: 'assets/meat/mutton/mutton-soup-bones.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/mutton.jpg',
         ),
         StoreProduct(
           id: 'meat-mut-4',
@@ -1125,7 +1125,7 @@ class StoreV2Data {
           unitLabel: '500g Pack',
           price: 480,
           inStock: true,
-          imgUrl: 'assets/meat/mutton/mutton-liver.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/mutton.jpg',
         ),
 
         // Fish Varieties
@@ -1138,7 +1138,7 @@ class StoreV2Data {
           price: 850,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/fish/vanjaram-fish.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/vanjaram_seer_fish.jpg',
         ),
         StoreProduct(
           id: 'meat-fsh-2',
@@ -1149,7 +1149,7 @@ class StoreV2Data {
           price: 420,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/fish/sankara-fish.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/vanjaram_seer_fish.jpg',
         ),
         StoreProduct(
           id: 'meat-fsh-3',
@@ -1159,7 +1159,7 @@ class StoreV2Data {
           unitLabel: '500g Pack',
           price: 150,
           inStock: true,
-          imgUrl: 'assets/meat/fish/nethili-fish.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/vanjaram_seer_fish.jpg',
         ),
         StoreProduct(
           id: 'meat-fsh-4',
@@ -1170,7 +1170,7 @@ class StoreV2Data {
           price: 260,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/fish/ayala-fish.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/vanjaram_seer_fish.jpg',
         ),
         StoreProduct(
           id: 'meat-fsh-5',
@@ -1180,7 +1180,7 @@ class StoreV2Data {
           unitLabel: '500g Pack',
           price: 290,
           inStock: true,
-          imgUrl: 'assets/meat/fish/eral-prawns.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/vanjaram_seer_fish.jpg',
         ),
 
         // Beef Varieties
@@ -1193,7 +1193,7 @@ class StoreV2Data {
           price: 380,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/beef/beef-boneless.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/beef.jpg',
         ),
         StoreProduct(
           id: 'meat-bf-2',
@@ -1204,7 +1204,7 @@ class StoreV2Data {
           price: 340,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/meat/beef/beef-bone-curry.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/beef.jpg',
         ),
         StoreProduct(
           id: 'meat-bf-3',
@@ -1214,7 +1214,7 @@ class StoreV2Data {
           unitLabel: '500g Pack',
           price: 220,
           inStock: true,
-          imgUrl: 'assets/meat/beef/beef-liver.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/beef.jpg',
         ),
         StoreProduct(
           id: 'meat-bf-4',
@@ -1224,7 +1224,7 @@ class StoreV2Data {
           unitLabel: '500g Pack',
           price: 200,
           inStock: true,
-          imgUrl: 'assets/meat/beef/beef-keema.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/beef.jpg',
         ),
       ],
     ),
@@ -1242,7 +1242,7 @@ class StoreV2Data {
       hours: '08:00 AM – 10:00 PM',
       distanceKm: 0.5,
       rating: '4.8',
-      coverUrl: 'assets/stationary/classmate-notebook.jpg',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526797/zippo-store/Stationery/Notes/long_size_ruled_notebook.jpg',
       subCategories: ['Notebooks', 'Pens & Writing', 'Exam & Geometry', 'Craft & Xerox'],
       products: [
         StoreProduct(
@@ -1253,7 +1253,7 @@ class StoreV2Data {
           unitLabel: '1 Notebook',
           price: 65,
           inStock: true,
-          imgUrl: 'assets/stationary/classmate-notebook.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526797/zippo-store/Stationery/Notes/long_size_ruled_notebook.jpg',
         ),
         StoreProduct(
           id: 'stat-nb-2',
@@ -1263,7 +1263,7 @@ class StoreV2Data {
           unitLabel: '1 Notebook',
           price: 65,
           inStock: true,
-          imgUrl: 'assets/stationary/classmate-notebook.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526797/zippo-store/Stationery/Notes/long_size_ruled_notebook.jpg',
         ),
         StoreProduct(
           id: 'stat-pen-1',
@@ -1273,7 +1273,7 @@ class StoreV2Data {
           unitLabel: 'Pack of 5 Pens',
           price: 50,
           inStock: true,
-          imgUrl: 'assets/stationary/reynolds-pen-pack.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526804/zippo-store/Stationery/Pen_and_Pencil/ballpoint_pen.jpg',
         ),
         StoreProduct(
           id: 'stat-geo-1',
@@ -1283,7 +1283,7 @@ class StoreV2Data {
           unitLabel: '1 Geometry Box',
           price: 110,
           inStock: true,
-          imgUrl: 'assets/stationary/geometry-box.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526806/zippo-store/Stationery/Pen_and_Pencil/scale_geometry_box.jpg',
         ),
         StoreProduct(
           id: 'stat-pad-1',
@@ -1293,7 +1293,7 @@ class StoreV2Data {
           unitLabel: '1 Board',
           price: 75,
           inStock: true,
-          imgUrl: 'assets/stationary/exam-pad.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526806/zippo-store/Stationery/Pen_and_Pencil/scale_geometry_box.jpg',
         ),
         StoreProduct(
           id: 'stat-crt-1',
@@ -1303,7 +1303,7 @@ class StoreV2Data {
           unitLabel: 'Pack of 10 Sheets',
           price: 60,
           inStock: true,
-          imgUrl: 'assets/stationary/chart-papers.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526808/zippo-store/Stationery/Sheets/chart_paper.jpg',
         ),
         StoreProduct(
           id: 'stat-xrx-1',
@@ -1313,7 +1313,7 @@ class StoreV2Data {
           unitLabel: 'Per Page',
           price: 2,
           inStock: true,
-          imgUrl: 'assets/stationary/chart-papers.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526808/zippo-store/Stationery/Sheets/chart_paper.jpg',
         ),
       ],
     ),

@@ -6542,7 +6542,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'sub': 'Broiler, Nattu Kozhi, Kaadai, Boneless, Lollipop',
         'rate': 'From ₹220 / kg',
         'cuts': '5 Cuts',
-        'imgUrl': 'assets/meat/chicken/broiler-chicken.jpg',
+        'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
       },
       {
         'type': 'Mutton',
@@ -6550,7 +6550,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'sub': 'Velladu Goat, Semmari Lamb, Liver, Soup Bones',
         'rate': 'From ₹600 / kg',
         'cuts': '4 Cuts',
-        'imgUrl': 'assets/meat/mutton/velladu-mutton.jpg',
+        'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/mutton.jpg',
       },
       {
         'type': 'Fish',
@@ -6558,7 +6558,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'sub': 'Vanjaram Seer, Sankara, Nethili, Ayala, Prawns',
         'rate': 'From ₹220 / kg',
         'cuts': '5 Catches',
-        'imgUrl': 'assets/meat/fish/vanjaram-fish.jpg',
+        'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/vanjaram_seer_fish.jpg',
       },
       {
         'type': 'Beef',
@@ -6566,7 +6566,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'sub': 'Boneless Cubes, Bone Curry, Liver, Minced Keema',
         'rate': 'From ₹340 / kg',
         'cuts': '4 Cuts',
-        'imgUrl': 'assets/meat/beef/beef-boneless.jpg',
+        'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/beef.jpg',
       },
     ];
 
@@ -6731,7 +6731,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'sub': 'Classmate Ruled, Unruled, 192 Pgs Long Size',
         'rate': 'From ₹65',
         'badge': 'Long Size',
-        'imgUrl': 'assets/stationary/classmate-notebook.jpg',
+        'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526797/zippo-store/Stationery/Notes/long_size_ruled_notebook.jpg',
       },
       {
         'type': 'Pens & Writing',
@@ -6739,7 +6739,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'sub': 'Reynolds, Gel Pens, Permanent Markers, Refills',
         'rate': 'From ₹30',
         'badge': 'Reynolds & Gel',
-        'imgUrl': 'assets/stationary/reynolds-pen-pack.jpg',
+        'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526804/zippo-store/Stationery/Pen_and_Pencil/ballpoint_pen.jpg',
       },
       {
         'type': 'Exam & Geometry',
@@ -6747,7 +6747,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'sub': 'Camlin Geometry Box, Exam Pads, Nataraj Pencils',
         'rate': 'From ₹45',
         'badge': 'Camlin & Pad',
-        'imgUrl': 'assets/stationary/geometry-box.jpg',
+        'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526806/zippo-store/Stationery/Pen_and_Pencil/scale_geometry_box.jpg',
       },
       {
         'type': 'Craft & Xerox',
@@ -6755,7 +6755,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'sub': 'Chart Papers, A4 Color Sheets, Xerox & Prints',
         'rate': 'From ₹15',
         'badge': 'Chart & Xerox',
-        'imgUrl': 'assets/stationary/chart-papers.jpg',
+        'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526808/zippo-store/Stationery/Sheets/chart_paper.jpg',
       },
     ];
 
@@ -8442,7 +8442,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           tag: '5 CUT VARIETIES AVAILABLE',
           sub: 'Broiler Chicken, Nattu Kozhi, Kaadai (Quail), Boneless Breast & Lollipop Cuts',
           rate: 'From ₹220 / kg • Fresh Cut',
-          imgUrl: 'assets/meat/chicken/broiler-chicken.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
           accentColor: const Color(0xFFEA580C),
           onTap: () {
             setState(() {
@@ -8459,7 +8459,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           tag: '4 CUT VARIETIES AVAILABLE',
           sub: 'Velladu (Goat Meat), Semmari Aadu (Lamb Meat), Soup Bones & Eeral (Liver)',
           rate: 'From ₹600 / kg • 100% Halal',
-          imgUrl: 'assets/meat/mutton/velladu-mutton.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/mutton.jpg',
           accentColor: const Color(0xFF9A3412),
           onTap: () {
             setState(() {
@@ -8476,7 +8476,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           tag: '5 FRESH CATCHES AVAILABLE',
           sub: 'Vanjaram Seer, Sankara Red Snapper, Nethili Anchovy, Ayala Mackerel & Sea Prawns',
           rate: 'From ₹220 / kg • Daily Catch',
-          imgUrl: 'assets/meat/fish/vanjaram-fish.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/vanjaram_seer_fish.jpg',
           accentColor: const Color(0xFF0369A1),
           onTap: () {
             setState(() {
@@ -8493,7 +8493,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           tag: '4 CUT VARIETIES AVAILABLE',
           sub: 'Boneless Cubes, Bone Curry Cut, Fresh Liver (Eeral) & Minced Keema',
           rate: 'From ₹340 / kg • 100% Halal',
-          imgUrl: 'assets/meat/beef/beef-boneless.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/beef.jpg',
           accentColor: const Color(0xFF7F1D1D),
           onTap: () {
             setState(() {
