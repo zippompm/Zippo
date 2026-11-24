@@ -7,6 +7,7 @@ const path = require('path');
 const storeRoutes = require('./routes/storeRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const riderRoutes = require('./routes/riderRoutes');
+const StoreShop = require('./models/StoreShop');
 
 const app = express();
 app.use(cors());
@@ -83,6 +84,9 @@ async function runTests() {
 
     // Test 6: Place Store Order
     console.log('\n[Test 6] Placing Store Order with Dual Dispatch & PIN Generation...');
+    // Ensure test shop is open regardless of time of day
+    await StoreShop.updateOne({ shopId: 'rice-bismillah' }, { $set: { openTime: '00:00', closeTime: '23:59', isManuallyClosed: false } });
+
     const orderPayload = {
       shopId: 'rice-bismillah',
       customer: {
@@ -236,6 +240,9 @@ async function runTests() {
     console.error('❌ Test Failure:', err.message);
     process.exitCode = 1;
   } finally {
+    try {
+      await StoreShop.updateOne({ shopId: 'rice-bismillah' }, { $set: { openTime: '08:30', closeTime: '21:00' } });
+    } catch (_) {}
     server.close();
     await mongoose.disconnect();
     process.exit(process.exitCode || 0);
