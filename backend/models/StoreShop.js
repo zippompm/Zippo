@@ -80,7 +80,7 @@ const storeShopSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
-      enum: ['Rice Shop', 'Bakery', 'Juice Shop', 'Hotel', 'Grocery'],
+      enum: ['Rice Shop', 'Bakery', 'Juice Shop', 'Hotel', 'Grocery', 'Fresh Meat', 'Stationery', 'Stationary'],
       index: true,
     },
     badge: {
