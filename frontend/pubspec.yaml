@@ -33,3 +33,13 @@ flutter:
     - assets/juice/lassi-falooda/
     - assets/juice/milkshake/
     - assets/juice/mojito-sarbath/
+    - assets/meat/chicken/
+    - assets/meat/mutton/
+    - assets/meat/fish/
+    - assets/meat/beef/
+    - assets/stationary/
+    - assets/bakery/biscuits-snacks/
+    - assets/bakery/breads-buns/
+    - assets/bakery/cakes-pastries/
+    - assets/bakery/puffs-savories/
+    - assets/bakery/sweets/
