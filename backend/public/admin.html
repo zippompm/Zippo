@@ -21,6 +21,9 @@
 </head>
 <body class="min-h-screen">
 
+  <!-- TOAST -->
+  <div id="toastBox" class="fixed top-5 right-5 z-[100] hidden px-4 py-3 rounded-xl shadow-xl text-xs font-bold text-white bg-slate-900"></div>
+
   <!-- LOGIN OVERLAY -->
   <div id="loginGate" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 border border-slate-200">
@@ -62,7 +65,7 @@
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-lg shadow">Z</div>
           <div>
             <div class="font-black text-slate-900 text-base leading-tight">ZIPPO ADMIN</div>
-            <div class="text-[11px] font-semibold text-orange-600">Laptop Analytics Hub</div>
+            <div class="text-[11px] font-semibold text-orange-600">Operations & Analytics</div>
           </div>
         </div>
 
@@ -78,11 +81,11 @@
           </button>
           <button onclick="switchSection('shops')" data-sec="shops" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M4 9v11a1 1 0 001 1h14a1 1 0 001-1V9M9 21V12h6v9"/></svg>
-            Shop Insights (High/Low)
+            Shops & Prices
           </button>
           <button onclick="switchSection('riders')" data-sec="riders" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 17a3 3 0 100-6 3 3 0 000 6zm14 0a3 3 0 100-6 3 3 0 000 6zM5 14h6l3-6h3"/></svg>
-            Riders Monitor
+            Riders Management
           </button>
           <button onclick="switchSection('profit')" data-sec="profit" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
@@ -93,6 +96,7 @@
       </div>
 
       <div class="p-4 border-t border-slate-100 space-y-3">
+        <div id="serverModeBadge" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg truncate">Server: --</div>
         <div class="flex items-center justify-between text-xs">
           <span class="font-semibold text-slate-600">Auto Refresh (15s)</span>
           <label class="inline-flex items-center cursor-pointer">
@@ -108,7 +112,6 @@
 
     <!-- CONTENT AREA -->
     <main class="flex-1 p-6 overflow-y-auto">
-      <!-- TOP BAR -->
       <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h2 id="pageTitle" class="text-2xl font-black text-slate-900">Overview & Business Charts</h2>
@@ -133,7 +136,6 @@
 
       <!-- SECTION 1: OVERVIEW & CHARTS -->
       <section id="sec-overview" class="space-y-6">
-        <!-- 6 KPI CARDS -->
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
           <div class="card p-4">
             <div class="text-[11px] font-bold text-slate-500 uppercase">Total Stores</div>
@@ -180,18 +182,18 @@
               </div>
               <span id="peakBadge" class="text-xs font-bold bg-orange-50 text-orange-700 px-2.5 py-1 rounded-lg border border-orange-200">Peak: --</span>
             </div>
-            <div class="h-72"><canvas id="peakHourChart"></canvas></div>
+            <div class="h-72 relative"><canvas id="peakHourChart"></canvas></div>
           </div>
 
           <div class="card p-5">
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900">Shop-wise Orders (High vs Low Performing)</h3>
-                <p class="text-xs text-slate-500">Ranked store order count</p>
+                <p class="text-xs text-slate-500">Ranked store order count from live database</p>
               </div>
               <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Live DB</span>
             </div>
-            <div class="h-72"><canvas id="shopOrdersChart"></canvas></div>
+            <div class="h-72 relative"><canvas id="shopOrdersChart"></canvas></div>
           </div>
         </div>
 
@@ -205,7 +207,7 @@
               </div>
               <span class="text-[10px] font-extrabold badge-dummy px-2.5 py-1 rounded-lg">DUMMY DATA PREVIEW</span>
             </div>
-            <div class="h-64"><canvas id="profitDummyChart"></canvas></div>
+            <div class="h-64 relative"><canvas id="profitDummyChart"></canvas></div>
           </div>
 
           <div class="card p-5">
@@ -213,7 +215,7 @@
               <h3 class="text-sm font-extrabold text-slate-900">Category Order Share</h3>
               <p class="text-xs text-slate-500">Orders split across categories</p>
             </div>
-            <div class="h-64"><canvas id="categoryDoughnutChart"></canvas></div>
+            <div class="h-64 relative"><canvas id="categoryDoughnutChart"></canvas></div>
           </div>
         </div>
 
@@ -236,12 +238,12 @@
           <div class="card p-5 xl:col-span-2">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">Live Orders & Dispatch Monitor</h3>
-                <p class="text-xs text-slate-500">Which store placed, which rider picked, and current status</p>
+                <h3 class="text-base font-extrabold text-slate-900">Live Orders & Dispatch Operations</h3>
+                <p class="text-xs text-slate-500">Assign riders or change order status directly from here</p>
               </div>
               <div class="flex items-center gap-2">
                 <button onclick="setOrderFilter('live')" id="btnFilterLive" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Live Only</button>
-                <button onclick="setOrderFilter('all')" id="btnFilterAll" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">All Recent (50)</button>
+                <button onclick="setOrderFilter('all')" id="btnFilterAll" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">All Recent</button>
               </div>
             </div>
             <div class="overflow-x-auto">
@@ -250,9 +252,8 @@
                   <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
                     <th class="py-2.5 px-2">Order #</th>
                     <th class="py-2.5 px-2">Store / Source</th>
-                    <th class="py-2.5 px-2">Items</th>
                     <th class="py-2.5 px-2">Customer & Area</th>
-                    <th class="py-2.5 px-2">Rider Picked</th>
+                    <th class="py-2.5 px-2">Assign Rider</th>
                     <th class="py-2.5 px-2">Status</th>
                     <th class="py-2.5 px-2 text-right">Amount</th>
                   </tr>
@@ -270,13 +271,13 @@
         </div>
       </section>
 
-      <!-- SECTION 3: SHOP INSIGHTS -->
+      <!-- SECTION 3: SHOPS & PRODUCT PRICES -->
       <section id="sec-shops" class="hidden space-y-6">
         <div class="card p-5">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900">Complete Shop-wise Performance</h3>
-              <p class="text-xs text-slate-500">All stores ranked from highest orders to lowest orders</p>
+              <h3 class="text-base font-extrabold text-slate-900">Shops, Catalogs & Direct Price Management</h3>
+              <p class="text-xs text-slate-500">View shop-wise orders and edit shop details or product prices directly</p>
             </div>
             <input id="shopSearchInput" oninput="renderShopsTable()" type="text" placeholder="Search store name or category..."
               class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold w-64 focus:outline-none focus:ring-2 focus:ring-orange-500" />
@@ -289,11 +290,10 @@
                   <th class="py-2.5 px-2">Store Name</th>
                   <th class="py-2.5 px-2">Category</th>
                   <th class="py-2.5 px-2">Area</th>
-                  <th class="py-2.5 px-2 text-right">Total Orders</th>
-                  <th class="py-2.5 px-2 text-right">Delivered</th>
-                  <th class="py-2.5 px-2 text-right">Cancelled</th>
+                  <th class="py-2.5 px-2 text-right">Orders</th>
                   <th class="py-2.5 px-2 text-right">Gross Sales</th>
-                  <th class="py-2.5 px-2 text-center">Performance</th>
+                  <th class="py-2.5 px-2 text-center">Tier</th>
+                  <th class="py-2.5 px-2 text-right">Admin Actions</th>
                 </tr>
               </thead>
               <tbody id="shopsTableBody" class="divide-y divide-slate-100"></tbody>
@@ -302,11 +302,18 @@
         </div>
       </section>
 
-      <!-- SECTION 4: RIDERS MONITOR -->
+      <!-- SECTION 4: RIDERS MANAGEMENT -->
       <section id="sec-riders" class="hidden space-y-6">
         <div class="card p-5">
-          <h3 class="text-base font-extrabold text-slate-900 mb-1">Delivery Riders Fleet</h3>
-          <p class="text-xs text-slate-500 mb-4">Online availability, current active order, and delivery counts</p>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Delivery Riders Fleet & Management</h3>
+              <p class="text-xs text-slate-500">Add riders, edit rider details, or toggle online status directly</p>
+            </div>
+            <button onclick="openAddRiderModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+              + Add New Rider
+            </button>
+          </div>
           <div id="ridersGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
         </div>
       </section>
@@ -339,16 +346,147 @@
     </main>
   </div>
 
+  <!-- MODAL: EDIT SHOP DETAILS -->
+  <div id="editShopModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-black text-slate-900">Edit Shop Details</h3>
+        <button onclick="closeModal('editShopModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <form id="editShopForm" class="space-y-3 text-xs">
+        <input type="hidden" id="editShopId" />
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Shop Name</label>
+          <input id="editShopName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Category</label>
+            <select id="editShopCategory" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold">
+              <option>Juice Shop</option><option>Hotel</option><option>Bakery</option><option>Grocery</option><option>Rice Shop</option><option>Fresh Meat</option><option>Stationary</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Area / Landmark</label>
+            <input id="editShopArea" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Open Time (HH:MM)</label>
+            <input id="editShopOpen" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Close Time (HH:MM)</label>
+            <input id="editShopClose" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Phone</label>
+            <input id="editShopPhone" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Distance (km)</label>
+            <input id="editShopDist" type="number" step="0.1" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Rating</label>
+            <input id="editShopRating" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('editShopModal')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">Save Shop Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MANAGE PRODUCTS & PRICES -->
+  <div id="productsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div>
+          <h3 id="prodModalTitle" class="text-base font-black text-slate-900">Products & Price Editor</h3>
+          <p class="text-xs text-slate-500">Edit prices, toggle stock, delete, or add new products</p>
+        </div>
+        <button onclick="closeModal('productsModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+
+      <!-- Add Product Bar -->
+      <form id="addProdForm" class="grid grid-cols-12 gap-2 py-3 border-b border-slate-100 text-xs">
+        <input id="newProdName" type="text" required placeholder="New product name" class="col-span-4 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdSub" type="text" placeholder="Sub-category" class="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdUnit" type="text" placeholder="Unit (e.g. 1 Plate)" class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdPrice" type="number" required placeholder="Price ₹" class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <button type="submit" class="col-span-1 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-lg">+ Add</button>
+      </form>
+
+      <div id="productsListContainer" class="flex-1 overflow-y-auto divide-y divide-slate-100 py-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT RIDER -->
+  <div id="riderModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="riderModalTitle" class="text-base font-black text-slate-900">Rider Details</h3>
+        <button onclick="closeModal('riderModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <form id="riderForm" class="space-y-3 text-xs">
+        <input type="hidden" id="editRiderId" />
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Rider Name</label>
+          <input id="editRiderName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Phone Number</label>
+          <input id="editRiderPhone" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Login Password (optional)</label>
+          <input id="editRiderPassword" type="text" placeholder="Leave blank to keep unchanged" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3" id="riderStatsFields">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Total Deliveries</label>
+            <input id="editRiderDeliveries" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Total Earnings (₹)</label>
+            <input id="editRiderEarnings" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 font-bold text-slate-700 pt-1">
+          <input id="editRiderOnline" type="checkbox" class="rounded" /> Rider is Online
+        </label>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('riderModal')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">Save Rider</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     let currentRange = 'all';
     let orderFilterMode = 'live';
     let analyticsData = null;
+    let rawShopsCache = [];
+    let activeProductsShopId = null;
     let charts = {};
     let mapInstance = null;
     let mapMarkersLayer = null;
-    let refreshTimer = null;
 
-    // Resolve API base URL (supports Express-hosted, file://, and Live Server)
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.className = `fixed top-5 right-5 z-[100] px-4 py-3 rounded-xl shadow-xl text-xs font-bold text-white ${isError ? 'bg-rose-600' : 'bg-slate-900'}`;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
     function getApiBase() {
       const origin = window.location.origin;
       if (origin && !origin.startsWith('file://') && !origin.includes(':5500') && !origin.includes(':5501')) {
@@ -360,19 +498,14 @@
       return (sel ? sel.value : 'http://localhost:5000') + '/api';
     }
 
-    // Pre-select matching server option if hosted on Render or localhost
     (function initServerSelect() {
       const sel = document.getElementById('serverSelect');
       if (!sel) return;
       const origin = window.location.origin;
-      if (origin.includes('onrender.com')) {
-        sel.value = 'https://mpm-exp.onrender.com';
-      } else if (sessionStorage.getItem('zippo_admin_server')) {
-        sel.value = sessionStorage.getItem('zippo_admin_server');
-      }
+      if (origin.includes('onrender.com')) sel.value = 'https://mpm-exp.onrender.com';
+      else if (sessionStorage.getItem('zippo_admin_server')) sel.value = sessionStorage.getItem('zippo_admin_server');
     })();
 
-    // 1. Auth Handling
     const loginGate = document.getElementById('loginGate');
     const appShell = document.getElementById('appShell');
 
@@ -407,7 +540,7 @@
         appShell.classList.remove('hidden');
         initDashboard();
       } catch (err) {
-        errEl.textContent = `Cannot reach ${serverUrl}. Make sure the backend server is running (e.g. "node server.js" in backend/).`;
+        errEl.textContent = `Cannot reach ${serverUrl}. Run "node server.js" in backend/ or choose Live Render.`;
         errEl.classList.remove('hidden');
       }
     });
@@ -418,46 +551,38 @@
     }
 
     function initDashboard() {
+      document.getElementById('serverModeBadge').textContent = 'API: ' + getApiBase();
       loadAnalytics();
-      refreshTimer = setInterval(() => {
+      setInterval(() => {
         if (document.getElementById('autoRefreshToggle').checked) {
           loadAnalytics();
         }
       }, 15000);
     }
 
-    // 2. Navigation & Filters
     function switchSection(sec) {
       document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
       document.getElementById(`sec-${sec}`).classList.remove('hidden');
-
       document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
       document.querySelector(`.nav-item[data-sec="${sec}"]`).classList.add('active');
 
       const titles = {
         overview: 'Overview & Business Charts',
-        live: 'Live Orders & Map Tracking',
-        shops: 'Shop-wise Orders (High vs Low)',
-        riders: 'Delivery Riders Monitor',
+        live: 'Live Orders & Dispatch Operations',
+        shops: 'Shops, Catalogs & Direct Price Management',
+        riders: 'Delivery Riders Management',
         profit: 'Profit & Expense (Dummy Preview)',
       };
       document.getElementById('pageTitle').textContent = titles[sec] || 'Admin Dashboard';
-
-      if (sec === 'live') {
-        setTimeout(() => {
-          initOrUpdateMap();
-        }, 100);
-      }
+      if (sec === 'live') setTimeout(() => initOrUpdateMap(), 100);
     }
 
     function setRange(range) {
       currentRange = range;
       document.querySelectorAll('.range-btn').forEach(b => {
-        if (b.dataset.range === range) {
-          b.className = 'range-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white';
-        } else {
-          b.className = 'range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100';
-        }
+        b.className = b.dataset.range === range
+          ? 'range-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white'
+          : 'range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100';
       });
       loadAnalytics();
     }
@@ -473,23 +598,138 @@
       renderOrdersTable();
     }
 
-    // 3. Load Data
+    // Load from /api/admin/analytics, with automatic fallback to existing /store/shops, /admin/dashboard, /admin/riders, /admin/live-orders
     async function loadAnalytics() {
+      const base = getApiBase();
       try {
-        const res = await fetch(`${getApiBase()}/admin/analytics?range=${currentRange}`);
-        const data = await res.json();
-        if (!data.success) return;
-        analyticsData = data;
+        const [shopsRes, analyticsRes] = await Promise.all([
+          fetch(`${base}/store/shops`).then(r => r.json()).catch(() => ({ shops: [] })),
+          fetch(`${base}/admin/analytics?range=${currentRange}`).catch(() => null),
+        ]);
+        rawShopsCache = shopsRes.shops || [];
+
+        if (analyticsRes && analyticsRes.ok) {
+          const data = await analyticsRes.json();
+          if (data.success) {
+            analyticsData = data;
+            renderAll();
+            return;
+          }
+        }
+
+        // Fallback using existing endpoints if /analytics is not yet deployed on Render
+        const [dashData, liveData, ridersData, histData] = await Promise.all([
+          fetch(`${base}/admin/dashboard`).then(r => r.json()).catch(() => ({})),
+          fetch(`${base}/admin/live-orders`).then(r => r.json()).catch(() => ({ orders: [] })),
+          fetch(`${base}/admin/riders`).then(r => r.json()).catch(() => ({ riders: [] })),
+          fetch(`${base}/admin/rider-history`).then(r => r.json()).catch(() => ({ orders: [] })),
+        ]);
+        analyticsData = buildFallbackAnalytics(rawShopsCache, dashData, liveData, ridersData, histData);
         renderAll();
       } catch (err) {
         console.error('Failed to load analytics:', err);
+        showToast('Error loading data: ' + err.message, true);
       }
+    }
+
+    function buildFallbackAnalytics(shops, dash, liveData, ridersData, histData) {
+      const allOrders = [...(liveData.orders || []), ...(histData.orders || [])];
+      const hourlyCounts = Array.from({ length: 24 }, (_, h) => ({
+        hour: h,
+        label: `${h % 12 === 0 ? 12 : h % 12} ${h >= 12 ? 'PM' : 'AM'}`,
+        count: 0,
+      }));
+      const catMap = {};
+      for (const o of allOrders) {
+        if (o.createdAt) {
+          const ist = new Date(new Date(o.createdAt).getTime() + 330 * 60000);
+          hourlyCounts[ist.getUTCHours()].count += 1;
+        }
+        const cat = o.category || 'Pick & Deliver';
+        catMap[cat] = (catMap[cat] || 0) + 1;
+      }
+      const shopPerf = shops.map(s => ({
+        shopId: s.shopId,
+        shopName: s.name,
+        category: s.category || 'Store',
+        area: s.area || 'Melapalayam',
+        orderCount: 0,
+        deliveredCount: 0,
+        cancelledCount: 0,
+        grossSales: 0,
+      }));
+      let peakHour = hourlyCounts[0];
+      let lowHour = hourlyCounts[8];
+      for (const h of hourlyCounts) {
+        if (h.count > peakHour.count) peakHour = h;
+        if (h.hour >= 7 && h.hour <= 22 && h.count < lowHour.count) lowHour = h;
+      }
+      const riders = (ridersData.riders || []).map(r => ({
+        id: r._id,
+        name: r.name,
+        phone: r.phone,
+        isOnline: !!r.isOnline,
+        totalDeliveries: r.totalDeliveries || 0,
+        todayOrders: r.todayOrders || 0,
+        totalEarnings: r.totalEarnings || 0,
+        activeOrderNumber: null,
+      }));
+      const normOrders = allOrders.map(o => ({
+        id: o._id,
+        orderNumber: o.orderNumber,
+        source: o.orderType || 'PICKUP_DROP',
+        shopName: o.shopName || 'Pick & Deliver',
+        customerName: o.customerName || 'Customer',
+        customerAddress: o.dropAddress || 'Melapalayam',
+        riderName: o.assignedRider ? o.assignedRider.name : 'Unassigned',
+        status: o.status,
+        isLive: ['ORDER_PLACED', 'RIDER_ASSIGNED', 'ITEM_PURCHASED', 'ON_THE_WAY'].includes(o.status),
+        amount: o.fare || 0,
+        itemsSummary: (o.itemsList || []).slice(0, 2).join(', ') || 'Order',
+        pickupCoords: o.pickupCoords,
+        dropCoords: o.dropCoords,
+        createdAt: o.createdAt,
+      }));
+      return {
+        success: true,
+        generatedAt: new Date().toISOString(),
+        summary: {
+          totalStores: shops.length,
+          totalOrders: dash.stats?.totalOrders || allOrders.length,
+          storeOrdersCount: 0,
+          pickupOrdersCount: allOrders.length,
+          liveOrdersCount: (liveData.orders || []).length,
+          totalRiders: riders.length,
+          onlineRidersCount: riders.filter(r => r.isOnline).length,
+          peakHour,
+          lowHour,
+        },
+        shopPerformance: shopPerf,
+        topShops: shopPerf.slice(0, 5),
+        lowShops: [...shopPerf].reverse().slice(0, 5),
+        hourlyOrders: hourlyCounts,
+        categoryBreakdown: Object.entries(catMap).map(([category, count]) => ({ category, count })),
+        liveOrders: normOrders.filter(o => o.isLive),
+        recentOrders: normOrders.slice(0, 50),
+        riderPerformance: riders,
+        profitPreview: {
+          isDummy: true, grossRevenue: 48500, totalExpenses: 31200, netProfit: 17300,
+          dailyTrend: [
+            { day: 'Mon', revenue: 5800, expense: 3900, profit: 1900 },
+            { day: 'Tue', revenue: 6400, expense: 4200, profit: 2200 },
+            { day: 'Wed', revenue: 6100, expense: 4050, profit: 2050 },
+            { day: 'Thu', revenue: 7200, expense: 4600, profit: 2600 },
+            { day: 'Fri', revenue: 8400, expense: 5300, profit: 3100 },
+            { day: 'Sat', revenue: 7900, expense: 4950, profit: 2950 },
+            { day: 'Sun', revenue: 6700, expense: 4200, profit: 2500 },
+          ],
+        },
+      };
     }
 
     function renderAll() {
       const s = analyticsData.summary;
       document.getElementById('lastUpdatedText').textContent = `Last updated: ${new Date(analyticsData.generatedAt).toLocaleTimeString()} • Melapalayam Operations`;
-
       document.getElementById('kpiTotalStores').textContent = s.totalStores;
       document.getElementById('kpiLiveOrders').textContent = s.liveOrdersCount;
       document.getElementById('sidebarLiveBadge').textContent = s.liveOrdersCount;
@@ -511,14 +751,10 @@
       renderOrdersTable();
       renderShopsTable();
       renderRidersGrid();
-      if (!document.getElementById('sec-live').classList.contains('hidden')) {
-        initOrUpdateMap();
-      }
+      if (!document.getElementById('sec-live').classList.contains('hidden')) initOrUpdateMap();
     }
 
-    // 4. Charts (Chart.js)
     function renderCharts() {
-      // Peak Hour Line Chart
       const hours = analyticsData.hourlyOrders;
       if (charts.peak) charts.peak.destroy();
       charts.peak = new Chart(document.getElementById('peakHourChart'), {
@@ -536,38 +772,25 @@
             pointRadius: 3,
           }]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
       });
 
-      // Shop-wise Orders Horizontal Bar Chart
       const shops = analyticsData.shopPerformance.slice(0, 12);
       if (charts.shops) charts.shops.destroy();
       charts.shops = new Chart(document.getElementById('shopOrdersChart'), {
         type: 'bar',
         data: {
-          labels: shops.map(s => s.shopName.length > 22 ? s.shopName.slice(0, 22) + '…' : s.shopName),
+          labels: shops.map(s => s.shopName.length > 20 ? s.shopName.slice(0, 20) + '…' : s.shopName),
           datasets: [{
             label: 'Orders',
             data: shops.map(s => s.orderCount),
-            backgroundColor: shops.map((s, i) => i < 3 ? '#16A34A' : (s.orderCount === 0 ? '#E11D48' : '#3B82F6')),
+            backgroundColor: shops.map((s, i) => i < 3 && s.orderCount > 0 ? '#16A34A' : (s.orderCount === 0 ? '#CBD5E1' : '#3B82F6')),
             borderRadius: 6,
           }]
         },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
-        }
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
       });
 
-      // Dummy Profit vs Expense Grouped Bar Chart
       const trend = analyticsData.profitPreview.dailyTrend;
       if (charts.profit) charts.profit.destroy();
       charts.profit = new Chart(document.getElementById('profitDummyChart'), {
@@ -580,14 +803,9 @@
             { label: 'Profit (Dummy)', data: trend.map(t => t.profit), backgroundColor: '#10B981', borderRadius: 6 },
           ]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
       });
 
-      // Category Doughnut Chart
       const cats = analyticsData.categoryBreakdown;
       if (charts.cat) charts.cat.destroy();
       charts.cat = new Chart(document.getElementById('categoryDoughnutChart'), {
@@ -596,20 +814,15 @@
           labels: cats.length ? cats.map(c => c.category) : ['No Orders Yet'],
           datasets: [{
             data: cats.length ? cats.map(c => c.count) : [1],
-            backgroundColor: ['#EA580C', '#0F172A', '#16A34A', '#6366F1', '#EAB308', '#EC4899', '#14B8A6', '#94A3B8'],
+            backgroundColor: cats.length ? ['#EA580C', '#0F172A', '#16A34A', '#6366F1', '#EAB308', '#EC4899', '#14B8A6'] : ['#E2E8F0'],
           }]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
       });
     }
 
-    // 5. High/Low Shop Spotlights
     function renderSpotlightLists() {
-      const topHtml = analyticsData.topShops.map((s, idx) => `
+      document.getElementById('topShopsList').innerHTML = analyticsData.topShops.map((s, idx) => `
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
           <div class="flex items-center gap-2.5">
             <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black flex items-center justify-center">${idx + 1}</span>
@@ -620,10 +833,9 @@
           </div>
           <span class="text-xs font-black text-emerald-700">${s.orderCount} orders</span>
         </div>
-      `).join('');
-      document.getElementById('topShopsList').innerHTML = topHtml || '<div class="text-xs text-slate-400">No store data</div>';
+      `).join('') || '<div class="text-xs text-slate-400">No store data</div>';
 
-      const lowHtml = analyticsData.lowShops.map((s) => `
+      document.getElementById('lowShopsList').innerHTML = analyticsData.lowShops.map(s => `
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50/60 border border-rose-100">
           <div>
             <div class="text-xs font-extrabold text-slate-900">${s.shopName}</div>
@@ -631,45 +843,78 @@
           </div>
           <span class="text-xs font-black text-rose-700">${s.orderCount} orders</span>
         </div>
-      `).join('');
-      document.getElementById('lowShopsList').innerHTML = lowHtml || '<div class="text-xs text-slate-400">No store data</div>';
+      `).join('') || '<div class="text-xs text-slate-400">No store data</div>';
     }
 
-    // 6. Orders Table
+    // LIVE ORDERS + DIRECT OPERATIONS (ASSIGN RIDER / CHANGE STATUS)
     function renderOrdersTable() {
       const list = orderFilterMode === 'live' ? analyticsData.liveOrders : analyticsData.recentOrders;
       const tbody = document.getElementById('ordersTableBody');
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-semibold">No ${orderFilterMode === 'live' ? 'active live' : ''} orders found in this range.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 font-semibold">No ${orderFilterMode === 'live' ? 'active live' : ''} orders found.</td></tr>`;
         return;
       }
 
-      const statusColors = {
-        PLACED: 'bg-amber-100 text-amber-800',
-        ORDER_PLACED: 'bg-amber-100 text-amber-800',
-        ASSIGNED: 'bg-blue-100 text-blue-800',
-        RIDER_ASSIGNED: 'bg-blue-100 text-blue-800',
-        PICKED_UP: 'bg-indigo-100 text-indigo-800',
-        ITEM_PURCHASED: 'bg-indigo-100 text-indigo-800',
-        ON_THE_WAY: 'bg-purple-100 text-purple-800',
-        DELIVERED: 'bg-emerald-100 text-emerald-800',
-        CANCELLED: 'bg-rose-100 text-rose-800',
-      };
+      const riderOpts = analyticsData.riderPerformance.map(r => `<option value="${r.id}">${r.name}${r.isOnline ? ' (Online)' : ''}</option>`).join('');
 
-      tbody.innerHTML = list.map(o => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2.5 px-2 font-extrabold text-slate-900">${o.orderNumber}<div class="text-[10px] text-slate-400 font-medium">${new Date(o.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div></td>
-          <td class="py-2.5 px-2 font-bold text-slate-800">${o.shopName}<div class="text-[10px] text-orange-600 font-semibold">${o.source}</div></td>
-          <td class="py-2.5 px-2 text-slate-600 max-w-[180px] truncate">${o.itemsSummary}</td>
-          <td class="py-2.5 px-2"><div class="font-semibold text-slate-800">${o.customerName}</div><div class="text-[10px] text-slate-500">${o.customerAddress}</div></td>
-          <td class="py-2.5 px-2 font-semibold ${o.riderName === 'Unassigned' ? 'text-rose-600' : 'text-slate-800'}">${o.riderName}</td>
-          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusColors[o.status] || 'bg-slate-100 text-slate-700'}">${o.status}</span></td>
-          <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">₹${o.amount}</td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = list.map(o => {
+        const statuses = o.source === 'STORE'
+          ? ['PLACED', 'ASSIGNED', 'PICKED_UP', 'DELIVERED', 'CANCELLED']
+          : ['ORDER_PLACED', 'RIDER_ASSIGNED', 'ITEM_PURCHASED', 'ON_THE_WAY', 'DELIVERED', 'CANCELLED'];
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-2 font-extrabold text-slate-900">${o.orderNumber}<div class="text-[10px] text-slate-400">${new Date(o.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div></td>
+            <td class="py-2.5 px-2 font-bold text-slate-800">${o.shopName}<div class="text-[10px] text-orange-600">${o.itemsSummary}</div></td>
+            <td class="py-2.5 px-2"><div class="font-semibold text-slate-800">${o.customerName}</div><div class="text-[10px] text-slate-500">${o.customerAddress}</div></td>
+            <td class="py-2.5 px-2">
+              <div class="text-[10px] font-bold text-slate-500 mb-1">Current: ${o.riderName}</div>
+              <select onchange="adminAssignRider('${o.source}', '${o.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white">
+                <option value="">Assign Rider...</option>
+                ${riderOpts}
+              </select>
+            </td>
+            <td class="py-2.5 px-2">
+              <select onchange="adminUpdateOrderStatus('${o.source}', '${o.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">
+                ${statuses.map(st => `<option value="${st}" ${st === o.status ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">₹${o.amount}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    // 7. Shop Insights Table
+    async function adminAssignRider(source, orderId, riderId) {
+      if (!riderId) return;
+      try {
+        const res = await fetch(`${getApiBase()}/admin/orders/${source}/${orderId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ riderId }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        showToast('Rider assigned successfully!');
+        loadAnalytics();
+      } catch (e) { showToast('Failed to assign rider: ' + e.message, true); }
+    }
+
+    async function adminUpdateOrderStatus(source, orderId, status) {
+      try {
+        const res = await fetch(`${getApiBase()}/admin/orders/${source}/${orderId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        showToast(`Order status updated to ${status}`);
+        loadAnalytics();
+      } catch (e) { showToast('Status update failed: ' + e.message, true); }
+    }
+
+    // SHOPS TABLE + EDIT SHOP + MANAGE PRODUCT PRICES
     function renderShopsTable() {
       if (!analyticsData) return;
       const q = (document.getElementById('shopSearchInput').value || '').trim().toLowerCase();
@@ -678,7 +923,7 @@
       );
 
       document.getElementById('shopsTableBody').innerHTML = list.map((s, idx) => {
-        let tierBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Low / 0 Orders</span>';
+        let tierBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Low / 0</span>';
         if (s.orderCount >= 10) tierBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">High</span>';
         else if (s.orderCount > 0) tierBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Active</span>';
 
@@ -689,24 +934,166 @@
             <td class="py-2.5 px-2 text-slate-600 font-semibold">${s.category}</td>
             <td class="py-2.5 px-2 text-slate-500">${s.area}</td>
             <td class="py-2.5 px-2 text-right font-black text-slate-900">${s.orderCount}</td>
-            <td class="py-2.5 px-2 text-right font-bold text-emerald-700">${s.deliveredCount}</td>
-            <td class="py-2.5 px-2 text-right font-bold text-rose-600">${s.cancelledCount}</td>
             <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">₹${s.grossSales.toLocaleString('en-IN')}</td>
             <td class="py-2.5 px-2 text-center">${tierBadge}</td>
+            <td class="py-2.5 px-2 text-right space-x-1.5 whitespace-nowrap">
+              <button onclick="openEditShopModal('${s.shopId}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">✎ Edit Shop</button>
+              <button onclick="openProductsModal('${s.shopId}')" class="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-[11px] border border-orange-200">₹ Products & Prices</button>
+            </td>
           </tr>
         `;
       }).join('');
     }
 
-    // 8. Riders Grid
+    function openEditShopModal(shopId) {
+      const shop = rawShopsCache.find(s => s.shopId === shopId);
+      if (!shop) return showToast('Shop details not found in DB', true);
+      document.getElementById('editShopId').value = shop.shopId;
+      document.getElementById('editShopName').value = shop.name || '';
+      document.getElementById('editShopCategory').value = shop.category || 'Juice Shop';
+      document.getElementById('editShopArea').value = shop.area || '';
+      document.getElementById('editShopOpen').value = shop.openTime || '08:00';
+      document.getElementById('editShopClose').value = shop.closeTime || '22:00';
+      document.getElementById('editShopPhone').value = shop.phone || '';
+      document.getElementById('editShopDist').value = shop.distanceKm || 1.0;
+      document.getElementById('editShopRating').value = shop.rating || '4.8';
+      document.getElementById('editShopModal').classList.remove('hidden');
+    }
+
+    document.getElementById('editShopForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const shopId = document.getElementById('editShopId').value;
+      const payload = {
+        name: document.getElementById('editShopName').value.trim(),
+        category: document.getElementById('editShopCategory').value,
+        area: document.getElementById('editShopArea').value.trim(),
+        openTime: document.getElementById('editShopOpen').value.trim(),
+        closeTime: document.getElementById('editShopClose').value.trim(),
+        phone: document.getElementById('editShopPhone').value.trim(),
+        distanceKm: Number(document.getElementById('editShopDist').value),
+        rating: document.getElementById('editShopRating').value.trim(),
+      };
+      try {
+        const res = await fetch(`${getApiBase()}/admin/shops/${shopId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Update failed');
+        closeModal('editShopModal');
+        showToast('Shop details updated!');
+        loadAnalytics();
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    async function openProductsModal(shopId) {
+      activeProductsShopId = shopId;
+      const res = await fetch(`${getApiBase()}/store/shops/${shopId}`).then(r => r.json()).catch(() => null);
+      const shop = res?.shop || rawShopsCache.find(s => s.shopId === shopId);
+      if (!shop) return showToast('Could not load shop products', true);
+
+      document.getElementById('prodModalTitle').textContent = `${shop.name} • Products & Prices (${(shop.products || []).length})`;
+      renderProductsModalList(shop);
+      document.getElementById('productsModal').classList.remove('hidden');
+    }
+
+    function renderProductsModalList(shop) {
+      const container = document.getElementById('productsListContainer');
+      const prods = shop.products || [];
+      if (!prods.length) {
+        container.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">No products in this shop yet. Add one above!</div>';
+        return;
+      }
+      container.innerHTML = prods.map(p => `
+        <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="min-w-[200px] flex-1">
+            <div class="font-bold text-slate-900">${p.name}</div>
+            <div class="text-[11px] text-slate-500">${p.subCategory} • ${p.unitLabel || 'Standard'}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500 font-bold">₹</span>
+            <input id="price_${p.id}" type="number" value="${p.price}" class="w-20 px-2 py-1 rounded-lg border border-slate-300 font-bold text-slate-900" />
+            <button onclick="saveProductPrice('${shop.shopId}', '${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold">Save ₹</button>
+            <button onclick="toggleProductStock('${shop.shopId}', '${p.id}', ${!p.inStock})" class="px-2.5 py-1 rounded-lg font-bold ${p.inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+              ${p.inStock ? 'In Stock' : 'Out of Stock'}
+            </button>
+            <button onclick="deleteProductAdmin('${shop.shopId}', '${p.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">🗑</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveProductPrice(shopId, productId) {
+      const price = Number(document.getElementById(`price_${productId}`).value);
+      try {
+        const res = await fetch(`${getApiBase()}/store/shops/${shopId}/products/${productId}/price`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ price }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        showToast(`Price updated to ₹${price}`);
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function toggleProductStock(shopId, productId, inStock) {
+      try {
+        const res = await fetch(`${getApiBase()}/store/shops/${shopId}/products/${productId}/stock`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inStock }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        showToast(inStock ? 'Marked In Stock' : 'Marked Out of Stock');
+        openProductsModal(shopId);
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function deleteProductAdmin(shopId, productId) {
+      if (!confirm('Remove this product from the shop?')) return;
+      try {
+        const res = await fetch(`${getApiBase()}/admin/shops/${shopId}/products/${productId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        showToast('Product removed');
+        openProductsModal(shopId);
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    document.getElementById('addProdForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeProductsShopId) return;
+      try {
+        const res = await fetch(`${getApiBase()}/admin/shops/${activeProductsShopId}/products`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('newProdName').value.trim(),
+            subCategory: document.getElementById('newProdSub').value.trim() || 'General',
+            unitLabel: document.getElementById('newProdUnit').value.trim() || 'Standard',
+            price: Number(document.getElementById('newProdPrice').value),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        e.target.reset();
+        showToast('Product added!');
+        openProductsModal(activeProductsShopId);
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    // RIDERS MANAGEMENT (ADD / EDIT / TOGGLE ONLINE)
     function renderRidersGrid() {
       document.getElementById('ridersGrid').innerHTML = analyticsData.riderPerformance.map(r => `
         <div class="p-4 rounded-2xl border ${r.isOnline ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-slate-50/50'}">
           <div class="flex items-center justify-between mb-2">
             <div class="font-extrabold text-slate-900 text-sm">${r.name}</div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${r.isOnline ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}">
+            <button onclick="toggleRiderOnline('${r.id}', ${!r.isOnline})" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${r.isOnline ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}">
               ${r.isOnline ? 'ONLINE' : 'OFFLINE'}
-            </span>
+            </button>
           </div>
           <div class="text-xs text-slate-500 mb-3">📞 ${r.phone}</div>
           <div class="grid grid-cols-3 gap-2 text-center bg-white rounded-xl p-2 border border-slate-100">
@@ -714,51 +1101,111 @@
             <div><div class="text-[10px] text-slate-400 font-bold">TOTAL</div><div class="text-sm font-black text-slate-900">${r.totalDeliveries}</div></div>
             <div><div class="text-[10px] text-slate-400 font-bold">EARNED</div><div class="text-sm font-black text-emerald-700">₹${r.totalEarnings}</div></div>
           </div>
-          ${r.activeOrderNumber ? `<div class="mt-2.5 text-[11px] font-bold text-orange-700 bg-orange-50 px-2.5 py-1 rounded-lg border border-orange-200">🚀 Carrying: ${r.activeOrderNumber}</div>` : ''}
+          <div class="mt-3 flex items-center justify-between gap-2">
+            ${r.activeOrderNumber ? `<span class="text-[10px] font-bold text-orange-700 bg-orange-50 px-2 py-1 rounded-lg border border-orange-200">🚀 ${r.activeOrderNumber}</span>` : '<span></span>'}
+            <button onclick="openEditRiderModal('${r.id}')" class="px-3 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">✎ Edit Rider</button>
+          </div>
         </div>
       `).join('');
     }
 
-    // 9. Leaflet Map (Melapalayam)
+    function openAddRiderModal() {
+      document.getElementById('riderModalTitle').textContent = 'Add New Rider';
+      document.getElementById('editRiderId').value = '';
+      document.getElementById('riderForm').reset();
+      document.getElementById('riderStatsFields').classList.add('hidden');
+      document.getElementById('riderModal').classList.remove('hidden');
+    }
+
+    function openEditRiderModal(riderId) {
+      const r = analyticsData.riderPerformance.find(x => x.id === riderId);
+      if (!r) return;
+      document.getElementById('riderModalTitle').textContent = `Edit Rider: ${r.name}`;
+      document.getElementById('editRiderId').value = r.id;
+      document.getElementById('editRiderName').value = r.name;
+      document.getElementById('editRiderPhone').value = r.phone;
+      document.getElementById('editRiderPassword').value = '';
+      document.getElementById('editRiderDeliveries').value = r.totalDeliveries;
+      document.getElementById('editRiderEarnings').value = r.totalEarnings;
+      document.getElementById('editRiderOnline').checked = r.isOnline;
+      document.getElementById('riderStatsFields').classList.remove('hidden');
+      document.getElementById('riderModal').classList.remove('hidden');
+    }
+
+    document.getElementById('riderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const riderId = document.getElementById('editRiderId').value;
+      const payload = {
+        name: document.getElementById('editRiderName').value.trim(),
+        phone: document.getElementById('editRiderPhone').value.trim(),
+        isOnline: document.getElementById('editRiderOnline').checked,
+      };
+      const pwd = document.getElementById('editRiderPassword').value.trim();
+      if (pwd) payload.password = pwd;
+      if (riderId) {
+        payload.totalDeliveries = Number(document.getElementById('editRiderDeliveries').value || 0);
+        payload.totalEarnings = Number(document.getElementById('editRiderEarnings').value || 0);
+      }
+
+      try {
+        const url = riderId ? `${getApiBase()}/admin/riders/${riderId}` : `${getApiBase()}/admin/riders`;
+        const method = riderId ? 'PATCH' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        closeModal('riderModal');
+        showToast(riderId ? 'Rider updated!' : 'New rider created!');
+        loadAnalytics();
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    async function toggleRiderOnline(riderId, isOnline) {
+      try {
+        const res = await fetch(`${getApiBase()}/riders/${riderId}/online-status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isOnline }),
+        });
+        if (!res.ok) throw new Error('Toggle failed');
+        showToast(isOnline ? 'Rider set ONLINE' : 'Rider set OFFLINE');
+        loadAnalytics();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
     function initOrUpdateMap() {
       if (!mapInstance) {
         mapInstance = L.map('liveMap').setView([8.7058, 77.7124], 14);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap'
-        }).addTo(mapInstance);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(mapInstance);
         mapMarkersLayer = L.layerGroup().addTo(mapInstance);
       }
       setTimeout(() => mapInstance.invalidateSize(), 150);
-
       mapMarkersLayer.clearLayers();
-      // Hub pin
       L.marker([8.7058, 77.7124]).addTo(mapMarkersLayer).bindPopup('<b>Melapalayam Hub</b>');
-
-      if (analyticsData && analyticsData.liveOrders) {
+      if (analyticsData?.liveOrders) {
         analyticsData.liveOrders.forEach(o => {
-          if (o.pickupCoords && o.pickupCoords.lat && o.pickupCoords.lng) {
-            L.circleMarker([o.pickupCoords.lat, o.pickupCoords.lng], { radius: 8, color: '#EA580C' })
-              .addTo(mapMarkersLayer)
-              .bindPopup(`<b>${o.orderNumber}</b><br>${o.shopName}<br>Rider: ${o.riderName}`);
+          if (o.pickupCoords?.lat && o.pickupCoords?.lng) {
+            L.circleMarker([o.pickupCoords.lat, o.pickupCoords.lng], { radius: 8, color: '#EA580C' }).addTo(mapMarkersLayer).bindPopup(`<b>${o.orderNumber}</b><br>${o.shopName}<br>Rider: ${o.riderName}`);
           }
-          if (o.dropCoords && o.dropCoords.lat && o.dropCoords.lng) {
-            L.circleMarker([o.dropCoords.lat, o.dropCoords.lng], { radius: 8, color: '#16A34A' })
-              .addTo(mapMarkersLayer)
-              .bindPopup(`<b>Drop: ${o.orderNumber}</b><br>${o.customerName}`);
+          if (o.dropCoords?.lat && o.dropCoords?.lng) {
+            L.circleMarker([o.dropCoords.lat, o.dropCoords.lng], { radius: 8, color: '#16A34A' }).addTo(mapMarkersLayer).bindPopup(`<b>Drop: ${o.orderNumber}</b><br>${o.customerName}`);
           }
         });
       }
     }
 
-    // 10. Export CSV
     function exportShopsCsv() {
       if (!analyticsData) return;
       const rows = [['Rank', 'Store Name', 'Category', 'Area', 'Total Orders', 'Delivered', 'Cancelled', 'Gross Sales']];
       analyticsData.shopPerformance.forEach((s, i) => {
         rows.push([i + 1, `"${s.shopName}"`, s.category, `"${s.area}"`, s.orderCount, s.deliveredCount, s.cancelledCount, s.grossSales]);
       });
-      const csv = rows.map(r => r.join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv' });
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `zippo-shop-analytics-${currentRange}.csv`;

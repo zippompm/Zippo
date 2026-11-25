@@ -8,6 +8,12 @@ const {
   getAllRiders,
   getFeedbacks,
   getAdminAnalytics,
+  updateShopDetailsAdmin,
+  addShopProductAdmin,
+  deleteShopProductAdmin,
+  createRiderAdmin,
+  updateRiderAdmin,
+  updateOrderAdmin,
 } = require('../controllers/adminController');
 
 // Admin Authentication
@@ -30,5 +36,13 @@ router.get('/riders', getAllRiders);
 
 // Laptop Web Dashboard Full Analytics
 router.get('/analytics', getAdminAnalytics);
+
+// Admin Direct Operations (Shops, Products, Riders, Orders)
+router.patch('/shops/:shopId', updateShopDetailsAdmin);
+router.post('/shops/:shopId/products', addShopProductAdmin);
+router.delete('/shops/:shopId/products/:productId', deleteShopProductAdmin);
+router.post('/riders', createRiderAdmin);
+router.patch('/riders/:riderId', updateRiderAdmin);
+router.patch('/orders/:source/:orderId', updateOrderAdmin);
 
 module.exports = router;

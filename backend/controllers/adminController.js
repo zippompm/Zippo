@@ -545,3 +545,151 @@ exports.getAdminAnalytics = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// 8. Admin Update Shop Details Directly
+exports.updateShopDetailsAdmin = async (req, res) => {
+  try {
+    const { shopId } = req.params;
+    const allowed = ['name', 'category', 'area', 'phone', 'openTime', 'closeTime', 'distanceKm', 'rating', 'badge', 'password'];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+    const shop = await StoreShop.findOneAndUpdate({ shopId }, { $set: updates }, { new: true });
+    if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
+    return res.status(200).json({ success: true, shop });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// 9. Admin Add Product to Shop
+exports.addShopProductAdmin = async (req, res) => {
+  try {
+    const { shopId } = req.params;
+    const { name, subCategory, desc, unitLabel, price, weightSplit, isHeavy, inStock, imgUrl } = req.body;
+    if (!name || price === undefined) {
+      return res.status(400).json({ success: false, message: 'Product name and price are required' });
+    }
+    const shop = await StoreShop.findOne({ shopId });
+    if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
+
+    const newProd = {
+      id: `p-adm-${Date.now()}`,
+      name: String(name).trim(),
+      subCategory: String(subCategory || 'General').trim(),
+      desc: String(desc || '').trim(),
+      unitLabel: String(unitLabel || 'Standard').trim(),
+      price: Number(price),
+      weightSplit: !!weightSplit,
+      isHeavy: !!isHeavy,
+      inStock: inStock !== false,
+      imgUrl: String(imgUrl || '').trim(),
+    };
+    shop.products.push(newProd);
+    await shop.save();
+    return res.status(201).json({ success: true, product: newProd, shop });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// 10. Admin Delete Product from Shop
+exports.deleteShopProductAdmin = async (req, res) => {
+  try {
+    const { shopId, productId } = req.params;
+    const shop = await StoreShop.findOne({ shopId });
+    if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
+    shop.products = shop.products.filter((p) => p.id !== productId);
+    await shop.save();
+    return res.status(200).json({ success: true, shop });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// 11. Admin Create Rider
+exports.createRiderAdmin = async (req, res) => {
+  try {
+    const { name, phone, password, isOnline } = req.body;
+    if (!name || !phone) {
+      return res.status(400).json({ success: false, message: 'Rider name and phone are required' });
+    }
+    const existing = await Rider.findOne({ phone: String(phone).trim() });
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'Rider with this phone already exists' });
+    }
+    const rider = await Rider.create({
+      name: String(name).trim(),
+      phone: String(phone).trim(),
+      password: password ? String(password).trim() : null,
+      isOnline: !!isOnline,
+    });
+    return res.status(201).json({ success: true, rider });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// 12. Admin Update Rider Details
+exports.updateRiderAdmin = async (req, res) => {
+  try {
+    const { riderId } = req.params;
+    const allowed = ['name', 'phone', 'password', 'isOnline', 'totalDeliveries', 'totalEarnings', 'todayOrders'];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+    const rider = await Rider.findByIdAndUpdate(riderId, { $set: updates }, { new: true });
+    if (!rider) return res.status(404).json({ success: false, message: 'Rider not found' });
+    return res.status(200).json({ success: true, rider });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// 13. Admin Order Operations (Assign Rider / Update Status)
+exports.updateOrderAdmin = async (req, res) => {
+  try {
+    const { source, orderId } = req.params;
+    const { status, riderId } = req.body;
+
+    let riderObj = null;
+    if (riderId) {
+      riderObj = await Rider.findById(riderId).lean();
+      if (!riderObj) return res.status(404).json({ success: false, message: 'Rider not found' });
+    }
+
+    if (source === 'STORE') {
+      const updates = {};
+      if (status) {
+        updates.status = status;
+        if (status === 'DELIVERED') updates.deliveredAt = new Date();
+      }
+      if (riderObj) {
+        updates.rider = {
+          riderId: riderObj._id,
+          name: riderObj.name,
+          phone: riderObj.phone,
+          assignedAt: new Date(),
+        };
+        if (!status) updates.status = 'ASSIGNED';
+      }
+      const updated = await StoreOrder.findByIdAndUpdate(orderId, { $set: updates }, { new: true });
+      if (!updated) return res.status(404).json({ success: false, message: 'Store order not found' });
+      return res.status(200).json({ success: true, order: updated });
+    } else {
+      const updates = {};
+      if (status) updates.status = status;
+      if (riderObj) {
+        updates.assignedRider = riderObj._id;
+        if (!status) updates.status = 'RIDER_ASSIGNED';
+      }
+      const updated = await Order.findByIdAndUpdate(orderId, { $set: updates }, { new: true });
+      if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
+      return res.status(200).json({ success: true, order: updated });
+    }
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
