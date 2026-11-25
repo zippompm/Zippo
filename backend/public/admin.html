@@ -554,21 +554,22 @@
 
   <!-- MODAL: MANAGE PRODUCTS & PRICES -->
   <div id="productsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col p-6">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col p-6">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200">
         <div>
           <h3 id="prodModalTitle" class="text-base font-black text-slate-900">Products & Price Editor</h3>
-          <p class="text-xs text-slate-500">Edit prices, toggle stock, delete, or add new products</p>
+          <p class="text-xs text-slate-500">Shop Price vs User Display Price (Auto-markup: ₹0–50 → +₹5 • ₹51–100 → +₹10 • Above ₹100 → +₹20) — both editable anytime</p>
         </div>
         <button onclick="closeModal('productsModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
 
       <!-- Add Product Bar -->
       <form id="addProdForm" class="grid grid-cols-12 gap-2 py-3 border-b border-slate-100 text-xs">
-        <input id="newProdName" type="text" required placeholder="New product name" class="col-span-4 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
-        <input id="newProdSub" type="text" placeholder="Sub-category" class="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdName" type="text" required placeholder="New product name" class="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdSub" type="text" placeholder="Sub-category" class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
         <input id="newProdUnit" type="text" placeholder="Unit (e.g. 1 Plate)" class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
-        <input id="newProdPrice" type="number" required placeholder="Price ₹" class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdPrice" type="number" required placeholder="Shop ₹" oninput="onNewShopPriceInput()" class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdUserPrice" type="number" required placeholder="User Display ₹" class="col-span-2 px-2.5 py-2 rounded-lg border border-orange-300 bg-orange-50/40 font-bold text-orange-900" />
         <button type="submit" class="col-span-1 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-lg">+ Add</button>
       </form>
 
@@ -1206,6 +1207,44 @@
       document.getElementById('productsModal').classList.remove('hidden');
     }
 
+    function calcUserPrice(shopPrice) {
+      const p = Number(shopPrice) || 0;
+      if (p <= 50) return p + 5;
+      if (p <= 100) return p + 10;
+      return p + 20;
+    }
+
+    function onNewShopPriceInput() {
+      const val = document.getElementById('newProdPrice').value;
+      const userEl = document.getElementById('newProdUserPrice');
+      if (val === '' || isNaN(val)) {
+        userEl.value = '';
+      } else {
+        userEl.value = calcUserPrice(Number(val));
+      }
+    }
+
+    function onShopPriceInput(productId) {
+      const shopVal = Number(document.getElementById(`price_${productId}`).value) || 0;
+      const suggestedUser = calcUserPrice(shopVal);
+      document.getElementById(`userPrice_${productId}`).value = suggestedUser;
+      updatePriceDiffBadge(productId, shopVal, suggestedUser);
+    }
+
+    function onUserPriceInput(productId) {
+      const shopVal = Number(document.getElementById(`price_${productId}`).value) || 0;
+      const userVal = Number(document.getElementById(`userPrice_${productId}`).value) || 0;
+      updatePriceDiffBadge(productId, shopVal, userVal);
+    }
+
+    function updatePriceDiffBadge(productId, shopVal, userVal) {
+      const badge = document.getElementById(`diff_${productId}`);
+      if (!badge) return;
+      const diff = userVal - shopVal;
+      badge.textContent = diff >= 0 ? `+₹${diff}` : `-₹${Math.abs(diff)}`;
+      badge.className = `px-1.5 py-0.5 rounded text-[10px] font-extrabold ${diff >= 0 ? 'bg-orange-100 text-orange-700' : 'bg-rose-100 text-rose-700'}`;
+    }
+
     function renderProductsModalList(shop) {
       const container = document.getElementById('productsListContainer');
       const prods = shop.products || [];
@@ -1213,36 +1252,49 @@
         container.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">No products in this shop yet. Add one above!</div>';
         return;
       }
-      container.innerHTML = prods.map(p => `
+      container.innerHTML = prods.map(p => {
+        const shopP = Number(p.price) || 0;
+        const userP = (p.userPrice !== undefined && p.userPrice !== null) ? Number(p.userPrice) : calcUserPrice(shopP);
+        const diff = userP - shopP;
+        return `
         <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="min-w-[200px] flex-1">
+          <div class="min-w-[180px] flex-1">
             <div class="font-bold text-slate-900">${p.name}</div>
             <div class="text-[11px] text-slate-500">${p.subCategory} • ${p.unitLabel || 'Standard'}</div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-slate-500 font-bold">₹</span>
-            <input id="price_${p.id}" type="number" value="${p.price}" class="w-20 px-2 py-1 rounded-lg border border-slate-300 font-bold text-slate-900" />
-            <button onclick="saveProductPrice('${shop.shopId}', '${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold">Save ₹</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200">
+              <span class="text-[10px] font-extrabold text-slate-500 uppercase">Shop ₹</span>
+              <input id="price_${p.id}" type="number" value="${shopP}" oninput="onShopPriceInput('${p.id}')" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-bold text-slate-900" />
+            </div>
+            <div class="flex items-center gap-1 bg-orange-50/70 px-2 py-1 rounded-lg border border-orange-200">
+              <span class="text-[10px] font-extrabold text-orange-700 uppercase">User Display ₹</span>
+              <input id="userPrice_${p.id}" type="number" value="${userP}" oninput="onUserPriceInput('${p.id}')" class="w-16 px-1.5 py-0.5 rounded border border-orange-300 bg-white font-extrabold text-orange-900" />
+            </div>
+            <span id="diff_${p.id}" class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${diff >= 0 ? 'bg-orange-100 text-orange-700' : 'bg-rose-100 text-rose-700'}">${diff >= 0 ? `+₹${diff}` : `-₹${Math.abs(diff)}`}</span>
+            <button onclick="saveProductPrice('${shop.shopId}', '${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Save ₹</button>
             <button onclick="toggleProductStock('${shop.shopId}', '${p.id}', ${!p.inStock})" class="px-2.5 py-1 rounded-lg font-bold ${p.inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
               ${p.inStock ? 'In Stock' : 'Out of Stock'}
             </button>
             <button onclick="deleteProductAdmin('${shop.shopId}', '${p.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">🗑</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     async function saveProductPrice(shopId, productId) {
       const price = Number(document.getElementById(`price_${productId}`).value);
+      const userPrice = Number(document.getElementById(`userPrice_${productId}`).value);
       try {
         const res = await fetch(`${getApiBase()}/store/shops/${shopId}/products/${productId}/price`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ price }),
+          body: JSON.stringify({ price, userPrice }),
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
-        showToast(`Price updated to ₹${price}`);
+        showToast(`Saved! Shop: ₹${price} • User Display: ₹${userPrice}`);
       } catch (e) { showToast(e.message, true); }
     }
 
@@ -1283,6 +1335,7 @@
             subCategory: document.getElementById('newProdSub').value.trim() || 'General',
             unitLabel: document.getElementById('newProdUnit').value.trim() || 'Standard',
             price: Number(document.getElementById('newProdPrice').value),
+            userPrice: Number(document.getElementById('newProdUserPrice').value),
           }),
         });
         const data = await res.json();

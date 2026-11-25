@@ -29,6 +29,11 @@ const storeProductSchema = new mongoose.Schema({
     required: true,
     min: 0,
   },
+  userPrice: {
+    type: Number,
+    min: 0,
+    default: null,
+  },
   weightSplit: {
     type: Boolean,
     default: false, // If true, enables 100g, 250g, 500g, 1kg auto proportional prices

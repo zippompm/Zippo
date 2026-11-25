@@ -5,10 +5,17 @@ class StoreProduct {
   final String desc;
   final String unitLabel;
   final int price;
+  final int userPrice;
   final bool weightSplit;
   final bool isHeavy;
   bool inStock;
   final String imgUrl;
+
+  static int calculateUserPrice(int shopPrice) {
+    if (shopPrice <= 50) return shopPrice + 5;
+    if (shopPrice <= 100) return shopPrice + 10;
+    return shopPrice + 20;
+  }
 
   StoreProduct({
     required this.id,
@@ -17,20 +24,24 @@ class StoreProduct {
     required this.desc,
     required this.unitLabel,
     required this.price,
+    int? userPrice,
     this.weightSplit = false,
     this.isHeavy = false,
     this.inStock = true,
     required this.imgUrl,
-  });
+  }) : userPrice = userPrice ?? calculateUserPrice(price);
 
   factory StoreProduct.fromJson(Map<String, dynamic> json) {
+    final parsedPrice = (json['price'] as num?)?.toInt() ?? 0;
+    final parsedUserPrice = (json['userPrice'] as num?)?.toInt();
     return StoreProduct(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       subCategory: json['subCategory']?.toString() ?? 'General',
       desc: json['desc']?.toString() ?? '',
       unitLabel: json['unitLabel']?.toString() ?? 'Standard',
-      price: (json['price'] as num?)?.toInt() ?? 0,
+      price: parsedPrice,
+      userPrice: parsedUserPrice ?? calculateUserPrice(parsedPrice),
       weightSplit: json['weightSplit'] == true,
       isHeavy: json['isHeavy'] == true,
       inStock: json['inStock'] != false,

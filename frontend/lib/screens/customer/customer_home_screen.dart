@@ -9102,7 +9102,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ...prods.map((prod) {
                   final isWeightSplit = prod.weightSplit;
                   final selectedWeight = isWeightSplit ? (_storeSelectedWeights[prod.id] ?? '1kg') : 'std';
-                  final activePrice = isWeightSplit ? _calculateSplitPrice(prod.price, selectedWeight) : prod.price;
+                  final activePrice = isWeightSplit ? _calculateSplitPrice(prod.userPrice, selectedWeight) : prod.userPrice;
                   final cartKey = '${prod.id}__$selectedWeight';
                   final inCartQty = (_storeCartShopId == shop.shopId && _storeCartItems.containsKey(cartKey))
                       ? (_storeCartItems[cartKey]!['qty'] as int)
@@ -9165,7 +9165,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                         color: Colors.black.withOpacity(0.75),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
-                                      child: Text('⚖️ 1kg Base: ₹${prod.price}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                                      child: Text('⚖️ 1kg Base: ₹${prod.userPrice}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white)),
                                     )
                                   else
                                     Container(
@@ -9356,7 +9356,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 const SizedBox(height: 6),
                                 Row(
                                   children: ['100g', '250g', '500g', '1kg'].map((w) {
-                                    final splitP = _calculateSplitPrice(prod.price, w);
+                                    final splitP = _calculateSplitPrice(prod.userPrice, w);
                                     final isWSelected = selectedWeight == w;
 
                                     return Expanded(

@@ -3,6 +3,8 @@ const Rider = require('../models/Rider');
 const Feedback = require('../models/Feedback');
 const StoreOrder = require('../models/StoreOrder');
 const StoreShop = require('../models/StoreShop');
+const cacheManager = require('../utils/cacheManager');
+const { calculateUserPrice } = require('../utils/pricingHelper');
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'mani2006';
 
@@ -587,6 +589,7 @@ exports.updateShopDetailsAdmin = async (req, res) => {
     }
     const shop = await StoreShop.findOneAndUpdate({ shopId }, { $set: updates }, { new: true });
     if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
+    cacheManager.delPrefix('store_shop');
     return res.status(200).json({ success: true, shop });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -597,12 +600,17 @@ exports.updateShopDetailsAdmin = async (req, res) => {
 exports.addShopProductAdmin = async (req, res) => {
   try {
     const { shopId } = req.params;
-    const { name, subCategory, desc, unitLabel, price, weightSplit, isHeavy, inStock, imgUrl } = req.body;
+    const { name, subCategory, desc, unitLabel, price, userPrice, weightSplit, isHeavy, inStock, imgUrl } = req.body;
     if (!name || price === undefined) {
       return res.status(400).json({ success: false, message: 'Product name and price are required' });
     }
     const shop = await StoreShop.findOne({ shopId });
     if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
+
+    const shopPrice = Number(price);
+    const resolvedUserPrice = (userPrice !== undefined && userPrice !== '' && !isNaN(userPrice))
+      ? Number(userPrice)
+      : calculateUserPrice(shopPrice);
 
     const newProd = {
       id: `p-adm-${Date.now()}`,
@@ -610,7 +618,8 @@ exports.addShopProductAdmin = async (req, res) => {
       subCategory: String(subCategory || 'General').trim(),
       desc: String(desc || '').trim(),
       unitLabel: String(unitLabel || 'Standard').trim(),
-      price: Number(price),
+      price: shopPrice,
+      userPrice: resolvedUserPrice,
       weightSplit: !!weightSplit,
       isHeavy: !!isHeavy,
       inStock: inStock !== false,
@@ -618,6 +627,7 @@ exports.addShopProductAdmin = async (req, res) => {
     };
     shop.products.push(newProd);
     await shop.save();
+    cacheManager.delPrefix('store_shop');
     return res.status(201).json({ success: true, product: newProd, shop });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -632,6 +642,7 @@ exports.deleteShopProductAdmin = async (req, res) => {
     if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
     shop.products = shop.products.filter((p) => p.id !== productId);
     await shop.save();
+    cacheManager.delPrefix('store_shop');
     return res.status(200).json({ success: true, shop });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

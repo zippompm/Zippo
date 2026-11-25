@@ -4,6 +4,7 @@ const Rider = require('../models/Rider');
 const Device = require('../models/Device');
 const cacheManager = require('../utils/cacheManager');
 const cloudinaryService = require('../services/cloudinaryService');
+const { calculateUserPrice, resolveUserPrice } = require('../utils/pricingHelper');
 const {
   sendBroadcastNotification,
   sendMilestoneNotification,
@@ -182,6 +183,18 @@ function checkIsShopOpen(shop) {
   }
 }
 
+// Helper: Ensure every product in a shop object has resolved userPrice
+function enrichShopProductsWithUserPrice(shop) {
+  if (!shop) return shop;
+  return {
+    ...shop,
+    products: (shop.products || []).map((prod) => ({
+      ...prod,
+      userPrice: resolveUserPrice(prod),
+    })),
+  };
+}
+
 // Helper: Generate random 4-digit numeric PIN
 function generate4DigitPin() {
   return Math.floor(1000 + Math.random() * 9000).toString();
@@ -207,7 +220,7 @@ exports.shopLogin = async (req, res) => {
       });
     }
 
-    const shopObj = shop.toObject();
+    const shopObj = enrichShopProductsWithUserPrice(shop.toObject());
     delete shopObj.password;
     shopObj.isOpenNow = checkIsShopOpen(shop);
 
@@ -253,9 +266,9 @@ exports.getShops = async (req, res) => {
 
     const shops = await StoreShop.find(filter).select('-password').lean();
 
-    // Attach computed live isOpenNow
+    // Attach computed live isOpenNow & userPrice
     const enrichedShops = shops.map((shop) => ({
-      ...shop,
+      ...enrichShopProductsWithUserPrice(shop),
       isOpenNow: checkIsShopOpen(shop),
     }));
 
@@ -297,11 +310,12 @@ exports.getShopById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Shop not found' });
     }
 
-    shop.isOpenNow = checkIsShopOpen(shop);
+    const enrichedShop = enrichShopProductsWithUserPrice(shop);
+    enrichedShop.isOpenNow = checkIsShopOpen(shop);
 
     // Group products by sub-category
     const groupedProducts = {};
-    (shop.products || []).forEach((prod) => {
+    (enrichedShop.products || []).forEach((prod) => {
       const sub = prod.subCategory || 'General';
       if (!groupedProducts[sub]) {
         groupedProducts[sub] = [];
@@ -311,7 +325,7 @@ exports.getShopById = async (req, res) => {
 
     const responseData = {
       success: true,
-      shop,
+      shop: enrichedShop,
       groupedProducts,
     };
 
@@ -405,14 +419,28 @@ exports.updateProductStock = async (req, res) => {
   }
 };
 
-// 6. Update Product Live Base Price
+// 6. Update Product Live Base Price (Shop Price and/or User Display Price)
 exports.updateProductPrice = async (req, res) => {
   try {
     const { shopId, productId } = req.params;
-    const { price } = req.body;
+    const { price, shopPrice, userPrice } = req.body;
 
-    if (price === undefined || isNaN(price)) {
-      return res.status(400).json({ success: false, message: 'Valid price number is required' });
+    const rawShopPrice = shopPrice !== undefined ? shopPrice : price;
+    const hasShopPrice = rawShopPrice !== undefined && rawShopPrice !== '' && !isNaN(rawShopPrice);
+    const hasUserPrice = userPrice !== undefined && userPrice !== '' && !isNaN(userPrice);
+
+    if (!hasShopPrice && !hasUserPrice) {
+      return res.status(400).json({ success: false, message: 'Valid shop price or user price is required' });
+    }
+
+    const setObj = {};
+    if (hasShopPrice) {
+      const numShop = Number(rawShopPrice);
+      setObj['products.$.price'] = numShop;
+      // If userPrice is also provided, use it; otherwise auto-calculate via markup tier rules
+      setObj['products.$.userPrice'] = hasUserPrice ? Number(userPrice) : calculateUserPrice(numShop);
+    } else if (hasUserPrice) {
+      setObj['products.$.userPrice'] = Number(userPrice);
     }
 
     const shop = await StoreShop.findOneAndUpdate(
@@ -421,7 +449,7 @@ exports.updateProductPrice = async (req, res) => {
         'products.id': productId,
       },
       {
-        $set: { 'products.$.price': Number(price) },
+        $set: setObj,
       },
       { new: true }
     )
@@ -436,10 +464,13 @@ exports.updateProductPrice = async (req, res) => {
     cacheManager.delPrefix('store_shop');
 
     const updatedProduct = shop.products.find((p) => p.id === productId);
+    if (updatedProduct) {
+      updatedProduct.userPrice = resolveUserPrice(updatedProduct);
+    }
 
     return res.status(200).json({
       success: true,
-      message: `Product price updated to ₹${Number(price)}`,
+      message: `Product prices updated (Shop: ₹${updatedProduct?.price}, User: ₹${updatedProduct?.userPrice})`,
       product: updatedProduct,
     });
   } catch (err) {
@@ -447,15 +478,22 @@ exports.updateProductPrice = async (req, res) => {
   }
 };
 
-// 6b. Update Full Product Details (Name, Price, Desc, ImgUrl, Unit, Stock)
+// 6b. Update Full Product Details (Name, Price, UserPrice, Desc, ImgUrl, Unit, Stock)
 exports.updateProduct = async (req, res) => {
   try {
     const { shopId, productId } = req.params;
-    const { name, price, desc, imgUrl, unitLabel, inStock, subCategory } = req.body;
+    const { name, price, userPrice, desc, imgUrl, unitLabel, inStock, subCategory } = req.body;
 
     const setObj = {};
     if (name !== undefined) setObj['products.$.name'] = name;
-    if (price !== undefined && !isNaN(price)) setObj['products.$.price'] = Number(price);
+    const hasPrice = price !== undefined && price !== '' && !isNaN(price);
+    const hasUserPrice = userPrice !== undefined && userPrice !== '' && !isNaN(userPrice);
+    if (hasPrice) {
+      setObj['products.$.price'] = Number(price);
+      setObj['products.$.userPrice'] = hasUserPrice ? Number(userPrice) : calculateUserPrice(Number(price));
+    } else if (hasUserPrice) {
+      setObj['products.$.userPrice'] = Number(userPrice);
+    }
     if (desc !== undefined) setObj['products.$.desc'] = desc;
     if (imgUrl !== undefined) setObj['products.$.imgUrl'] = imgUrl;
     if (unitLabel !== undefined) setObj['products.$.unitLabel'] = unitLabel;
@@ -589,12 +627,13 @@ exports.createStoreOrder = async (req, res) => {
         });
       }
 
-      // Proportional weight pricing check
-      let unitPrice = dbProd.price;
+      // Proportional weight pricing check using User Display Price
+      const baseUserPrice = resolveUserPrice(dbProd);
+      let unitPrice = baseUserPrice;
       if (dbProd.weightSplit && item.weightKey) {
         const factorMap = { '100g': 0.1, '250g': 0.25, '500g': 0.5, '1kg': 1.0 };
         const factor = factorMap[item.weightKey] || 1.0;
-        unitPrice = Math.round(dbProd.price * factor);
+        unitPrice = Math.round(baseUserPrice * factor);
       }
 
       const itemQty = Math.max(1, parseInt(item.qty, 10) || 1);
