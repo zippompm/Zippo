@@ -12818,14 +12818,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ...items.map((i) {
                 final itemName = _stripTamil(i['name']?.toString() ?? '');
                 final qty = i['qty'] ?? 1;
-                final shopTotal = i['shopTotal'] ?? ((i['shopPrice'] ?? i['price'] ?? 0) * qty);
+                final userItemTotal = i['total'] ?? ((i['price'] ?? 0) * qty);
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(child: Text('${qty}x $itemName', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)))),
-                      Text('₹$shopTotal', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                      Text('₹$userItemTotal', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                     ],
                   ),
                 );
