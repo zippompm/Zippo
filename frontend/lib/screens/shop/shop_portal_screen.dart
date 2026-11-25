@@ -1274,6 +1274,15 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
     );
   }
 
+  String _cleanDisplayTitle(String text, {int maxLen = 22}) {
+    if (text.length <= maxLen) return text;
+    final noTamil = text
+        .replaceAll(RegExp(r'\s*\([^\)]*[\u0B80-\u0BFF]+[^\)]*\)'), '')
+        .replaceAll(RegExp(r'[\u0B80-\u0BFF]+'), '')
+        .trim();
+    return noTamil.isNotEmpty ? noTamil : text;
+  }
+
   // ── Compact Collapsed Header Strip (Shown when scrolling bottom-to-top) ──
   Widget _buildCompactShopHeaderStrip() {
     final isOpen = _shop.isOpenNow;
@@ -1315,7 +1324,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                _shop.name,
+                _cleanDisplayTitle(_shop.name, maxLen: 22),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -1405,7 +1414,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                       children: [
                         Expanded(
                           child: Text(
-                            _shop.name,
+                            _cleanDisplayTitle(_shop.name, maxLen: 20),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,

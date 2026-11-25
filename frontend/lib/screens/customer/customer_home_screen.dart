@@ -4366,20 +4366,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             if (_currentViewMode == 'rider') _buildRiderView(),
             if (_currentViewMode == 'inspector') SafeArea(child: _buildStateInspectorView()),
 
-            // Customer Floating Pill Bottom Navigation Bar (Delivery & History only, hides on scroll down, shows on scroll up)
-            if (_currentViewMode == 'customer' && !_showTrackingModal)
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                left: 64,
-                right: 64,
-                bottom: _isBottomNavVisible ? 14 : -80,
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 180),
-                  opacity: _isBottomNavVisible ? 1.0 : 0.0,
-                  child: _buildCustomerFloatingBottomBar(),
-                ),
-              ),
+            // Bottom Menu (Delivery & History) - Commented out for later use
+            // if (_currentViewMode == 'customer' && !_showTrackingModal)
+            //   AnimatedPositioned(
+            //     duration: const Duration(milliseconds: 240),
+            //     curve: Curves.easeOutCubic,
+            //     left: 64,
+            //     right: 64,
+            //     bottom: _isBottomNavVisible ? 14 : -80,
+            //     child: AnimatedOpacity(
+            //       duration: const Duration(milliseconds: 180),
+            //       opacity: _isBottomNavVisible ? 1.0 : 0.0,
+            //       child: _buildCustomerFloatingBottomBar(),
+            //     ),
+            //   ),
 
             // Notification Center Drawer Popup
             if (_showNotificationDrawer && (_currentViewMode == 'customer' || _currentViewMode == 'rider'))
@@ -4781,9 +4781,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         // Floating Bottom-Right MENU Button (inside shop)
         Positioned(
           right: 16,
-          bottom: _storeCartItems.isNotEmpty
-              ? (_isBottomNavVisible ? 135 : 80)
-              : (_isBottomNavVisible ? 74 : 20),
+          bottom: _storeCartItems.isNotEmpty ? 84 : 20,
           child: _buildFloatingMenuButton(),
         ),
 
@@ -4792,7 +4790,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           Positioned(
             left: 14,
             right: 14,
-            bottom: _isBottomNavVisible ? 74 : 14,
+            bottom: 14,
             child: _buildFloatingCartBar(),
           ),
       ],
@@ -4840,7 +4838,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              shop.name,
+              _cleanDisplayTitle(shop.name, maxLen: 22),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
@@ -6500,7 +6498,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         if (_storeSelectedShopId != null)
           Positioned(
             right: 16,
-            bottom: _storeCartItems.isNotEmpty ? 135 : 74,
+            bottom: _storeCartItems.isNotEmpty ? 84 : 20,
             child: _buildFloatingMenuButton(),
           ),
 
@@ -6509,7 +6507,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           Positioned(
             left: 14,
             right: 14,
-            bottom: 74,
+            bottom: 14,
             child: _buildFloatingCartBar(),
           ),
       ],
@@ -7578,6 +7576,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
+  // Helper: Strips trailing Tamil parenthetical text when string is too long for tight mobile UI
+  String _cleanDisplayTitle(String text, {int maxLen = 22}) {
+    if (text.length <= maxLen) return text;
+    final noTamil = text
+        .replaceAll(RegExp(r'\s*\([^\)]*[\u0B80-\u0BFF]+[^\)]*\)'), '')
+        .replaceAll(RegExp(r'[\u0B80-\u0BFF]+'), '')
+        .trim();
+    return noTamil.isNotEmpty ? noTamil : text;
+  }
+
   // Helper: Orders shops: AJ Cool Bar, Lazzy Cafe, Al Saudia, Seenilala, Taj, then remaining
   List<StoreShopItem> _getOrderedShops(List<StoreShopItem> shops) {
     final list = List<StoreShopItem>.from(shops);
@@ -8072,7 +8080,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          shop.name,
+                          _cleanDisplayTitle(shop.name, maxLen: 18),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -8210,7 +8218,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          shop.name,
+                          _cleanDisplayTitle(shop.name, maxLen: 22),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
