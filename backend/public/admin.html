@@ -189,7 +189,7 @@
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900">Shop-wise Orders (High vs Low Performing)</h3>
-                <p class="text-xs text-slate-500">Ranked store order count from live database</p>
+                <p class="text-xs text-slate-500">Pie chart of store-wise orders placed</p>
               </div>
               <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Live DB</span>
             </div>
@@ -775,20 +775,50 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
       });
 
-      const shops = analyticsData.shopPerformance.slice(0, 12);
+      const activeShops = analyticsData.shopPerformance.filter(s => s.orderCount > 0);
+      const totalShopOrders = activeShops.reduce((sum, s) => sum + s.orderCount, 0);
+      const piePalette = [
+        '#EA580C', '#16A34A', '#2563EB', '#9333EA', '#EAB308',
+        '#EC4899', '#0D9488', '#F97316', '#4F46E5', '#059669',
+        '#DC2626', '#0284C7', '#65A30D', '#7C3AED'
+      ];
       if (charts.shops) charts.shops.destroy();
       charts.shops = new Chart(document.getElementById('shopOrdersChart'), {
-        type: 'bar',
+        type: 'pie',
         data: {
-          labels: shops.map(s => s.shopName.length > 20 ? s.shopName.slice(0, 20) + '…' : s.shopName),
+          labels: activeShops.length
+            ? activeShops.map(s => `${s.shopName.length > 18 ? s.shopName.slice(0, 18) + '…' : s.shopName} (${s.orderCount})`)
+            : ['No Orders Placed Yet (0)'],
           datasets: [{
-            label: 'Orders',
-            data: shops.map(s => s.orderCount),
-            backgroundColor: shops.map((s, i) => i < 3 && s.orderCount > 0 ? '#16A34A' : (s.orderCount === 0 ? '#CBD5E1' : '#3B82F6')),
-            borderRadius: 6,
+            label: 'Orders Placed',
+            data: activeShops.length ? activeShops.map(s => s.orderCount) : [1],
+            backgroundColor: activeShops.length
+              ? activeShops.map((_, i) => piePalette[i % piePalette.length])
+              : ['#E2E8F0'],
+            borderColor: '#FFFFFF',
+            borderWidth: 2,
           }]
         },
-        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { boxWidth: 12, font: { size: 11, weight: 'bold' }, padding: 10 }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  if (!activeShops.length) return ' 0 orders placed';
+                  const val = ctx.parsed;
+                  const pct = totalShopOrders > 0 ? ((val / totalShopOrders) * 100).toFixed(1) : 0;
+                  return ` ${val} orders (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
       });
 
       const trend = analyticsData.profitPreview.dailyTrend;
