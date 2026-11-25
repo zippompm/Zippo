@@ -7,6 +7,7 @@ const {
   getRiderHistory,
   getAllRiders,
   getFeedbacks,
+  getAdminAnalytics,
 } = require('../controllers/adminController');
 
 // Admin Authentication
@@ -26,5 +27,8 @@ router.get('/rider-history', getRiderHistory);
 
 // All Riders overview
 router.get('/riders', getAllRiders);
+
+// Laptop Web Dashboard Full Analytics
+router.get('/analytics', getAdminAnalytics);
 
 module.exports = router;

@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZIPPO Express • Laptop Admin Control Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    body { font-family: 'Inter', sans-serif; background: #F1F5F9; color: #0F172A; }
+    .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); }
+    .nav-item.active { background: #0F172A; color: #FFFFFF; }
+    .nav-item.active svg { color: #FB923C; }
+    .badge-dummy { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- LOGIN OVERLAY -->
+  <div id="loginGate" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 border border-slate-200">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-xl shadow-lg">Z</div>
+        <div>
+          <h1 class="text-xl font-black text-slate-900">ZIPPO Express Admin</h1>
+          <p class="text-xs text-slate-500 font-medium">Laptop Control Center • Melapalayam</p>
+        </div>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Admin Password</label>
+          <input id="adminPasswordInput" type="password" required placeholder="Enter admin password"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm font-semibold" />
+        </div>
+        <div id="loginError" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+        <button type="submit" id="loginBtn"
+          class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition shadow-md">
+          Open Admin Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN SHELL -->
+  <div id="appShell" class="hidden flex min-h-screen">
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between sticky top-0 h-screen shrink-0">
+      <div>
+        <div class="p-5 border-b border-slate-100 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-lg shadow">Z</div>
+          <div>
+            <div class="font-black text-slate-900 text-base leading-tight">ZIPPO ADMIN</div>
+            <div class="text-[11px] font-semibold text-orange-600">Laptop Analytics Hub</div>
+          </div>
+        </div>
+
+        <nav class="p-3 space-y-1">
+          <button onclick="switchSection('overview')" data-sec="overview" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+            Overview & Charts
+          </button>
+          <button onclick="switchSection('live')" data-sec="live" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+            Live Orders & Map
+            <span id="sidebarLiveBadge" class="ml-auto text-[10px] font-extrabold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button onclick="switchSection('shops')" data-sec="shops" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M4 9v11a1 1 0 001 1h14a1 1 0 001-1V9M9 21V12h6v9"/></svg>
+            Shop Insights (High/Low)
+          </button>
+          <button onclick="switchSection('riders')" data-sec="riders" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 17a3 3 0 100-6 3 3 0 000 6zm14 0a3 3 0 100-6 3 3 0 000 6zM5 14h6l3-6h3"/></svg>
+            Riders Monitor
+          </button>
+          <button onclick="switchSection('profit')" data-sec="profit" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+            Profit & Expense
+            <span class="ml-auto text-[9px] font-bold badge-dummy px-1.5 py-0.5 rounded">DUMMY</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 space-y-3">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-600">Auto Refresh (15s)</span>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="autoRefreshToggle" type="checkbox" checked class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-200 peer-checked:bg-emerald-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+          </label>
+        </div>
+        <button onclick="logoutAdmin()" class="w-full py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition">
+          Logout Admin
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 p-6 overflow-y-auto">
+      <!-- TOP BAR -->
+      <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 id="pageTitle" class="text-2xl font-black text-slate-900">Overview & Business Charts</h2>
+          <p id="lastUpdatedText" class="text-xs text-slate-500 mt-0.5">Loading live Melapalayam operations...</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="bg-white border border-slate-200 rounded-xl p-1 flex items-center gap-1 shadow-sm">
+            <button onclick="setRange('today')" data-range="today" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Today</button>
+            <button onclick="setRange('7d')" data-range="7d" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">7 Days</button>
+            <button onclick="setRange('30d')" data-range="30d" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">30 Days</button>
+            <button onclick="setRange('all')" data-range="all" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">All Time</button>
+          </div>
+          <button onclick="loadAnalytics()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
+            ↻ Refresh
+          </button>
+          <button onclick="exportShopsCsv()" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-sm">
+            ⬇ Export Shop CSV
+          </button>
+        </div>
+      </header>
+
+      <!-- SECTION 1: OVERVIEW & CHARTS -->
+      <section id="sec-overview" class="space-y-6">
+        <!-- 6 KPI CARDS -->
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+          <div class="card p-4">
+            <div class="text-[11px] font-bold text-slate-500 uppercase">Total Stores</div>
+            <div id="kpiTotalStores" class="text-2xl font-black text-slate-900 mt-1">0</div>
+            <div class="text-[11px] text-slate-500 mt-1">Registered partners</div>
+          </div>
+          <div class="card p-4 border-l-4 border-l-emerald-500">
+            <div class="text-[11px] font-bold text-emerald-600 uppercase">Live Orders</div>
+            <div id="kpiLiveOrders" class="text-2xl font-black text-emerald-700 mt-1">0</div>
+            <div class="text-[11px] text-slate-500 mt-1">Active right now</div>
+          </div>
+          <div class="card p-4">
+            <div class="text-[11px] font-bold text-slate-500 uppercase">Total Orders</div>
+            <div id="kpiTotalOrders" class="text-2xl font-black text-slate-900 mt-1">0</div>
+            <div id="kpiOrderSplit" class="text-[11px] text-slate-500 mt-1">0 Store • 0 Pickup</div>
+          </div>
+          <div class="card p-4">
+            <div class="text-[11px] font-bold text-slate-500 uppercase">Riders Online</div>
+            <div id="kpiRidersOnline" class="text-2xl font-black text-slate-900 mt-1">0 / 0</div>
+            <div class="text-[11px] text-slate-500 mt-1">Active fleet</div>
+          </div>
+          <div class="card p-4 border-l-4 border-l-orange-500">
+            <div class="text-[11px] font-bold text-orange-600 uppercase">Peak / Low Hour</div>
+            <div id="kpiPeakHour" class="text-lg font-black text-slate-900 mt-1">--</div>
+            <div id="kpiLowHour" class="text-[11px] text-slate-500 mt-1">Low: --</div>
+          </div>
+          <div class="card p-4 bg-amber-50/50 border-amber-200">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-amber-800 uppercase">Net Profit</span>
+              <span class="text-[9px] font-extrabold badge-dummy px-1.5 py-0.5 rounded">DUMMY</span>
+            </div>
+            <div id="kpiDummyProfit" class="text-2xl font-black text-amber-900 mt-1">₹17,300</div>
+            <div class="text-[11px] text-amber-700 mt-1">Sample preview data</div>
+          </div>
+        </div>
+
+        <!-- CHARTS ROW 1 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Peak Time vs Low Time (Hourly Orders)</h3>
+                <p class="text-xs text-slate-500">Order volume across 24 hours (IST)</p>
+              </div>
+              <span id="peakBadge" class="text-xs font-bold bg-orange-50 text-orange-700 px-2.5 py-1 rounded-lg border border-orange-200">Peak: --</span>
+            </div>
+            <div class="h-72"><canvas id="peakHourChart"></canvas></div>
+          </div>
+
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Shop-wise Orders (High vs Low Performing)</h3>
+                <p class="text-xs text-slate-500">Ranked store order count</p>
+              </div>
+              <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Live DB</span>
+            </div>
+            <div class="h-72"><canvas id="shopOrdersChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- CHARTS ROW 2 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card p-5 lg:col-span-2">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Revenue, Expenses & Profit Trend</h3>
+                <p class="text-xs text-slate-500">Placeholder preview until your profit formula is finalized</p>
+              </div>
+              <span class="text-[10px] font-extrabold badge-dummy px-2.5 py-1 rounded-lg">DUMMY DATA PREVIEW</span>
+            </div>
+            <div class="h-64"><canvas id="profitDummyChart"></canvas></div>
+          </div>
+
+          <div class="card p-5">
+            <div class="mb-4">
+              <h3 class="text-sm font-extrabold text-slate-900">Category Order Share</h3>
+              <p class="text-xs text-slate-500">Orders split across categories</p>
+            </div>
+            <div class="h-64"><canvas id="categoryDoughnutChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- HIGH vs LOW PERFORMING SHOPS SPOTLIGHT -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="card p-5">
+            <h3 class="text-sm font-extrabold text-emerald-700 mb-3">▲ Top Performing Shops (High Orders)</h3>
+            <div id="topShopsList" class="space-y-2.5"></div>
+          </div>
+          <div class="card p-5">
+            <h3 class="text-sm font-extrabold text-rose-700 mb-3">▼ Low / Zero Order Shops (Needs Attention)</h3>
+            <div id="lowShopsList" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: LIVE ORDERS & MAP -->
+      <section id="sec-live" class="hidden space-y-6">
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div class="card p-5 xl:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Live Orders & Dispatch Monitor</h3>
+                <p class="text-xs text-slate-500">Which store placed, which rider picked, and current status</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="setOrderFilter('live')" id="btnFilterLive" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Live Only</button>
+                <button onclick="setOrderFilter('all')" id="btnFilterAll" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">All Recent (50)</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                    <th class="py-2.5 px-2">Order #</th>
+                    <th class="py-2.5 px-2">Store / Source</th>
+                    <th class="py-2.5 px-2">Items</th>
+                    <th class="py-2.5 px-2">Customer & Area</th>
+                    <th class="py-2.5 px-2">Rider Picked</th>
+                    <th class="py-2.5 px-2">Status</th>
+                    <th class="py-2.5 px-2 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card p-5 flex flex-col">
+            <h3 class="text-base font-extrabold text-slate-900 mb-1">Melapalayam Live Map</h3>
+            <p class="text-xs text-slate-500 mb-3">Active pickup & drop pins (OpenStreetMap)</p>
+            <div id="liveMap" class="w-full h-96 rounded-2xl border border-slate-200 z-0"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: SHOP INSIGHTS -->
+      <section id="sec-shops" class="hidden space-y-6">
+        <div class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Complete Shop-wise Performance</h3>
+              <p class="text-xs text-slate-500">All stores ranked from highest orders to lowest orders</p>
+            </div>
+            <input id="shopSearchInput" oninput="renderShopsTable()" type="text" placeholder="Search store name or category..."
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold w-64 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <th class="py-2.5 px-2">#</th>
+                  <th class="py-2.5 px-2">Store Name</th>
+                  <th class="py-2.5 px-2">Category</th>
+                  <th class="py-2.5 px-2">Area</th>
+                  <th class="py-2.5 px-2 text-right">Total Orders</th>
+                  <th class="py-2.5 px-2 text-right">Delivered</th>
+                  <th class="py-2.5 px-2 text-right">Cancelled</th>
+                  <th class="py-2.5 px-2 text-right">Gross Sales</th>
+                  <th class="py-2.5 px-2 text-center">Performance</th>
+                </tr>
+              </thead>
+              <tbody id="shopsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: RIDERS MONITOR -->
+      <section id="sec-riders" class="hidden space-y-6">
+        <div class="card p-5">
+          <h3 class="text-base font-extrabold text-slate-900 mb-1">Delivery Riders Fleet</h3>
+          <p class="text-xs text-slate-500 mb-4">Online availability, current active order, and delivery counts</p>
+          <div id="ridersGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: PROFIT & EXPENSE (DUMMY PREVIEW) -->
+      <section id="sec-profit" class="hidden space-y-6">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-extrabold text-amber-900">Dummy Profit & Expense Preview</div>
+            <div class="text-xs text-amber-800 mt-0.5">These numbers are sample placeholders. Once you share your exact profit & expense formula, we will wire this to live database calculations.</div>
+          </div>
+          <span class="text-xs font-extrabold badge-dummy px-3 py-1 rounded-full">DUMMY DATA</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="card p-5">
+            <div class="text-xs font-bold text-slate-500 uppercase">Dummy Gross Revenue</div>
+            <div id="profitRevVal" class="text-3xl font-black text-slate-900 mt-1">₹48,500</div>
+          </div>
+          <div class="card p-5">
+            <div class="text-xs font-bold text-slate-500 uppercase">Dummy Total Expenses</div>
+            <div id="profitExpVal" class="text-3xl font-black text-rose-600 mt-1">₹31,200</div>
+          </div>
+          <div class="card p-5">
+            <div class="text-xs font-bold text-slate-500 uppercase">Dummy Net Profit</div>
+            <div id="profitNetVal" class="text-3xl font-black text-emerald-600 mt-1">₹17,300</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let currentRange = 'all';
+    let orderFilterMode = 'live';
+    let analyticsData = null;
+    let charts = {};
+    let mapInstance = null;
+    let mapMarkersLayer = null;
+    let refreshTimer = null;
+
+    // 1. Auth Handling
+    const loginGate = document.getElementById('loginGate');
+    const appShell = document.getElementById('appShell');
+
+    if (sessionStorage.getItem('zippo_admin_auth') === 'true') {
+      loginGate.classList.add('hidden');
+      appShell.classList.remove('hidden');
+      initDashboard();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pwd = document.getElementById('adminPasswordInput').value.trim();
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pwd }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          errEl.textContent = data.message || 'Invalid password';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        sessionStorage.setItem('zippo_admin_auth', 'true');
+        loginGate.classList.add('hidden');
+        appShell.classList.remove('hidden');
+        initDashboard();
+      } catch (err) {
+        errEl.textContent = 'Connection error: ' + err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    function logoutAdmin() {
+      sessionStorage.removeItem('zippo_admin_auth');
+      location.reload();
+    }
+
+    function initDashboard() {
+      loadAnalytics();
+      refreshTimer = setInterval(() => {
+        if (document.getElementById('autoRefreshToggle').checked) {
+          loadAnalytics();
+        }
+      }, 15000);
+    }
+
+    // 2. Navigation & Filters
+    function switchSection(sec) {
+      document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`sec-${sec}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+      document.querySelector(`.nav-item[data-sec="${sec}"]`).classList.add('active');
+
+      const titles = {
+        overview: 'Overview & Business Charts',
+        live: 'Live Orders & Map Tracking',
+        shops: 'Shop-wise Orders (High vs Low)',
+        riders: 'Delivery Riders Monitor',
+        profit: 'Profit & Expense (Dummy Preview)',
+      };
+      document.getElementById('pageTitle').textContent = titles[sec] || 'Admin Dashboard';
+
+      if (sec === 'live') {
+        setTimeout(() => {
+          initOrUpdateMap();
+        }, 100);
+      }
+    }
+
+    function setRange(range) {
+      currentRange = range;
+      document.querySelectorAll('.range-btn').forEach(b => {
+        if (b.dataset.range === range) {
+          b.className = 'range-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white';
+        } else {
+          b.className = 'range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100';
+        }
+      });
+      loadAnalytics();
+    }
+
+    function setOrderFilter(mode) {
+      orderFilterMode = mode;
+      document.getElementById('btnFilterLive').className = mode === 'live'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      document.getElementById('btnFilterAll').className = mode === 'all'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      renderOrdersTable();
+    }
+
+    // 3. Load Data
+    async function loadAnalytics() {
+      try {
+        const res = await fetch(`/api/admin/analytics?range=${currentRange}`);
+        const data = await res.json();
+        if (!data.success) return;
+        analyticsData = data;
+        renderAll();
+      } catch (err) {
+        console.error('Failed to load analytics:', err);
+      }
+    }
+
+    function renderAll() {
+      const s = analyticsData.summary;
+      document.getElementById('lastUpdatedText').textContent = `Last updated: ${new Date(analyticsData.generatedAt).toLocaleTimeString()} • Melapalayam Operations`;
+
+      document.getElementById('kpiTotalStores').textContent = s.totalStores;
+      document.getElementById('kpiLiveOrders').textContent = s.liveOrdersCount;
+      document.getElementById('sidebarLiveBadge').textContent = s.liveOrdersCount;
+      document.getElementById('kpiTotalOrders').textContent = s.totalOrders;
+      document.getElementById('kpiOrderSplit').textContent = `${s.storeOrdersCount} Store • ${s.pickupOrdersCount} Pickup`;
+      document.getElementById('kpiRidersOnline').textContent = `${s.onlineRidersCount} / ${s.totalRiders}`;
+      document.getElementById('kpiPeakHour').textContent = `${s.peakHour.label} (${s.peakHour.count})`;
+      document.getElementById('kpiLowHour').textContent = `Low: ${s.lowHour.label} (${s.lowHour.count})`;
+      document.getElementById('peakBadge').textContent = `Peak: ${s.peakHour.label} (${s.peakHour.count} orders)`;
+
+      const pp = analyticsData.profitPreview;
+      document.getElementById('kpiDummyProfit').textContent = `₹${pp.netProfit.toLocaleString('en-IN')}`;
+      document.getElementById('profitRevVal').textContent = `₹${pp.grossRevenue.toLocaleString('en-IN')}`;
+      document.getElementById('profitExpVal').textContent = `₹${pp.totalExpenses.toLocaleString('en-IN')}`;
+      document.getElementById('profitNetVal').textContent = `₹${pp.netProfit.toLocaleString('en-IN')}`;
+
+      renderCharts();
+      renderSpotlightLists();
+      renderOrdersTable();
+      renderShopsTable();
+      renderRidersGrid();
+      if (!document.getElementById('sec-live').classList.contains('hidden')) {
+        initOrUpdateMap();
+      }
+    }
+
+    // 4. Charts (Chart.js)
+    function renderCharts() {
+      // Peak Hour Line Chart
+      const hours = analyticsData.hourlyOrders;
+      if (charts.peak) charts.peak.destroy();
+      charts.peak = new Chart(document.getElementById('peakHourChart'), {
+        type: 'line',
+        data: {
+          labels: hours.map(h => h.label),
+          datasets: [{
+            label: 'Orders',
+            data: hours.map(h => h.count),
+            borderColor: '#EA580C',
+            backgroundColor: 'rgba(234, 88, 12, 0.14)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      // Shop-wise Orders Horizontal Bar Chart
+      const shops = analyticsData.shopPerformance.slice(0, 12);
+      if (charts.shops) charts.shops.destroy();
+      charts.shops = new Chart(document.getElementById('shopOrdersChart'), {
+        type: 'bar',
+        data: {
+          labels: shops.map(s => s.shopName.length > 22 ? s.shopName.slice(0, 22) + '…' : s.shopName),
+          datasets: [{
+            label: 'Orders',
+            data: shops.map(s => s.orderCount),
+            backgroundColor: shops.map((s, i) => i < 3 ? '#16A34A' : (s.orderCount === 0 ? '#E11D48' : '#3B82F6')),
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      // Dummy Profit vs Expense Grouped Bar Chart
+      const trend = analyticsData.profitPreview.dailyTrend;
+      if (charts.profit) charts.profit.destroy();
+      charts.profit = new Chart(document.getElementById('profitDummyChart'), {
+        type: 'bar',
+        data: {
+          labels: trend.map(t => t.day),
+          datasets: [
+            { label: 'Revenue (Dummy)', data: trend.map(t => t.revenue), backgroundColor: '#0F172A', borderRadius: 6 },
+            { label: 'Expense (Dummy)', data: trend.map(t => t.expense), backgroundColor: '#F43F5E', borderRadius: 6 },
+            { label: 'Profit (Dummy)', data: trend.map(t => t.profit), backgroundColor: '#10B981', borderRadius: 6 },
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+      // Category Doughnut Chart
+      const cats = analyticsData.categoryBreakdown;
+      if (charts.cat) charts.cat.destroy();
+      charts.cat = new Chart(document.getElementById('categoryDoughnutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: cats.length ? cats.map(c => c.category) : ['No Orders Yet'],
+          datasets: [{
+            data: cats.length ? cats.map(c => c.count) : [1],
+            backgroundColor: ['#EA580C', '#0F172A', '#16A34A', '#6366F1', '#EAB308', '#EC4899', '#14B8A6', '#94A3B8'],
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+    }
+
+    // 5. High/Low Shop Spotlights
+    function renderSpotlightLists() {
+      const topHtml = analyticsData.topShops.map((s, idx) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black flex items-center justify-center">${idx + 1}</span>
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">${s.shopName}</div>
+              <div class="text-[11px] text-slate-500">${s.category} • ₹${s.grossSales.toLocaleString('en-IN')} sales</div>
+            </div>
+          </div>
+          <span class="text-xs font-black text-emerald-700">${s.orderCount} orders</span>
+        </div>
+      `).join('');
+      document.getElementById('topShopsList').innerHTML = topHtml || '<div class="text-xs text-slate-400">No store data</div>';
+
+      const lowHtml = analyticsData.lowShops.map((s) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50/60 border border-rose-100">
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">${s.shopName}</div>
+            <div class="text-[11px] text-slate-500">${s.category} • ${s.area}</div>
+          </div>
+          <span class="text-xs font-black text-rose-700">${s.orderCount} orders</span>
+        </div>
+      `).join('');
+      document.getElementById('lowShopsList').innerHTML = lowHtml || '<div class="text-xs text-slate-400">No store data</div>';
+    }
+
+    // 6. Orders Table
+    function renderOrdersTable() {
+      const list = orderFilterMode === 'live' ? analyticsData.liveOrders : analyticsData.recentOrders;
+      const tbody = document.getElementById('ordersTableBody');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-semibold">No ${orderFilterMode === 'live' ? 'active live' : ''} orders found in this range.</td></tr>`;
+        return;
+      }
+
+      const statusColors = {
+        PLACED: 'bg-amber-100 text-amber-800',
+        ORDER_PLACED: 'bg-amber-100 text-amber-800',
+        ASSIGNED: 'bg-blue-100 text-blue-800',
+        RIDER_ASSIGNED: 'bg-blue-100 text-blue-800',
+        PICKED_UP: 'bg-indigo-100 text-indigo-800',
+        ITEM_PURCHASED: 'bg-indigo-100 text-indigo-800',
+        ON_THE_WAY: 'bg-purple-100 text-purple-800',
+        DELIVERED: 'bg-emerald-100 text-emerald-800',
+        CANCELLED: 'bg-rose-100 text-rose-800',
+      };
+
+      tbody.innerHTML = list.map(o => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-2 font-extrabold text-slate-900">${o.orderNumber}<div class="text-[10px] text-slate-400 font-medium">${new Date(o.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div></td>
+          <td class="py-2.5 px-2 font-bold text-slate-800">${o.shopName}<div class="text-[10px] text-orange-600 font-semibold">${o.source}</div></td>
+          <td class="py-2.5 px-2 text-slate-600 max-w-[180px] truncate">${o.itemsSummary}</td>
+          <td class="py-2.5 px-2"><div class="font-semibold text-slate-800">${o.customerName}</div><div class="text-[10px] text-slate-500">${o.customerAddress}</div></td>
+          <td class="py-2.5 px-2 font-semibold ${o.riderName === 'Unassigned' ? 'text-rose-600' : 'text-slate-800'}">${o.riderName}</td>
+          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusColors[o.status] || 'bg-slate-100 text-slate-700'}">${o.status}</span></td>
+          <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">₹${o.amount}</td>
+        </tr>
+      `).join('');
+    }
+
+    // 7. Shop Insights Table
+    function renderShopsTable() {
+      if (!analyticsData) return;
+      const q = (document.getElementById('shopSearchInput').value || '').trim().toLowerCase();
+      const list = analyticsData.shopPerformance.filter(s =>
+        !q || s.shopName.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
+      );
+
+      document.getElementById('shopsTableBody').innerHTML = list.map((s, idx) => {
+        let tierBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Low / 0 Orders</span>';
+        if (s.orderCount >= 10) tierBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">High</span>';
+        else if (s.orderCount > 0) tierBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Active</span>';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-2 font-bold text-slate-400">${idx + 1}</td>
+            <td class="py-2.5 px-2 font-extrabold text-slate-900">${s.shopName}</td>
+            <td class="py-2.5 px-2 text-slate-600 font-semibold">${s.category}</td>
+            <td class="py-2.5 px-2 text-slate-500">${s.area}</td>
+            <td class="py-2.5 px-2 text-right font-black text-slate-900">${s.orderCount}</td>
+            <td class="py-2.5 px-2 text-right font-bold text-emerald-700">${s.deliveredCount}</td>
+            <td class="py-2.5 px-2 text-right font-bold text-rose-600">${s.cancelledCount}</td>
+            <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">₹${s.grossSales.toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-2 text-center">${tierBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 8. Riders Grid
+    function renderRidersGrid() {
+      document.getElementById('ridersGrid').innerHTML = analyticsData.riderPerformance.map(r => `
+        <div class="p-4 rounded-2xl border ${r.isOnline ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-slate-50/50'}">
+          <div class="flex items-center justify-between mb-2">
+            <div class="font-extrabold text-slate-900 text-sm">${r.name}</div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${r.isOnline ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700'}">
+              ${r.isOnline ? 'ONLINE' : 'OFFLINE'}
+            </span>
+          </div>
+          <div class="text-xs text-slate-500 mb-3">📞 ${r.phone}</div>
+          <div class="grid grid-cols-3 gap-2 text-center bg-white rounded-xl p-2 border border-slate-100">
+            <div><div class="text-[10px] text-slate-400 font-bold">TODAY</div><div class="text-sm font-black text-slate-900">${r.todayOrders}</div></div>
+            <div><div class="text-[10px] text-slate-400 font-bold">TOTAL</div><div class="text-sm font-black text-slate-900">${r.totalDeliveries}</div></div>
+            <div><div class="text-[10px] text-slate-400 font-bold">EARNED</div><div class="text-sm font-black text-emerald-700">₹${r.totalEarnings}</div></div>
+          </div>
+          ${r.activeOrderNumber ? `<div class="mt-2.5 text-[11px] font-bold text-orange-700 bg-orange-50 px-2.5 py-1 rounded-lg border border-orange-200">🚀 Carrying: ${r.activeOrderNumber}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // 9. Leaflet Map (Melapalayam)
+    function initOrUpdateMap() {
+      if (!mapInstance) {
+        mapInstance = L.map('liveMap').setView([8.7058, 77.7124], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap'
+        }).addTo(mapInstance);
+        mapMarkersLayer = L.layerGroup().addTo(mapInstance);
+      }
+      setTimeout(() => mapInstance.invalidateSize(), 150);
+
+      mapMarkersLayer.clearLayers();
+      // Hub pin
+      L.marker([8.7058, 77.7124]).addTo(mapMarkersLayer).bindPopup('<b>Melapalayam Hub</b>');
+
+      if (analyticsData && analyticsData.liveOrders) {
+        analyticsData.liveOrders.forEach(o => {
+          if (o.pickupCoords && o.pickupCoords.lat && o.pickupCoords.lng) {
+            L.circleMarker([o.pickupCoords.lat, o.pickupCoords.lng], { radius: 8, color: '#EA580C' })
+              .addTo(mapMarkersLayer)
+              .bindPopup(`<b>${o.orderNumber}</b><br>${o.shopName}<br>Rider: ${o.riderName}`);
+          }
+          if (o.dropCoords && o.dropCoords.lat && o.dropCoords.lng) {
+            L.circleMarker([o.dropCoords.lat, o.dropCoords.lng], { radius: 8, color: '#16A34A' })
+              .addTo(mapMarkersLayer)
+              .bindPopup(`<b>Drop: ${o.orderNumber}</b><br>${o.customerName}`);
+          }
+        });
+      }
+    }
+
+    // 10. Export CSV
+    function exportShopsCsv() {
+      if (!analyticsData) return;
+      const rows = [['Rank', 'Store Name', 'Category', 'Area', 'Total Orders', 'Delivered', 'Cancelled', 'Gross Sales']];
+      analyticsData.shopPerformance.forEach((s, i) => {
+        rows.push([i + 1, `"${s.shopName}"`, s.category, `"${s.area}"`, s.orderCount, s.deliveredCount, s.cancelledCount, s.grossSales]);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zippo-shop-analytics-${currentRange}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>

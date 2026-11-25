@@ -1,6 +1,8 @@
 const Order = require('../models/Order');
 const Rider = require('../models/Rider');
 const Feedback = require('../models/Feedback');
+const StoreOrder = require('../models/StoreOrder');
+const StoreShop = require('../models/StoreShop');
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'mani2006';
 
@@ -290,6 +292,254 @@ exports.getFeedbacks = async (req, res) => {
       success: true,
       count: feedbacks.length,
       feedbacks,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// 7. Laptop Web Dashboard Full Analytics & Live Monitoring
+exports.getAdminAnalytics = async (req, res) => {
+  try {
+    const range = (req.query.range || 'all').toLowerCase();
+    const now = new Date();
+    let startDate = null;
+
+    if (range === 'today') {
+      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    } else if (range === '7d') {
+      startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    } else if (range === '30d') {
+      startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    }
+
+    const dateQuery = startDate ? { createdAt: { $gte: startDate } } : {};
+
+    const [shops, storeOrders, legacyOrders, riders] = await Promise.all([
+      StoreShop.find({}).select('shopId name category area openTime closeTime products').lean(),
+      StoreOrder.find(dateQuery).sort({ createdAt: -1 }).lean(),
+      Order.find(dateQuery).populate('assignedRider', 'name phone isOnline').sort({ createdAt: -1 }).lean(),
+      Rider.find({}).sort({ isOnline: -1, totalDeliveries: -1 }).lean(),
+    ]);
+
+    // Map shopId -> shop metadata
+    const shopMetaMap = {};
+    const shopPerfMap = {};
+    for (const s of shops) {
+      shopMetaMap[s.shopId] = s;
+      shopPerfMap[s.shopId] = {
+        shopId: s.shopId,
+        shopName: s.name,
+        category: s.category || 'Other',
+        area: s.area || 'Melapalayam',
+        orderCount: 0,
+        deliveredCount: 0,
+        cancelledCount: 0,
+        grossSales: 0,
+        deliveryFees: 0,
+      };
+    }
+
+    // Hourly buckets (IST +05:30)
+    const hourlyCounts = Array.from({ length: 24 }, (_, h) => {
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return { hour: h, label: `${h12} ${ampm}`, count: 0 };
+    });
+
+    const addHour = (dt) => {
+      if (!dt) return;
+      const d = new Date(dt);
+      // Shift to IST (+330 mins) using UTC methods for consistency across servers
+      const ist = new Date(d.getTime() + 330 * 60 * 1000);
+      const hr = ist.getUTCHours();
+      if (hourlyCounts[hr]) hourlyCounts[hr].count += 1;
+    };
+
+    const categoryMap = {};
+    const addCategory = (cat) => {
+      const key = cat || 'Other';
+      categoryMap[key] = (categoryMap[key] || 0) + 1;
+    };
+
+    let liveOrdersCount = 0;
+    let deliveredCount = 0;
+    let cancelledCount = 0;
+    const normalizedOrders = [];
+
+    // Process V2 Store Orders
+    for (const so of storeOrders) {
+      addHour(so.createdAt);
+
+      const isLive = ['PLACED', 'ASSIGNED', 'PICKED_UP'].includes(so.status);
+      if (isLive) liveOrdersCount++;
+      else if (so.status === 'DELIVERED') deliveredCount++;
+      else if (so.status === 'CANCELLED') cancelledCount++;
+
+      const meta = shopMetaMap[so.shopId];
+      addCategory(meta ? meta.category : 'Store');
+
+      if (!shopPerfMap[so.shopId]) {
+        shopPerfMap[so.shopId] = {
+          shopId: so.shopId,
+          shopName: so.shopName || so.shopId,
+          category: meta ? meta.category : 'Store',
+          area: meta ? meta.area : 'Melapalayam',
+          orderCount: 0,
+          deliveredCount: 0,
+          cancelledCount: 0,
+          grossSales: 0,
+          deliveryFees: 0,
+        };
+      }
+      const sp = shopPerfMap[so.shopId];
+      sp.orderCount += 1;
+      if (so.status === 'DELIVERED') sp.deliveredCount += 1;
+      if (so.status === 'CANCELLED') sp.cancelledCount += 1;
+      if (so.status !== 'CANCELLED') {
+        sp.grossSales += so.pricing?.grandTotal || 0;
+        sp.deliveryFees += so.pricing?.totalDeliveryFee || 0;
+      }
+
+      const itemsSummary = (so.items || [])
+        .slice(0, 3)
+        .map((i) => `${i.qty}x ${i.name}`)
+        .join(', ');
+
+      normalizedOrders.push({
+        id: so._id,
+        orderNumber: so.orderNumber,
+        source: 'STORE',
+        shopId: so.shopId,
+        shopName: so.shopName,
+        category: meta ? meta.category : 'Store',
+        customerName: so.customer?.name || 'Customer',
+        customerPhone: so.customer?.phone || '',
+        customerAddress: so.customer?.address || so.customer?.area || 'Melapalayam',
+        riderName: so.rider?.name || 'Unassigned',
+        riderPhone: so.rider?.phone || '',
+        status: so.status,
+        isLive,
+        amount: so.pricing?.grandTotal || 0,
+        deliveryFee: so.pricing?.totalDeliveryFee || 0,
+        itemsSummary: itemsSummary || 'Store Order',
+        pickupCoords: null,
+        dropCoords: null,
+        createdAt: so.createdAt,
+      });
+    }
+
+    // Process V1 Legacy / Pick & Deliver Orders
+    for (const lo of legacyOrders) {
+      addHour(lo.createdAt);
+
+      const isLive = ['ORDER_PLACED', 'RIDER_ASSIGNED', 'ITEM_PURCHASED', 'ON_THE_WAY'].includes(lo.status);
+      if (isLive) liveOrdersCount++;
+      else if (lo.status === 'DELIVERED') deliveredCount++;
+      else if (lo.status === 'CANCELLED') cancelledCount++;
+
+      addCategory(lo.orderType === 'PICKUP_DROP' ? 'Pick & Deliver' : (lo.category || 'Buy For Me'));
+
+      normalizedOrders.push({
+        id: lo._id,
+        orderNumber: lo.orderNumber,
+        source: lo.orderType || 'PICKUP_DROP',
+        shopId: null,
+        shopName: lo.shopName || (lo.orderType === 'PICKUP_DROP' ? 'Pick & Deliver' : 'Custom Buy'),
+        category: lo.category || 'Pick & Deliver',
+        customerName: lo.customerName || 'Customer',
+        customerPhone: lo.customerPhone || '',
+        customerAddress: lo.dropAddress || 'Melapalayam',
+        riderName: lo.assignedRider ? lo.assignedRider.name : 'Unassigned',
+        riderPhone: lo.assignedRider ? lo.assignedRider.phone : '',
+        status: lo.status,
+        isLive,
+        amount: lo.fare || 0,
+        deliveryFee: lo.fare || 0,
+        itemsSummary: (lo.itemsList && lo.itemsList.length > 0) ? lo.itemsList.slice(0, 3).join(', ') : (lo.pickupAddress || 'Parcel'),
+        pickupCoords: lo.pickupCoords || null,
+        dropCoords: lo.dropCoords || null,
+        createdAt: lo.createdAt,
+      });
+    }
+
+    normalizedOrders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    const shopPerformance = Object.values(shopPerfMap).sort(
+      (a, b) => b.orderCount - a.orderCount || b.grossSales - a.grossSales
+    );
+
+    // Peak and low hours (only consider active daytime/operating hours 6 AM - 11 PM for low hour insight)
+    let peakHour = hourlyCounts[0];
+    let lowHour = hourlyCounts[6];
+    for (const h of hourlyCounts) {
+      if (h.count > peakHour.count) peakHour = h;
+      if (h.hour >= 7 && h.hour <= 22 && h.count < lowHour.count) lowHour = h;
+    }
+
+    // Rider active map
+    const activeByRiderName = {};
+    for (const ord of normalizedOrders) {
+      if (ord.isLive && ord.riderName && ord.riderName !== 'Unassigned') {
+        activeByRiderName[ord.riderName] = ord.orderNumber;
+      }
+    }
+
+    const riderPerformance = riders.map((r) => ({
+      id: r._id,
+      name: r.name,
+      phone: r.phone,
+      isOnline: !!r.isOnline,
+      totalDeliveries: r.totalDeliveries || 0,
+      todayOrders: r.todayOrders || 0,
+      totalEarnings: r.totalEarnings || 0,
+      activeOrderNumber: activeByRiderName[r.name] || null,
+    }));
+
+    // Dummy Profit & Expense Preview (awaiting user's calculation formula)
+    const profitPreview = {
+      isDummy: true,
+      note: 'Sample preview data — profit calculation formula will be wired once confirmed.',
+      grossRevenue: 48500,
+      totalExpenses: 31200,
+      netProfit: 17300,
+      dailyTrend: [
+        { day: 'Mon', revenue: 5800, expense: 3900, profit: 1900 },
+        { day: 'Tue', revenue: 6400, expense: 4200, profit: 2200 },
+        { day: 'Wed', revenue: 6100, expense: 4050, profit: 2050 },
+        { day: 'Thu', revenue: 7200, expense: 4600, profit: 2600 },
+        { day: 'Fri', revenue: 8400, expense: 5300, profit: 3100 },
+        { day: 'Sat', revenue: 7900, expense: 4950, profit: 2950 },
+        { day: 'Sun', revenue: 6700, expense: 4200, profit: 2500 },
+      ],
+    };
+
+    return res.status(200).json({
+      success: true,
+      range,
+      generatedAt: new Date().toISOString(),
+      summary: {
+        totalStores: shops.length,
+        totalOrders: storeOrders.length + legacyOrders.length,
+        storeOrdersCount: storeOrders.length,
+        pickupOrdersCount: legacyOrders.length,
+        liveOrdersCount,
+        deliveredCount,
+        cancelledCount,
+        totalRiders: riders.length,
+        onlineRidersCount: riders.filter((r) => r.isOnline).length,
+        peakHour,
+        lowHour,
+      },
+      shopPerformance,
+      topShops: shopPerformance.slice(0, 5),
+      lowShops: [...shopPerformance].reverse().slice(0, 5),
+      hourlyOrders: hourlyCounts,
+      categoryBreakdown: Object.entries(categoryMap).map(([category, count]) => ({ category, count })),
+      liveOrders: normalizedOrders.filter((o) => o.isLive),
+      recentOrders: normalizedOrders.slice(0, 50),
+      riderPerformance,
+      profitPreview,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
