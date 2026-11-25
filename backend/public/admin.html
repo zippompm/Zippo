@@ -33,6 +33,13 @@
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Backend Server</label>
+          <select id="serverSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-xs font-bold text-slate-700 bg-slate-50">
+            <option value="http://localhost:5000">Local Backend (http://localhost:5000)</option>
+            <option value="https://mpm-exp.onrender.com">Live Render (https://mpm-exp.onrender.com)</option>
+          </select>
+        </div>
+        <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Admin Password</label>
           <input id="adminPasswordInput" type="password" required placeholder="Enter admin password"
             class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm font-semibold" />
@@ -341,6 +348,30 @@
     let mapMarkersLayer = null;
     let refreshTimer = null;
 
+    // Resolve API base URL (supports Express-hosted, file://, and Live Server)
+    function getApiBase() {
+      const origin = window.location.origin;
+      if (origin && !origin.startsWith('file://') && !origin.includes(':5500') && !origin.includes(':5501')) {
+        return origin + '/api';
+      }
+      const saved = sessionStorage.getItem('zippo_admin_server');
+      if (saved) return saved + '/api';
+      const sel = document.getElementById('serverSelect');
+      return (sel ? sel.value : 'http://localhost:5000') + '/api';
+    }
+
+    // Pre-select matching server option if hosted on Render or localhost
+    (function initServerSelect() {
+      const sel = document.getElementById('serverSelect');
+      if (!sel) return;
+      const origin = window.location.origin;
+      if (origin.includes('onrender.com')) {
+        sel.value = 'https://mpm-exp.onrender.com';
+      } else if (sessionStorage.getItem('zippo_admin_server')) {
+        sel.value = sessionStorage.getItem('zippo_admin_server');
+      }
+    })();
+
     // 1. Auth Handling
     const loginGate = document.getElementById('loginGate');
     const appShell = document.getElementById('appShell');
@@ -354,11 +385,13 @@
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const pwd = document.getElementById('adminPasswordInput').value.trim();
+      const serverUrl = document.getElementById('serverSelect').value;
+      sessionStorage.setItem('zippo_admin_server', serverUrl);
       const errEl = document.getElementById('loginError');
       errEl.classList.add('hidden');
 
       try {
-        const res = await fetch('/api/admin/login', {
+        const res = await fetch(`${getApiBase()}/admin/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ password: pwd }),
@@ -374,7 +407,7 @@
         appShell.classList.remove('hidden');
         initDashboard();
       } catch (err) {
-        errEl.textContent = 'Connection error: ' + err.message;
+        errEl.textContent = `Cannot reach ${serverUrl}. Make sure the backend server is running (e.g. "node server.js" in backend/).`;
         errEl.classList.remove('hidden');
       }
     });
@@ -443,7 +476,7 @@
     // 3. Load Data
     async function loadAnalytics() {
       try {
-        const res = await fetch(`/api/admin/analytics?range=${currentRange}`);
+        const res = await fetch(`${getApiBase()}/admin/analytics?range=${currentRange}`);
         const data = await res.json();
         if (!data.success) return;
         analyticsData = data;
