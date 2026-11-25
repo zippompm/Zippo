@@ -652,62 +652,8 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
     _tabController = TabController(length: 3, vsync: this);
 
     // Seed mock live order for testing PIN verification
-    _liveOrders = [
-      {
-        'orderId': 'ZIP-STR-84021',
-        'customerName': 'Mohamed Haneef',
-        'customerPhone': '9842104512',
-        'items': [
-          {
-            'name': _shop.products.first.name,
-            'qty': 2,
-            'price': _shop.products.first.price
-          },
-          if (_shop.products.length > 1)
-            {
-              'name': _shop.products[1].name,
-              'qty': 1,
-              'price': _shop.products[1].price
-            },
-        ],
-        'totalAmount': (_shop.products.first.price * 2) +
-            (_shop.products.length > 1 ? _shop.products[1].price : 0),
-        'shopPickupPin': '4821',
-        'time': 'Just now',
-        'pinInputCtrl': TextEditingController(),
-      },
-    ];
-
-    // Seed mock completed handover history order for testing
-    _handoverHistory = [
-      {
-        'orderId': 'ZIP-STR-83904',
-        'customerName': 'Abdul Rahman',
-        'customerPhone': '9443219082',
-        'customerAddress': '12, Hameempuram South St, Melapalayam',
-        'riderName': 'Rider Aslam (ZIPPO #02)',
-        'riderPhone': '9842177412',
-        'items': [
-          {
-            'name': _shop.products.first.name,
-            'qty': 1,
-            'price': _shop.products.first.price,
-          },
-          if (_shop.products.length > 1)
-            {
-              'name': _shop.products[1].name,
-              'qty': 2,
-              'price': _shop.products[1].price,
-            },
-        ],
-        'totalAmount': _shop.products.first.price +
-            (_shop.products.length > 1 ? _shop.products[1].price * 2 : 0),
-        'shopPickupPin': '7391',
-        'paymentMethod': 'Cash on Delivery (Verified)',
-        'orderTime': '11:15 AM',
-        'handoverTime': '11:32 AM',
-      },
-    ];
+    _liveOrders = [];
+    _handoverHistory = [];
     // Fetch real live orders & handover history from backend, and register Shop FCM token
     _registerShopPushToken();
     _fetchShopOrders();
@@ -752,7 +698,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
             'customerPhone': o['customer']?['phone']?.toString() ?? '',
             'customerAddress': o['customer']?['address']?.toString() ?? 'Melapalayam',
             'items': (o['items'] as List?) ?? [],
-            'totalAmount': o['pricing']?['itemsTotal'] ?? o['pricing']?['grandTotal'] ?? 0,
+            'totalAmount': o['pricing']?['shopItemsTotal'] ?? o['pricing']?['itemsTotal'] ?? 0,
             'shopPickupPin': o['shopPickupPin']?.toString() ?? '',
             'paymentMethod': o['paymentMethod']?.toString() ?? 'Cash on Delivery',
             'riderName': o['rider']?['name']?.toString() ?? '',
@@ -762,8 +708,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
           };
         }).toList();
 
-        if (histList.isNotEmpty) {
-          _handoverHistory = histList.map<Map<String, dynamic>>((h) {
+        _handoverHistory = histList.map<Map<String, dynamic>>((h) {
             return {
               '_id': h['_id']?.toString() ?? '',
               'orderId': h['orderNumber']?.toString() ?? '',
@@ -773,14 +718,13 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
               'riderName': h['rider']?['name']?.toString() ?? 'ZIPPO Rider',
               'riderPhone': h['rider']?['phone']?.toString() ?? '',
               'items': (h['items'] as List?) ?? [],
-              'totalAmount': h['pricing']?['itemsTotal'] ?? h['pricing']?['grandTotal'] ?? 0,
+              'totalAmount': h['pricing']?['shopItemsTotal'] ?? h['pricing']?['itemsTotal'] ?? 0,
               'shopPickupPin': h['shopPickupPin']?.toString() ?? '',
               'paymentMethod': h['paymentMethod']?.toString() ?? 'Cash on Delivery',
               'orderTime': h['createdAt']?.toString() ?? '',
               'handoverTime': h['handover']?['handoverTimestamp']?.toString() ?? 'Verified',
             };
           }).toList();
-        }
       });
     } catch (_) {}
   }
@@ -1044,14 +988,14 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
     );
   }
 
-  Future<void> _verifyOrderHandover(Map<String, dynamic> order) async {
+  Future<void> _verifyOrderHandover(Map<String, dynamic> order, {bool bypass = false}) async {
     final ctrl = order['pinInputCtrl'] as TextEditingController;
     final enteredPin = ctrl.text.trim();
     final expectedPin = order['shopPickupPin'] as String;
     final dbId = order['_id']?.toString();
 
     if (dbId != null && dbId.isNotEmpty) {
-      final res = await _apiService.verifyShopPickupPin(dbId, _shop.shopId, enteredPin);
+      final res = await _apiService.verifyShopPickupPin(dbId, _shop.shopId, enteredPin, bypass: bypass);
       if (!mounted) return;
       if (res['success'] != true) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1062,7 +1006,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
         );
         return;
       }
-    } else if (enteredPin != expectedPin) {
+    } else if (!bypass && enteredPin != expectedPin) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -1929,7 +1873,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                                         color: Color(0xFF334155))),
                               ),
                               Text(
-                                '₹${(i['price'] as num) * (i['qty'] as num)}',
+                                '₹${((i['shopPrice'] ?? i['price'] ?? 0) as num) * (i['qty'] as num)}',
                                 style: const TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.bold,
@@ -2030,6 +1974,15 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                         ),
                       ],
                     ),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () => _verifyOrderHandover(ord, bypass: true),
+                        icon: const Icon(Icons.skip_next_rounded, size: 15, color: Color(0xFFEA580C)),
+                        label: const Text('Bypass PIN & Handover', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -2121,7 +2074,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
               const SizedBox(height: 6),
               ...items.map((i) {
                 final qty = i['qty'] ?? 1;
-                final price = i['price'] ?? 0;
+                final price = i['shopPrice'] ?? i['price'] ?? 0;
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(

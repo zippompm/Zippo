@@ -620,6 +620,7 @@ exports.createStoreOrder = async (req, res) => {
 
     // Pre-order Validation B: Every item must be inStock: true and match current pricing
     let computedItemsTotal = 0;
+    let computedShopItemsTotal = 0;
     let hasHeavySack = false;
     const validatedItems = [];
 
@@ -639,18 +640,23 @@ exports.createStoreOrder = async (req, res) => {
         });
       }
 
-      // Proportional weight pricing check using User Display Price
+      // Proportional weight pricing check for User Display Price & Shop Price
       const baseUserPrice = resolveUserPrice(dbProd);
+      const baseShopPrice = Number(dbProd.price) || 0;
       let unitPrice = baseUserPrice;
+      let unitShopPrice = baseShopPrice;
       if (dbProd.weightSplit && item.weightKey) {
         const factorMap = { '100g': 0.1, '250g': 0.25, '500g': 0.5, '1kg': 1.0 };
         const factor = factorMap[item.weightKey] || 1.0;
         unitPrice = Math.round(baseUserPrice * factor);
+        unitShopPrice = Math.round(baseShopPrice * factor);
       }
 
       const itemQty = Math.max(1, parseInt(item.qty, 10) || 1);
       const itemSubtotal = unitPrice * itemQty;
+      const shopItemSubtotal = unitShopPrice * itemQty;
       computedItemsTotal += itemSubtotal;
+      computedShopItemsTotal += shopItemSubtotal;
 
       if (dbProd.isHeavy || item.isHeavy) {
         hasHeavySack = true;
@@ -663,8 +669,10 @@ exports.createStoreOrder = async (req, res) => {
         unitLabel: dbProd.unitLabel || item.weightKey || 'Standard',
         weightKey: item.weightKey || 'std',
         price: unitPrice,
+        shopPrice: unitShopPrice,
         qty: itemQty,
         total: itemSubtotal,
+        shopTotal: shopItemSubtotal,
         isHeavy: Boolean(dbProd.isHeavy || item.isHeavy),
       });
     }
@@ -720,6 +728,7 @@ exports.createStoreOrder = async (req, res) => {
       items: validatedItems,
       pricing: {
         itemsTotal: computedItemsTotal,
+        shopItemsTotal: computedShopItemsTotal,
         distanceKm: dist,
         baseDeliveryFee,
         distanceFee,
@@ -749,7 +758,7 @@ exports.createStoreOrder = async (req, res) => {
 
     notifyShopOwner(shop, {
       title: `🔔 New Order #${orderNumber} (${shop.name})`,
-      body: `${validatedItems.length} item(s) • ₹${computedItemsTotal} (${finalPaymentMethod}) • Pickup PIN: ${shopPickupPin}`,
+      body: `${validatedItems.length} item(s) • Shop Amt: ₹${computedShopItemsTotal} (${finalPaymentMethod}) • Pickup PIN: ${shopPickupPin}`,
       orderId: newOrder._id,
       orderNumber,
     });
@@ -799,13 +808,13 @@ exports.getShopOrders = async (req, res) => {
   }
 };
 
-// 10. Shopkeeper 4-Digit Pickup PIN Handover Verification
+// 10. Shopkeeper 4-Digit Pickup PIN Handover Verification (with Bypass option)
 exports.verifyPickupPin = async (req, res) => {
   try {
     const { orderId } = req.params;
-    const { shopId, pickupPin } = req.body;
+    const { shopId, pickupPin, bypass } = req.body;
 
-    if (!pickupPin) {
+    if (!bypass && !pickupPin) {
       return res.status(400).json({ success: false, message: '4-digit Pickup PIN is required' });
     }
 
@@ -818,8 +827,8 @@ exports.verifyPickupPin = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Unauthorized for this shop order' });
     }
 
-    // Verify 4-digit PIN
-    if (order.shopPickupPin !== pickupPin.toString().trim()) {
+    // Verify 4-digit PIN (unless bypassed)
+    if (!bypass && order.shopPickupPin !== pickupPin.toString().trim()) {
       return res.status(400).json({
         success: false,
         message: 'Invalid Pickup PIN. Please ask the assigned rider for the correct 4-digit PIN.',
@@ -828,7 +837,7 @@ exports.verifyPickupPin = async (req, res) => {
 
     // Mark Handed Over and transition status (closes on Shop side)
     order.handover.isHandedOver = true;
-    order.handover.verifiedPin = pickupPin.toString().trim();
+    order.handover.verifiedPin = bypass ? 'BYPASS' : pickupPin.toString().trim();
     order.handover.handoverTimestamp = new Date();
     order.status = 'PICKED_UP';
 
@@ -887,11 +896,12 @@ exports.claimStoreOrder = async (req, res) => {
       }
     }
 
-    // Atomic findOneAndUpdate locking status: 'PLACED'
+    // Atomic findOneAndUpdate locking status: 'PLACED' and no rider assigned
     const lockedOrder = await StoreOrder.findOneAndUpdate(
       {
         _id: orderId,
         status: 'PLACED',
+        $or: [{ 'rider.riderId': null }, { 'rider.riderId': { $exists: false } }],
       },
       {
         $set: {

@@ -95,8 +95,7 @@
           </button>
           <button onclick="switchSection('profit')" data-sec="profit" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-            Profit & Expense
-            <span class="ml-auto text-[9px] font-bold badge-dummy px-1.5 py-0.5 rounded">DUMMY</span>
+            Revenue & Payouts
           </button>
         </nav>
       </div>
@@ -176,13 +175,12 @@
             <div id="kpiPeakHour" class="text-lg font-black text-slate-900 mt-1">--</div>
             <div id="kpiLowHour" class="text-[11px] text-slate-500 mt-1">Low: --</div>
           </div>
-          <div class="card p-4 bg-amber-50/50 border-amber-200">
+          <div class="card p-4 bg-emerald-50/50 border-emerald-200">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-amber-800 uppercase">Net Profit</span>
-              <span class="text-[9px] font-extrabold badge-dummy px-1.5 py-0.5 rounded">DUMMY</span>
+              <span class="text-[11px] font-bold text-emerald-800 uppercase">Gross Revenue</span>
             </div>
-            <div id="kpiDummyProfit" class="text-2xl font-black text-amber-900 mt-1">₹17,300</div>
-            <div class="text-[11px] text-amber-700 mt-1">Sample preview data</div>
+            <div id="kpiDummyProfit" class="text-2xl font-black text-emerald-900 mt-1">₹0</div>
+            <div class="text-[11px] text-emerald-700 mt-1">Live non-cancelled orders</div>
           </div>
         </div>
 
@@ -216,10 +214,9 @@
           <div class="card p-5 lg:col-span-2">
             <div class="flex items-center justify-between mb-4">
               <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Revenue, Expenses & Profit Trend</h3>
-                <p class="text-xs text-slate-500">Placeholder preview until your profit formula is finalized</p>
+                <h3 class="text-sm font-extrabold text-slate-900">Revenue vs Shop Payouts (Live)</h3>
+                <p class="text-xs text-slate-500">Live gross sales, shop counter payouts, and delivery/margin</p>
               </div>
-              <span class="text-[10px] font-extrabold badge-dummy px-2.5 py-1 rounded-lg">DUMMY DATA PREVIEW</span>
             </div>
             <div class="h-64 relative"><canvas id="profitDummyChart"></canvas></div>
           </div>
@@ -537,28 +534,20 @@
         </div>
       </section>
 
-      <!-- SECTION 6: PROFIT & EXPENSE (DUMMY PREVIEW) -->
+      <!-- SECTION 6: REVENUE & PAYOUTS -->
       <section id="sec-profit" class="hidden space-y-6">
-        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
-          <div>
-            <div class="text-sm font-extrabold text-amber-900">Dummy Profit & Expense Preview</div>
-            <div class="text-xs text-amber-800 mt-0.5">These numbers are sample placeholders. Once you share your exact profit & expense formula, we will wire this to live database calculations.</div>
-          </div>
-          <span class="text-xs font-extrabold badge-dummy px-3 py-1 rounded-full">DUMMY DATA</span>
-        </div>
-
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="card p-5">
-            <div class="text-xs font-bold text-slate-500 uppercase">Dummy Gross Revenue</div>
-            <div id="profitRevVal" class="text-3xl font-black text-slate-900 mt-1">₹48,500</div>
+            <div class="text-xs font-bold text-slate-500 uppercase">Gross Revenue (Live)</div>
+            <div id="profitRevVal" class="text-3xl font-black text-slate-900 mt-1">₹0</div>
           </div>
           <div class="card p-5">
-            <div class="text-xs font-bold text-slate-500 uppercase">Dummy Total Expenses</div>
-            <div id="profitExpVal" class="text-3xl font-black text-rose-600 mt-1">₹31,200</div>
+            <div class="text-xs font-bold text-slate-500 uppercase">Give to Shops (Shop Price)</div>
+            <div id="profitExpVal" class="text-3xl font-black text-orange-600 mt-1">₹0</div>
           </div>
           <div class="card p-5">
-            <div class="text-xs font-bold text-slate-500 uppercase">Dummy Net Profit</div>
-            <div id="profitNetVal" class="text-3xl font-black text-emerald-600 mt-1">₹17,300</div>
+            <div class="text-xs font-bold text-slate-500 uppercase">Delivery & Platform Margin</div>
+            <div id="profitNetVal" class="text-3xl font-black text-emerald-600 mt-1">₹0</div>
           </div>
         </div>
       </section>
@@ -803,7 +792,7 @@
         riders: 'Delivery Riders Management',
         history: 'Order History & Shop/Rider Payouts',
         analysis: 'Product Demand, Area & Customer Analysis',
-        profit: 'Profit & Expense (Dummy Preview)',
+        profit: 'Revenue & Shop Payouts',
       };
       document.getElementById('pageTitle').textContent = titles[sec] || 'Admin Dashboard';
       if (sec === 'history') initHistoryPage();
@@ -1000,8 +989,8 @@
       document.getElementById('kpiLowHour').textContent = `Low: ${s.lowHour.label} (${s.lowHour.count})`;
       document.getElementById('peakBadge').textContent = `Peak: ${s.peakHour.label} (${s.peakHour.count} orders)`;
 
-      const pp = analyticsData.profitPreview;
-      document.getElementById('kpiDummyProfit').textContent = `₹${pp.netProfit.toLocaleString('en-IN')}`;
+      const pp = analyticsData.profitPreview || { grossRevenue: 0, totalExpenses: 0, netProfit: 0 };
+      document.getElementById('kpiDummyProfit').textContent = `₹${(pp.grossRevenue || 0).toLocaleString('en-IN')}`;
       document.getElementById('profitRevVal').textContent = `₹${pp.grossRevenue.toLocaleString('en-IN')}`;
       document.getElementById('profitExpVal').textContent = `₹${pp.totalExpenses.toLocaleString('en-IN')}`;
       document.getElementById('profitNetVal').textContent = `₹${pp.netProfit.toLocaleString('en-IN')}`;
@@ -1110,19 +1099,20 @@
         }
       });
 
-      const trend = analyticsData.profitPreview.dailyTrend;
+      const ppLive = analyticsData.profitPreview || { grossRevenue: 0, totalExpenses: 0, netProfit: 0 };
       if (charts.profit) charts.profit.destroy();
       charts.profit = new Chart(document.getElementById('profitDummyChart'), {
         type: 'bar',
         data: {
-          labels: trend.map(t => t.day),
-          datasets: [
-            { label: 'Revenue (Dummy)', data: trend.map(t => t.revenue), backgroundColor: '#0F172A', borderRadius: 6 },
-            { label: 'Expense (Dummy)', data: trend.map(t => t.expense), backgroundColor: '#F43F5E', borderRadius: 6 },
-            { label: 'Profit (Dummy)', data: trend.map(t => t.profit), backgroundColor: '#10B981', borderRadius: 6 },
-          ]
+          labels: ['Gross Revenue', 'Shop Payouts', 'Delivery & Margin'],
+          datasets: [{
+            label: 'Amount (₹)',
+            data: [ppLive.grossRevenue || 0, ppLive.totalExpenses || 0, ppLive.netProfit || 0],
+            backgroundColor: ['#0F172A', '#EA580C', '#10B981'],
+            borderRadius: 8,
+          }]
         },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
       });
 
       const cats = analyticsData.categoryBreakdown;

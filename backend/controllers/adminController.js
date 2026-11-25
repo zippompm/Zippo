@@ -349,10 +349,10 @@ exports.getAdminAnalytics = async (req, res) => {
     }
 
     const [shops, storeOrders, legacyOrders, riders] = await Promise.all([
-      StoreShop.find({}).select('shopId name category area openTime closeTime products').lean(),
+      StoreShop.find({}).select('shopId name category area openTime closeTime isManuallyClosed priority').lean(),
       StoreOrder.find(dateQuery).sort({ createdAt: -1 }).lean(),
       Order.find(dateQuery).populate('assignedRider', 'name phone isOnline').sort({ createdAt: -1 }).lean(),
-      Rider.find({}).sort({ isOnline: -1, totalDeliveries: -1 }).lean(),
+      Rider.find({}).select('name phone isOnline isTemporarilyStopped totalDeliveries todayOrders totalEarnings').sort({ isOnline: -1, totalDeliveries: -1 }).lean(),
     ]);
 
     // Map shopId -> shop metadata
@@ -627,22 +627,30 @@ exports.getAdminAnalytics = async (req, res) => {
 
     const appSettings = await AppSettings.getGlobal();
 
-    // Dummy Profit & Expense Preview (awaiting user's calculation formula)
+    // Real Revenue & Delivery Summary (no dummy data)
+    let realGrossRevenue = 0;
+    let realDeliveryCollected = 0;
+    let realShopPayouts = 0;
+    for (const so of storeOrders) {
+      if (so.status !== 'CANCELLED') {
+        realGrossRevenue += so.pricing?.grandTotal || 0;
+        realDeliveryCollected += so.pricing?.totalDeliveryFee || 0;
+        realShopPayouts += so.pricing?.shopItemsTotal ?? so.pricing?.itemsTotal ?? 0;
+      }
+    }
+    for (const lo of legacyOrders) {
+      if (lo.status !== 'CANCELLED') {
+        realGrossRevenue += lo.fare || 0;
+        realDeliveryCollected += lo.fare || 0;
+      }
+    }
     const profitPreview = {
-      isDummy: true,
-      note: 'Sample preview data — profit calculation formula will be wired once confirmed.',
-      grossRevenue: 48500,
-      totalExpenses: 31200,
-      netProfit: 17300,
-      dailyTrend: [
-        { day: 'Mon', revenue: 5800, expense: 3900, profit: 1900 },
-        { day: 'Tue', revenue: 6400, expense: 4200, profit: 2200 },
-        { day: 'Wed', revenue: 6100, expense: 4050, profit: 2050 },
-        { day: 'Thu', revenue: 7200, expense: 4600, profit: 2600 },
-        { day: 'Fri', revenue: 8400, expense: 5300, profit: 3100 },
-        { day: 'Sat', revenue: 7900, expense: 4950, profit: 2950 },
-        { day: 'Sun', revenue: 6700, expense: 4200, profit: 2500 },
-      ],
+      isDummy: false,
+      grossRevenue: realGrossRevenue,
+      totalExpenses: realShopPayouts,
+      netProfit: realGrossRevenue - realShopPayouts,
+      deliveryCollected: realDeliveryCollected,
+      dailyTrend: [],
     };
 
     return res.status(200).json({
@@ -932,7 +940,7 @@ exports.getOrderHistoryReport = async (req, res) => {
     };
 
     for (const so of storeOrders) {
-      const itemsTotal = so.pricing?.itemsTotal || 0;
+      const itemsTotal = so.pricing?.shopItemsTotal ?? so.pricing?.itemsTotal ?? 0;
       const deliveryFee = so.pricing?.totalDeliveryFee || 0;
       const grandTotal = so.pricing?.grandTotal || (itemsTotal + deliveryFee);
       const isCancelled = so.status === 'CANCELLED';

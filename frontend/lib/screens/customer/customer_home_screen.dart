@@ -12489,6 +12489,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final items = (so['items'] as List?) ?? [];
     final itemsText = items.map((i) => '${i['qty']}x ${_stripTamil(i['name']?.toString() ?? '')}').join(', ');
     final grandTotal = so['pricing']?['grandTotal'] ?? 0;
+    final shopAmt = so['pricing']?['shopItemsTotal'] ?? so['pricing']?['itemsTotal'] ?? 0;
     final paymentMethod = so['paymentMethod']?.toString() ?? 'Cash on Delivery';
     final isUpi = paymentMethod.toUpperCase().contains('UPI');
     final shopName = _stripTamil(so['shopName']?.toString() ?? 'Partner Shop');
@@ -12532,7 +12533,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    isUpi ? 'UPI PAID • ₹$grandTotal' : 'COD • ₹$grandTotal',
+                    isUpi ? 'Shop: ₹$shopAmt • UPI PAID' : 'Shop: ₹$shopAmt • Collect: ₹$grandTotal',
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w900,
@@ -12618,6 +12619,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final pickupPin = so['shopPickupPin']?.toString() ?? '----';
     final custPhone = so['customer']?['phone']?.toString() ?? '';
     final grandTotal = so['pricing']?['grandTotal'] ?? 0;
+    final shopAmt = so['pricing']?['shopItemsTotal'] ?? so['pricing']?['itemsTotal'] ?? 0;
     final paymentMethod = so['paymentMethod']?.toString() ?? 'Cash on Delivery';
     final isUpi = paymentMethod.toUpperCase().contains('UPI');
     final shopName = _stripTamil(so['shopName']?.toString() ?? 'Partner Shop');
@@ -12694,12 +12696,24 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      isUpi ? 'UPI Paid ✓' : 'Collect Cash (COD): ₹$grandTotal',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        color: isUpi ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pay to Shop (Shop Price): ₹$shopAmt',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFFB923C)),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isUpi ? 'User Paid via UPI ✓' : 'Collect from User: ₹$grandTotal',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              color: isUpi ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     if (custPhone.isNotEmpty)
@@ -12804,14 +12818,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ...items.map((i) {
                 final itemName = _stripTamil(i['name']?.toString() ?? '');
                 final qty = i['qty'] ?? 1;
-                final total = i['total'] ?? ((i['price'] ?? 0) * qty);
+                final shopTotal = i['shopTotal'] ?? ((i['shopPrice'] ?? i['price'] ?? 0) * qty);
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(child: Text('${qty}x $itemName', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)))),
-                      Text('₹$total', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                      Text('₹$shopTotal', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                     ],
                   ),
                 );
@@ -12820,23 +12834,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Items Total', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                  Text('₹${pricing['itemsTotal'] ?? 0}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Delivery Fee', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                  Text('₹${pricing['totalDeliveryFee'] ?? 0}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  const Text('Shop Amount (Shop Price)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                  Text('₹${pricing['shopItemsTotal'] ?? pricing['itemsTotal'] ?? 0}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                 ],
               ),
               const SizedBox(height: 6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Grand Total', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                  const Text('Collect from User', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                   Text('₹${pricing['grandTotal'] ?? 0}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFEA580C))),
                 ],
               ),
@@ -12862,6 +12868,24 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dlgCtx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () async {
+              final res = await _apiService.completeStoreOrder(orderId, bypass: true);
+              if (!mounted) return;
+              if (res['success'] == true) {
+                Navigator.pop(dlgCtx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('✅ Store order delivered (PIN Bypassed)!'), backgroundColor: Color(0xFF16A34A)),
+                );
+                _fetchRiderPool();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
+                );
+              }
+            },
+            child: const Text('Bypass PIN', style: TextStyle(color: Color(0xFFEA580C), fontWeight: FontWeight.w800)),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
             onPressed: () async {

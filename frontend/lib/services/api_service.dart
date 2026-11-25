@@ -1084,13 +1084,17 @@ class ApiService {
     return {'success': false, 'activeOrders': [], 'handoverHistory': []};
   }
 
-  Future<Map<String, dynamic>> verifyShopPickupPin(String orderId, String shopId, String pickupPin) async {
+  Future<Map<String, dynamic>> verifyShopPickupPin(String orderId, String shopId, String pickupPin, {bool bypass = false}) async {
     try {
       final response = await http
           .post(
             Uri.parse('$baseUrl/store/orders/$orderId/verify-pickup'),
             headers: _headers,
-            body: jsonEncode({'shopId': shopId, 'pickupPin': pickupPin}),
+            body: jsonEncode({
+              'shopId': shopId,
+              'pickupPin': pickupPin,
+              'bypass': bypass,
+            }),
           )
           .timeout(const Duration(seconds: 10));
       final data = _safeJsonDecode(response.body);

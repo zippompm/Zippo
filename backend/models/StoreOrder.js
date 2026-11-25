@@ -25,6 +25,10 @@ const storeOrderItemSchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
+  shopPrice: {
+    type: Number,
+    default: null,
+  },
   qty: {
     type: Number,
     required: true,
@@ -33,6 +37,10 @@ const storeOrderItemSchema = new mongoose.Schema({
   total: {
     type: Number,
     required: true,
+  },
+  shopTotal: {
+    type: Number,
+    default: null,
   },
   isHeavy: {
     type: Boolean,
@@ -93,6 +101,10 @@ const storeOrderSchema = new mongoose.Schema(
       itemsTotal: {
         type: Number,
         required: true,
+      },
+      shopItemsTotal: {
+        type: Number,
+        default: null,
       },
       distanceKm: {
         type: Number,
