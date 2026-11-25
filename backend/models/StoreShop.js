@@ -122,6 +122,11 @@ const storeShopSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    priority: {
+      type: Number,
+      default: 999,
+      index: true,
+    },
     distanceKm: {
       type: Number,
       default: 1.5,

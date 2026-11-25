@@ -3,6 +3,7 @@ const Rider = require('../models/Rider');
 const Feedback = require('../models/Feedback');
 const StoreOrder = require('../models/StoreOrder');
 const StoreShop = require('../models/StoreShop');
+const AppSettings = require('../models/AppSettings');
 const cacheManager = require('../utils/cacheManager');
 const { calculateUserPrice } = require('../utils/pricingHelper');
 
@@ -364,6 +365,8 @@ exports.getAdminAnalytics = async (req, res) => {
         shopName: s.name,
         category: s.category || 'Other',
         area: s.area || 'Melapalayam',
+        isManuallyClosed: !!s.isManuallyClosed,
+        priority: s.priority ?? 999,
         orderCount: 0,
         deliveredCount: 0,
         cancelledCount: 0,
@@ -522,11 +525,99 @@ exports.getAdminAnalytics = async (req, res) => {
       name: r.name,
       phone: r.phone,
       isOnline: !!r.isOnline,
+      isTemporarilyStopped: !!r.isTemporarilyStopped,
       totalDeliveries: r.totalDeliveries || 0,
       todayOrders: r.todayOrders || 0,
       totalEarnings: r.totalEarnings || 0,
       activeOrderNumber: activeByRiderName[r.name] || null,
     }));
+
+    // Product Demand, Area Usage & Repeat Customer Analytics
+    const productDemandMap = {};
+    const areaMap = {};
+    const customerMap = {};
+
+    const trackAreaAndCustomer = (areaName, custName, custPhone, status, amount) => {
+      const areaKey = (areaName || 'Melapalayam').trim() || 'Melapalayam';
+      if (!areaMap[areaKey]) {
+        areaMap[areaKey] = {
+          area: areaKey,
+          orderCount: 0,
+          deliveredCount: 0,
+          revenue: 0,
+          phones: new Set(),
+        };
+      }
+      areaMap[areaKey].orderCount += 1;
+      if (status === 'DELIVERED') areaMap[areaKey].deliveredCount += 1;
+      if (status !== 'CANCELLED') areaMap[areaKey].revenue += Number(amount) || 0;
+      if (custPhone) areaMap[areaKey].phones.add(String(custPhone).trim());
+
+      const phoneKey = String(custPhone || '').replace(/\D/g, '').slice(-10);
+      if (phoneKey) {
+        if (!customerMap[phoneKey]) {
+          customerMap[phoneKey] = {
+            name: custName || 'Customer',
+            phone: phoneKey,
+            area: areaKey,
+            orderCount: 0,
+            totalSpent: 0,
+          };
+        }
+        customerMap[phoneKey].orderCount += 1;
+        if (status !== 'CANCELLED') customerMap[phoneKey].totalSpent += Number(amount) || 0;
+        if (custName && custName !== 'Customer') customerMap[phoneKey].name = custName;
+      }
+    };
+
+    for (const so of storeOrders) {
+      const amt = so.pricing?.grandTotal || so.pricing?.itemsTotal || 0;
+      trackAreaAndCustomer(so.customer?.area || 'Melapalayam', so.customer?.name, so.customer?.phone, so.status, amt);
+
+      if (so.status !== 'CANCELLED') {
+        for (const it of so.items || []) {
+          const pKey = `${so.shopId}__${it.productId || it.name}`;
+          if (!productDemandMap[pKey]) {
+            productDemandMap[pKey] = {
+              productId: it.productId || '',
+              name: it.name || 'Item',
+              shopName: so.shopName || so.shopId,
+              subCategory: it.subCategory || 'General',
+              totalQty: 0,
+              orderCount: 0,
+              revenue: 0,
+            };
+          }
+          productDemandMap[pKey].totalQty += Number(it.qty) || 1;
+          productDemandMap[pKey].orderCount += 1;
+          productDemandMap[pKey].revenue += Number(it.total) || (Number(it.price || 0) * Number(it.qty || 1));
+        }
+      }
+    }
+
+    for (const lo of legacyOrders) {
+      trackAreaAndCustomer(lo.dropAddress || 'Melapalayam', lo.customerName, lo.customerPhone, lo.status, lo.fare || 0);
+    }
+
+    const productDemand = Object.values(productDemandMap)
+      .sort((a, b) => b.totalQty - a.totalQty || b.revenue - a.revenue)
+      .slice(0, 30);
+
+    const areaAnalytics = Object.values(areaMap)
+      .map((a) => ({
+        area: a.area,
+        orderCount: a.orderCount,
+        deliveredCount: a.deliveredCount,
+        uniqueCustomers: a.phones.size,
+        revenue: a.revenue,
+      }))
+      .sort((a, b) => b.orderCount - a.orderCount || b.revenue - a.revenue);
+
+    const customerAnalytics = Object.values(customerMap)
+      .sort((a, b) => b.orderCount - a.orderCount || b.totalSpent - a.totalSpent)
+      .slice(0, 30);
+
+    const appSettings = await AppSettings.getGlobal();
 
     // Dummy Profit & Expense Preview (awaiting user's calculation formula)
     const profitPreview = {
@@ -571,6 +662,10 @@ exports.getAdminAnalytics = async (req, res) => {
       liveOrders: normalizedOrders.filter((o) => o.isLive),
       recentOrders: normalizedOrders.slice(0, 50),
       riderPerformance,
+      productDemand,
+      areaAnalytics,
+      customerAnalytics,
+      appSettings,
       profitPreview,
     });
   } catch (error) {
@@ -582,10 +677,14 @@ exports.getAdminAnalytics = async (req, res) => {
 exports.updateShopDetailsAdmin = async (req, res) => {
   try {
     const { shopId } = req.params;
-    const allowed = ['name', 'category', 'area', 'phone', 'openTime', 'closeTime', 'distanceKm', 'rating', 'badge', 'password'];
+    const allowed = ['name', 'category', 'area', 'phone', 'openTime', 'closeTime', 'distanceKm', 'rating', 'badge', 'password', 'isManuallyClosed', 'priority'];
     const updates = {};
     for (const key of allowed) {
-      if (req.body[key] !== undefined) updates[key] = req.body[key];
+      if (req.body[key] !== undefined) {
+        if (key === 'priority') updates[key] = Number(req.body[key]);
+        else if (key === 'isManuallyClosed') updates[key] = Boolean(req.body[key]);
+        else updates[key] = req.body[key];
+      }
     }
     const shop = await StoreShop.findOneAndUpdate({ shopId }, { $set: updates }, { new: true });
     if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
@@ -676,14 +775,48 @@ exports.createRiderAdmin = async (req, res) => {
 exports.updateRiderAdmin = async (req, res) => {
   try {
     const { riderId } = req.params;
-    const allowed = ['name', 'phone', 'password', 'isOnline', 'totalDeliveries', 'totalEarnings', 'todayOrders'];
+    const allowed = ['name', 'phone', 'password', 'isOnline', 'isTemporarilyStopped', 'totalDeliveries', 'totalEarnings', 'todayOrders'];
     const updates = {};
     for (const key of allowed) {
       if (req.body[key] !== undefined) updates[key] = req.body[key];
     }
+    if (updates.isTemporarilyStopped === true) {
+      updates.isOnline = false;
+    }
     const rider = await Rider.findByIdAndUpdate(riderId, { $set: updates }, { new: true });
     if (!rider) return res.status(404).json({ success: false, message: 'Rider not found' });
     return res.status(200).json({ success: true, rider });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// 12b. Admin Global Delivery Settings (Rain Mode, Delivery Fees)
+exports.getAppSettingsAdmin = async (req, res) => {
+  try {
+    const settings = await AppSettings.getGlobal();
+    return res.status(200).json({ success: true, settings });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.updateAppSettingsAdmin = async (req, res) => {
+  try {
+    const { rainMode, rainExtraFee, standardDeliveryFee, below100DeliveryFee } = req.body;
+    const updates = {};
+    if (rainMode !== undefined) updates.rainMode = Boolean(rainMode);
+    if (rainExtraFee !== undefined && !isNaN(rainExtraFee)) updates.rainExtraFee = Number(rainExtraFee);
+    if (standardDeliveryFee !== undefined && !isNaN(standardDeliveryFee)) updates.standardDeliveryFee = Number(standardDeliveryFee);
+    if (below100DeliveryFee !== undefined && !isNaN(below100DeliveryFee)) updates.below100DeliveryFee = Number(below100DeliveryFee);
+
+    const doc = await AppSettings.findOneAndUpdate(
+      { key: 'global' },
+      { $set: updates },
+      { new: true, upsert: true }
+    ).lean();
+    cacheManager.delPrefix('store_shop');
+    return res.status(200).json({ success: true, settings: doc });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

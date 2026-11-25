@@ -17,6 +17,10 @@ const riderSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isTemporarilyStopped: {
+      type: Boolean,
+      default: false,
+    },
     totalDeliveries: {
       type: Number,
       default: 0,

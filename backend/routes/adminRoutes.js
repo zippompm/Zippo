@@ -15,6 +15,8 @@ const {
   updateRiderAdmin,
   updateOrderAdmin,
   getOrderHistoryReport,
+  getAppSettingsAdmin,
+  updateAppSettingsAdmin,
 } = require('../controllers/adminController');
 
 // Admin Authentication
@@ -46,5 +48,7 @@ router.delete('/shops/:shopId/products/:productId', deleteShopProductAdmin);
 router.post('/riders', createRiderAdmin);
 router.patch('/riders/:riderId', updateRiderAdmin);
 router.patch('/orders/:source/:orderId', updateOrderAdmin);
+router.get('/settings', getAppSettingsAdmin);
+router.patch('/settings', updateAppSettingsAdmin);
 
 module.exports = router;

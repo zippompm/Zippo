@@ -110,6 +110,14 @@ const storeOrderSchema = new mongoose.Schema(
         type: Number,
         default: 0, // ₹15 if 25kg rice bag in cart
       },
+      rainFee: {
+        type: Number,
+        default: 0, // ₹15 if Rain Mode is active
+      },
+      isRainMode: {
+        type: Boolean,
+        default: false,
+      },
       totalDeliveryFee: {
         type: Number,
         required: true,

@@ -46,6 +46,13 @@ exports.loginRider = async (req, res) => {
       });
     }
 
+    if (rider.isTemporarilyStopped) {
+      return res.status(403).json({
+        success: false,
+        message: 'Account Temporarily Stopped: Admin has temporarily paused your rider account. Please contact support.',
+      });
+    }
+
     // Update FCM token if provided
     if (fcmToken) {
       rider.fcmToken = fcmToken;
@@ -68,15 +75,22 @@ exports.toggleOnlineStatus = async (req, res) => {
     const { riderId } = req.params;
     const { isOnline } = req.body;
 
+    const existing = await Rider.findById(riderId);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Rider not found' });
+    }
+    if (existing.isTemporarilyStopped && Boolean(isOnline)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your rider account is temporarily stopped by Admin. Cannot go online.',
+      });
+    }
+
     const rider = await Rider.findByIdAndUpdate(
       riderId,
       { isOnline: Boolean(isOnline) },
       { new: true }
     );
-
-    if (!rider) {
-      return res.status(404).json({ success: false, message: 'Rider not found' });
-    }
 
     return res.status(200).json({
       success: true,

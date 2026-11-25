@@ -2,6 +2,7 @@ const StoreShop = require('../models/StoreShop');
 const StoreOrder = require('../models/StoreOrder');
 const Rider = require('../models/Rider');
 const Device = require('../models/Device');
+const AppSettings = require('../models/AppSettings');
 const cacheManager = require('../utils/cacheManager');
 const cloudinaryService = require('../services/cloudinaryService');
 const { calculateUserPrice, resolveUserPrice } = require('../utils/pricingHelper');
@@ -264,7 +265,8 @@ exports.getShops = async (req, res) => {
       ];
     }
 
-    const shops = await StoreShop.find(filter).select('-password').lean();
+    const shops = await StoreShop.find(filter).select('-password').sort({ priority: 1, name: 1 }).lean();
+    const deliverySettings = await AppSettings.getGlobal();
 
     // Attach computed live isOpenNow & userPrice
     const enrichedShops = shops.map((shop) => ({
@@ -275,6 +277,7 @@ exports.getShops = async (req, res) => {
     const responseData = {
       success: true,
       count: enrichedShops.length,
+      deliverySettings,
       shops: enrichedShops,
     };
 
@@ -557,10 +560,19 @@ exports.uploadMedia = async (req, res) => {
   }
 };
 
-// 7. Get Online Riders Count
+// 7. Get Public Delivery Settings & Online Riders Count
+exports.getPublicSettings = async (req, res) => {
+  try {
+    const settings = await AppSettings.getGlobal();
+    return res.status(200).json({ success: true, settings });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 exports.getOnlineRidersCount = async (req, res) => {
   try {
-    const count = await Rider.countDocuments({ isOnline: true });
+    const count = await Rider.countDocuments({ isOnline: true, isTemporarilyStopped: { $ne: true } });
     return res.status(200).json({
       success: true,
       onlineCount: count,
@@ -657,8 +669,8 @@ exports.createStoreOrder = async (req, res) => {
       });
     }
 
-    // Pre-order Validation C: At least 1 rider online
-    const onlineRiderCount = await Rider.countDocuments({ isOnline: true });
+    // Pre-order Validation C: At least 1 active (non-stopped) rider online
+    const onlineRiderCount = await Rider.countDocuments({ isOnline: true, isTemporarilyStopped: { $ne: true } });
     if (onlineRiderCount === 0) {
       return res.status(400).json({
         success: false,
@@ -666,12 +678,14 @@ exports.createStoreOrder = async (req, res) => {
       });
     }
 
-    // Calculate delivery pricing (Order >= 100: FREE Delivery, Order < 100: ₹25)
+    // Calculate delivery pricing: ₹24 standard (orders >= ₹100), ₹34 below ₹100, +₹15 if Rain Mode is ON
+    const appSettings = await AppSettings.getGlobal();
     const dist = parseFloat(distanceKm) || shop.distanceKm || 1.5;
-    const baseDeliveryFee = computedItemsTotal >= 100 ? 0 : 25;
+    const baseDeliveryFee = computedItemsTotal >= 100 ? appSettings.standardDeliveryFee : appSettings.below100DeliveryFee;
     const distanceFee = 0;
+    const rainFee = appSettings.rainMode ? appSettings.rainExtraFee : 0;
     const heavyLoadFee = hasHeavySack ? 15 : 0; // ₹15 if 25kg rice sack in cart
-    const totalDeliveryFee = baseDeliveryFee + distanceFee + heavyLoadFee;
+    const totalDeliveryFee = baseDeliveryFee + distanceFee + rainFee + heavyLoadFee;
     const grandTotal = computedItemsTotal + totalDeliveryFee;
 
     // Generate random 4-digit PINs
@@ -710,6 +724,8 @@ exports.createStoreOrder = async (req, res) => {
         baseDeliveryFee,
         distanceFee,
         heavyLoadFee,
+        rainFee,
+        isRainMode: appSettings.rainMode,
         totalDeliveryFee,
         grandTotal,
       },
@@ -859,6 +875,16 @@ exports.claimStoreOrder = async (req, res) => {
 
     if (!riderId) {
       return res.status(400).json({ success: false, message: 'riderId is required to claim an order' });
+    }
+
+    if (riderId.match(/^[0-9a-fA-F]{24}$/)) {
+      const riderDoc = await Rider.findById(riderId).select('isTemporarilyStopped').lean();
+      if (riderDoc && riderDoc.isTemporarilyStopped) {
+        return res.status(403).json({
+          success: false,
+          message: 'Your rider account is temporarily stopped by Admin.',
+        });
+      }
     }
 
     // Atomic findOneAndUpdate locking status: 'PLACED'

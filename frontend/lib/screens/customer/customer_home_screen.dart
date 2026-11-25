@@ -93,6 +93,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String? _storeCartShopId;
   String? _storeCartShopName;
   List<StoreShopItem> _storeShops = StoreV2Data.initial14Shops;
+  bool _rainModeEnabled = false;
+  int _rainExtraFee = 15;
+  int _standardDeliveryFee = 24;
+  int _below100DeliveryFee = 34;
   bool _isSenderMe = true;
   bool _isReceiverMe = false;
   bool _isUrgent = false;
@@ -232,10 +236,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           final liveShops = (data['shops'] as List)
               .map((s) => StoreShopItem.fromJson(s as Map<String, dynamic>))
               .toList();
+          final ds = data['deliverySettings'];
 
           if (liveShops.isNotEmpty && mounted) {
             setState(() {
               _storeShops = liveShops;
+              if (ds is Map) {
+                _rainModeEnabled = ds['rainMode'] == true;
+                _rainExtraFee = (ds['rainExtraFee'] as num?)?.toInt() ?? 15;
+                _standardDeliveryFee = (ds['standardDeliveryFee'] as num?)?.toInt() ?? 24;
+                _below100DeliveryFee = (ds['below100DeliveryFee'] as num?)?.toInt() ?? 34;
+              }
             });
 
             // Cache to disk for instant 0ms launch next time
@@ -6457,15 +6468,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     return (((origPrice - basePrice) / origPrice) * 100).round();
   }
 
-  // Delivery Charge Rule (as requested by user):
-  // Order >= 100: FREE delivery
-  // Order < 100: 25 rupees
+  // Delivery Charge Rule:
+  // Order >= 100: ₹24 standard delivery
+  // Order < 100: ₹34 delivery
+  // Rain Mode ON: +₹15 Rain Delivery surcharge
   int get _storeCartDeliveryFee {
-    if (_storeCartItemsTotal >= 100) {
-      return _storeCartHasHeavy ? 15 : 0;
-    } else {
-      return 25 + (_storeCartHasHeavy ? 15 : 0);
-    }
+    final baseFee = _storeCartItemsTotal >= 100 ? _standardDeliveryFee : _below100DeliveryFee;
+    final rainFee = _rainModeEnabled ? _rainExtraFee : 0;
+    final heavyFee = _storeCartHasHeavy ? 15 : 0;
+    return baseFee + rainFee + heavyFee;
   }
 
   int get _storeCartGrandTotal => _storeCartItemsTotal + _storeCartDeliveryFee;
@@ -7674,25 +7685,27 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     return _stripTamil(text);
   }
 
-  // Helper: Orders shops: AJ Cool Bar, Lazzy Cafe, Al Saudia, Seenilala, Taj, then remaining
+  // Helper: Orders shops by Admin Priority first (1 = top), then default priority order
   List<StoreShopItem> _getOrderedShops(List<StoreShopItem> shops) {
     final list = List<StoreShopItem>.from(shops);
-    const priorityIds = [
+    const defaultPriorityIds = [
       'juice-aj',
       'cafe-lazzy',
       'juice-alsaudia',
       'bakery-seenilala',
       'hotel-taj',
     ];
-    final result = <StoreShopItem>[];
-    for (final pid in priorityIds) {
-      final idx = list.indexWhere((s) => s.shopId == pid);
-      if (idx != -1) {
-        result.add(list.removeAt(idx));
-      }
-    }
-    result.addAll(list);
-    return result;
+    list.sort((a, b) {
+      final pCmp = a.priority.compareTo(b.priority);
+      if (pCmp != 0) return pCmp;
+      final idxA = defaultPriorityIds.indexOf(a.shopId);
+      final idxB = defaultPriorityIds.indexOf(b.shopId);
+      if (idxA != -1 && idxB != -1) return idxA.compareTo(idxB);
+      if (idxA != -1) return -1;
+      if (idxB != -1) return 1;
+      return a.name.compareTo(b.name);
+    });
+    return list;
   }
 
   // 3. Step 1: 2-Row Horizontally Scrolling Categories + Recommended Stores Feed
@@ -10138,8 +10151,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
                     ),
                     Text(
-                      totalAmt >= 100
-                          ? '₹$totalAmt • FREE Delivery 🎉'
+                      _rainModeEnabled
+                          ? '₹$totalAmt + ₹$delivery Delivery (🌧️ +₹$_rainExtraFee Rain)'
                           : '₹$totalAmt + ₹$delivery Delivery',
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Colors.white),
                     ),
@@ -10244,7 +10257,29 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   ),
                   const Divider(height: 18, color: Color(0xFFF1F5F9)),
 
-                  // Free Delivery Progress Banner (Orders >= 100 FREE)
+                  // Delivery Fee Banner (Orders >= ₹100: ₹24, below ₹100: ₹34, +₹15 Rain Mode)
+                  if (_rainModeEnabled)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('🌧️', style: TextStyle(fontSize: 14)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Rain Delivery +₹$_rainExtraFee is active due to rain in Melapalayam.',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (itemsTotal >= 100)
                     Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -10255,10 +10290,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         border: Border.all(color: const Color(0xFFBBF7D0)),
                       ),
                       child: Row(
-                        children: const [
-                          Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF16A34A)),
-                          SizedBox(width: 8),
-                          Text('🎉 You unlocked FREE Delivery! (Orders ₹100+)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
+                        children: [
+                          const Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF16A34A)),
+                          const SizedBox(width: 8),
+                          Text('Standard Delivery ₹$_standardDeliveryFee unlocked! (Orders ₹100+)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
                         ],
                       ),
                     )
@@ -10277,7 +10312,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Add ₹${100 - itemsTotal} more for FREE Delivery!', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                              Text('Add ₹${100 - itemsTotal} more for ₹$_standardDeliveryFee Delivery (now ₹$_below100DeliveryFee)', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
                               Text('₹$itemsTotal / ₹100', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8))),
                             ],
                           ),
@@ -10698,16 +10733,32 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text('Delivery Fee (Melapalayam)', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-                                  itemsTotal >= 100
-                                      ? Row(
-                                          children: [
-                                            const Text('₹25 ', style: TextStyle(fontSize: 11, decoration: TextDecoration.lineThrough, color: Color(0xFF94A3B8))),
-                                            Text(hasHeavy ? 'FREE + ₹15 Heavy' : 'FREE', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF16A34A))),
-                                          ],
-                                        )
-                                      : Text('₹$deliveryFee', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                                  Text(
+                                    '₹${itemsTotal >= 100 ? _standardDeliveryFee : _below100DeliveryFee}',
+                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                  ),
                                 ],
                               ),
+                              if (_rainModeEnabled) ...[
+                                const SizedBox(height: 4),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('🌧️ Rain Delivery', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
+                                    Text('+₹$_rainExtraFee', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
+                                  ],
+                                ),
+                              ],
+                              if (hasHeavy) ...[
+                                const SizedBox(height: 4),
+                                const Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text('🏋️ Heavy Load Surcharge', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
+                                    Text('+₹15', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFD97706))),
+                                  ],
+                                ),
+                              ],
                               const Divider(height: 14, color: Color(0xFFE2E8F0)),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

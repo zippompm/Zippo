@@ -66,6 +66,7 @@ class StoreShopItem {
   final List<String> subCategories;
   final List<StoreProduct> products;
   bool isManuallyClosed;
+  final int priority;
 
   StoreShopItem({
     required this.shopId,
@@ -83,6 +84,7 @@ class StoreShopItem {
     required this.subCategories,
     required this.products,
     this.isManuallyClosed = false,
+    this.priority = 999,
   });
 
   StoreShopItem copyWith({
@@ -101,6 +103,7 @@ class StoreShopItem {
     List<String>? subCategories,
     List<StoreProduct>? products,
     bool? isManuallyClosed,
+    int? priority,
   }) {
     return StoreShopItem(
       shopId: shopId ?? this.shopId,
@@ -118,6 +121,7 @@ class StoreShopItem {
       subCategories: subCategories ?? this.subCategories,
       products: products ?? this.products,
       isManuallyClosed: isManuallyClosed ?? this.isManuallyClosed,
+      priority: priority ?? this.priority,
     );
   }
 
@@ -169,6 +173,7 @@ class StoreShopItem {
       subCategories: (json['subCategories'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       products: (json['products'] as List<dynamic>?)?.map((p) => StoreProduct.fromJson(p as Map<String, dynamic>)).toList() ?? [],
       isManuallyClosed: json['isManuallyClosed'] == true,
+      priority: (json['priority'] as num?)?.toInt() ?? 999,
     );
   }
 }

@@ -9,6 +9,7 @@ const {
   updateProductPrice,
   updateProduct,
   uploadMedia,
+  getPublicSettings,
   getOnlineRidersCount,
   createStoreOrder,
   getShopOrders,
@@ -36,7 +37,8 @@ router.patch('/shops/:shopId/products/:productId/stock', updateProductStock);
 router.patch('/shops/:shopId/products/:productId/price', updateProductPrice);
 router.post('/upload', uploadMedia);
 
-// 3. Online Rider Availability Count
+// 3. Online Rider Availability Count & Global Settings
+router.get('/settings', getPublicSettings);
 router.get('/riders/online-count', getOnlineRidersCount);
 
 // 4. Store Orders Lifecycle & Rotating UPI Scanner
