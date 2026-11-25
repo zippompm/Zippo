@@ -183,7 +183,7 @@ class StoreV2Data {
       'label': 'Bakeries',
       'subtitle': 'Tirunelveli Halwa (100g – 1kg)',
       'tag': 'Weight Split Pricing',
-      'imgUrl': 'assets/bakery/sweets/wheat-halwa.jpg',
+      'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795530620/zippo-store/Bakery/Halwa/tirunelveli_ghee_halwa.jpg',
     },
     {
       'id': 'Cafe',
