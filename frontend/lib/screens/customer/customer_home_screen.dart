@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:share_plus/share_plus.dart';
@@ -74,7 +75,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String? _shopSelectedSubCategory; // null = show all; subcategory for partner shops
   String _storeSearchQuery = '';
   String _activeBottomNavTab = 'delivery'; // 'delivery' | 'history' | 'pickup'
-  String? _storeSelectedFilter; // null, 'near', 'rating'
+  bool _isBottomNavVisible = true;
   final TextEditingController _storeSearchCtrl = TextEditingController();
   final ScrollController _shopCatalogScrollCtrl = ScrollController();
 
@@ -4290,17 +4291,40 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         body: Stack(
           children: [
-            if (_currentViewMode == 'customer') _buildCustomerView(),
+            if (_currentViewMode == 'customer')
+              NotificationListener<UserScrollNotification>(
+                onNotification: (notification) {
+                  if (notification.metrics.axis == Axis.vertical) {
+                    if (notification.direction == ScrollDirection.reverse) {
+                      if (_isBottomNavVisible) {
+                        setState(() => _isBottomNavVisible = false);
+                      }
+                    } else if (notification.direction == ScrollDirection.forward) {
+                      if (!_isBottomNavVisible) {
+                        setState(() => _isBottomNavVisible = true);
+                      }
+                    }
+                  }
+                  return false;
+                },
+                child: _buildCustomerView(),
+              ),
             if (_currentViewMode == 'rider') _buildRiderView(),
             if (_currentViewMode == 'inspector') SafeArea(child: _buildStateInspectorView()),
 
-            // Customer Floating Pill Bottom Navigation Bar (Delivery, History, Pick & Drop)
+            // Customer Floating Pill Bottom Navigation Bar (Delivery & History only, hides on scroll down, shows on scroll up)
             if (_currentViewMode == 'customer' && !_showTrackingModal)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 12,
-                child: _buildCustomerFloatingBottomBar(),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                left: 64,
+                right: 64,
+                bottom: _isBottomNavVisible ? 14 : -80,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  opacity: _isBottomNavVisible ? 1.0 : 0.0,
+                  child: _buildCustomerFloatingBottomBar(),
+                ),
               ),
 
             // Notification Center Drawer Popup
@@ -7363,16 +7387,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final categories = StoreV2Data.categoryMetadata;
     final orderedShops = _getOrderedShops(_storeShops);
 
-    // Apply active category, filter chips, or search query
+    // Apply active category or search query
     final filteredShops = orderedShops.where((shop) {
       if (_storeSelectedCategory != null && _storeSelectedCategory != 'All') {
         if (shop.category != _storeSelectedCategory) return false;
-      }
-      if (_storeSelectedFilter == 'near' && shop.distanceKm > 1.0) {
-        return false;
-      }
-      if (_storeSelectedFilter == 'rating' && (double.tryParse(shop.rating) ?? 0) < 4.5) {
-        return false;
       }
       if (_storeSearchQuery.isNotEmpty) {
         final q = _storeSearchQuery.toLowerCase();
@@ -7533,73 +7551,71 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
 
-        // Quick Filter Chips (Matching screenshot)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
+        // Section Title: Featured Spots (Horizontal Carousel)
+        if (_storeSelectedCategory == null && _storeSearchQuery.isEmpty && filteredShops.length >= 2) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildFilterChip(
-                label: 'Filters',
-                icon: Icons.tune_rounded,
-                isSelected: false,
-                onTap: () {
-                  setState(() {
-                    _storeSelectedFilter = null;
-                    _storeSelectedCategory = null;
-                  });
-                },
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text(
+                    'Popular in Melapalayam',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Top Picks • Direct Counter Rate',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              _buildFilterChip(
-                label: 'Near & Fast',
-                icon: Icons.bolt_rounded,
-                iconColor: const Color(0xFF22C55E),
-                isSelected: _storeSelectedFilter == 'near',
-                onTap: () {
-                  setState(() {
-                    _storeSelectedFilter = _storeSelectedFilter == 'near' ? null : 'near';
-                  });
-                },
-              ),
-              const SizedBox(width: 8),
-              _buildFilterChip(
-                label: '4.5+ Rating',
-                icon: Icons.star_rounded,
-                iconColor: const Color(0xFFFBBF24),
-                isSelected: _storeSelectedFilter == 'rating',
-                onTap: () {
-                  setState(() {
-                    _storeSelectedFilter = _storeSelectedFilter == 'rating' ? null : 'rating';
-                  });
-                },
-              ),
-              const SizedBox(width: 8),
-              _buildFilterChip(
-                label: '0% Commission',
-                icon: Icons.verified_rounded,
-                iconColor: const Color(0xFF38BDF8),
-                isSelected: false,
-                onTap: () {},
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFFEDD5)),
+                ),
+                child: const Text(
+                  '🔥 Trending',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 202,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: filteredShops.length > 6 ? 6 : filteredShops.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (ctx, idx) => _buildFeaturedShopCard(filteredShops[idx]),
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
 
-        const SizedBox(height: 16),
-
-        // Section Title: Recommended Stores & Cafes
+        // Section Title: All Partner Stores
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Recommended Stores & Cafes',
-                  style: TextStyle(
+                Text(
+                  _storeSelectedCategory != null
+                      ? '${_storeSelectedCategory!} Stores'
+                      : 'All Partner Stores',
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFF0F172A),
@@ -7609,39 +7625,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 Text(
                   _storeSelectedCategory != null
                       ? 'Showing ${_storeSelectedCategory!} in Melapalayam'
-                      : 'AJ Cool Bar, Lazzy Cafe & Partner Stores • Direct Price',
+                      : 'AJ Cool Bar, Lazzy Cafe & Local Markets',
                   style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                 ),
               ],
             ),
-            // % Offer badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFC084FC), Color(0xFFA855F7)],
+            if (_storeSelectedCategory != null)
+              GestureDetector(
+                onTap: () => setState(() => _storeSelectedCategory = null),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'Show All',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFA855F7).withOpacity(0.3),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Icon(Icons.percent_rounded, size: 14, color: Colors.white),
-                  SizedBox(width: 3),
-                  Text(
-                    'Best Deals',
-                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
 
@@ -7661,7 +7664,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 const Icon(Icons.store_mall_directory_outlined, size: 36, color: Color(0xFF94A3B8)),
                 const SizedBox(height: 8),
                 const Text(
-                  'No stores match this filter',
+                  'No stores match your search',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
                 ),
                 const SizedBox(height: 6),
@@ -7669,12 +7672,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   onPressed: () {
                     setState(() {
                       _storeSelectedCategory = null;
-                      _storeSelectedFilter = null;
                       _storeSearchQuery = '';
                       _storeSearchCtrl.clear();
                     });
                   },
-                  child: const Text('Reset Filters', style: TextStyle(color: Color(0xFFFC8019), fontWeight: FontWeight.w700)),
+                  child: const Text('Reset Search', style: TextStyle(color: Color(0xFFFC8019), fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -7736,56 +7738,59 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // Reusable Shop Card
-  Widget _buildStoreCardItem(StoreShopItem shop) {
+  void _openShopFromCard(StoreShopItem shop) {
+    setState(() {
+      if (shop.shopId == 'common-fresh-meat') {
+        _storeSelectedCategory = 'Fresh Meat';
+        _storeSelectedShopId = 'common-fresh-meat';
+        _freshMeatSelectedType = null;
+      } else if (shop.shopId == 'common-stationary') {
+        _storeSelectedCategory = 'Stationary';
+        _storeSelectedShopId = 'common-stationary';
+        _stationarySelectedType = null;
+      } else {
+        _storeSelectedShopId = shop.shopId;
+        _freshMeatSelectedType = null;
+        _stationarySelectedType = null;
+        _shopSelectedSubCategory = null;
+      }
+      _storeSearchQuery = '';
+      _storeSearchCtrl.clear();
+      _isBottomNavVisible = true;
+    });
+    _resetShopCatalogScroll();
+  }
+
+  // Featured Horizontal Portrait Card (Clean Swiggy/Zomato style)
+  Widget _buildFeaturedShopCard(StoreShopItem shop) {
     final isOpen = shop.isOpenNow;
+    final subTag = shop.subCategories.isNotEmpty ? shop.subCategories.take(2).join(' • ') : shop.category;
 
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          if (shop.shopId == 'common-fresh-meat') {
-            _storeSelectedCategory = 'Fresh Meat';
-            _storeSelectedShopId = 'common-fresh-meat';
-            _freshMeatSelectedType = null;
-          } else if (shop.shopId == 'common-stationary') {
-            _storeSelectedCategory = 'Stationary';
-            _storeSelectedShopId = 'common-stationary';
-            _stationarySelectedType = null;
-          } else {
-            _storeSelectedShopId = shop.shopId;
-            _freshMeatSelectedType = null;
-            _stationarySelectedType = null;
-            _shopSelectedSubCategory = null;
-          }
-          _storeSearchQuery = '';
-          _storeSearchCtrl.clear();
-        });
-        _resetShopCatalogScroll();
-      },
+      onTap: () => _openShopFromCard(shop),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
+        width: 164,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFFE2E8F0)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Shop Cover Photo with Badges
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
                   child: SizedBox(
-                    height: 125,
+                    height: 112,
                     width: double.infinity,
                     child: _buildSmartImage(
                       shop.coverUrl,
@@ -7794,130 +7799,287 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
                   ),
                 ),
-                Container(
-                  height: 125,
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withOpacity(0.25),
-                        Colors.black.withOpacity(0.75),
+                // Rating pill top-left
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, size: 11, color: Colors.white),
+                        const SizedBox(width: 2),
+                        Text(
+                          shop.rating,
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white),
+                        ),
                       ],
                     ),
                   ),
                 ),
-                // Top Left: Rating & Distance
+                // Open/Closed pill top-right
                 Positioned(
                   top: 8,
-                  left: 10,
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.7),
-                          borderRadius: BorderRadius.circular(8),
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.94),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      isOpen ? '15 min' : 'Closed',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: isOpen ? const Color(0xFF0F172A) : const Color(0xFFDC2626),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          shop.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.star_rounded, size: 13, color: Color(0xFFFBBF24)),
-                            const SizedBox(width: 3),
-                            Text(shop.rating, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
-                          ],
+                        const SizedBox(height: 2),
+                        Text(
+                          subTag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFEA580C),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        const Icon(Icons.location_on_outlined, size: 12, color: Color(0xFF64748B)),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${shop.distanceKm} km',
+                          style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                        ),
+                        const Spacer(),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isOpen ? const Color(0xFF22C55E) : const Color(0xFFEF4444),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          isOpen ? 'Open' : 'Closed',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: isOpen ? const Color(0xFF15803D) : const Color(0xFFDC2626),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Modern Compact Horizontal-Split Store List Card
+  Widget _buildStoreCardItem(StoreShopItem shop) {
+    final isOpen = shop.isOpenNow;
+    final subTag = shop.subCategories.isNotEmpty ? shop.subCategories.take(2).join(' • ') : shop.category;
+
+    return GestureDetector(
+      onTap: () => _openShopFromCard(shop),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.035),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Left: Crisp Square Thumbnail with Rating Badge
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    width: 96,
+                    height: 96,
+                    child: _buildSmartImage(
+                      shop.coverUrl,
+                      fit: BoxFit.cover,
+                      fallback: Container(color: const Color(0xFF0F172A)),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 6,
+                  left: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A),
+                      borderRadius: BorderRadius.circular(7),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 4),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, size: 11, color: Colors.white),
+                        const SizedBox(width: 2),
+                        Text(
+                          shop.rating,
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 12),
+
+            // Right: Structured Details
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          shop.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.9),
-                          borderRadius: BorderRadius.circular(8),
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(6),
                         ),
-                        child: Text('${shop.distanceKm} km', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                        child: Text(
+                          '${shop.distanceKm} km',
+                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                // Top Right: Open / Closed Badge
-                Positioned(
-                  top: 8,
-                  right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: isOpen ? const Color(0xFF22C55E) : const Color(0xFFDC2626),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (isOpen) ...[
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Text(
-                          isOpen ? 'Open Now' : 'Closed',
-                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
-                        ),
-                      ],
+                  const SizedBox(height: 3),
+                  Text(
+                    '$subTag • ${shop.products.length} items',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFEA580C),
                     ),
                   ),
-                ),
-                // Bottom on Cover: Name & Landmark
-                Positioned(
-                  bottom: 8,
-                  left: 12,
-                  right: 12,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        shop.name,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        '📍 ${shop.landmark}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10.5, color: Colors.white.withOpacity(0.9)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            // Bottom info strip
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+                  const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.access_time_rounded, size: 13, color: Color(0xFF64748B)),
-                      const SizedBox(width: 4),
-                      Text(
-                        shop.hours.isNotEmpty ? shop.hours : '${shop.openTime} – ${shop.closeTime}',
-                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                      const Icon(Icons.location_on_outlined, size: 12, color: Color(0xFF64748B)),
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Text(
+                          shop.landmark,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                        ),
                       ),
                     ],
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFFFEDD5)),
-                    ),
-                    child: const Text('Direct Counter Price', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isOpen ? const Color(0xFF22C55E) : const Color(0xFFEF4444),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            isOpen ? 'Open • 15 min' : 'Closed',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: isOpen ? const Color(0xFF15803D) : const Color(0xFFDC2626),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'View Menu →',
+                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -7928,60 +8090,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // Reusable Filter Chip
-  Widget _buildFilterChip({
-    required String label,
-    required IconData icon,
-    Color? iconColor,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFFF7ED) : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isSelected ? const Color(0xFFFC8019) : const Color(0xFFE2E8F0),
-            width: isSelected ? 1.4 : 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.02),
-              blurRadius: 4,
-              offset: const Offset(0, 1),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: isSelected ? const Color(0xFFEA580C) : (iconColor ?? const Color(0xFF64748B)),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? const Color(0xFFEA580C) : const Color(0xFF334155),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── FLOATING BOTTOM NAVIGATION BAR (Matching screenshot exactly) ───────
+  // ── FLOATING BOTTOM NAVIGATION BAR (Delivery & History Only) ──────────────
   Widget _buildCustomerFloatingBottomBar() {
     return Container(
-      height: 56,
+      height: 54,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -7997,29 +8109,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       ),
       child: Row(
         children: [
-          // Left: Sparkle gradient button (Quick available riders / AI action)
-          GestureDetector(
-            onTap: _showAvailableRidersSheet,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: [Color(0xFF8B5CF6), Color(0xFF6366F1)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: const Icon(
-                Icons.auto_awesome_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-
           // 1. Delivery Tab
           Expanded(
             child: _buildBottomNavTabItem(
@@ -8032,10 +8121,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   _activeBottomNavTab = 'delivery';
                   _activeTab = 'buy';
                   _storeSelectedShopId = null;
+                  _isBottomNavVisible = true;
                 });
               },
             ),
           ),
+          const SizedBox(width: 4),
 
           // 2. History Tab
           Expanded(
@@ -8047,22 +8138,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               onTap: () {
                 setState(() {
                   _activeBottomNavTab = 'history';
-                });
-              },
-            ),
-          ),
-
-          // 3. Pick & Drop Tab
-          Expanded(
-            child: _buildBottomNavTabItem(
-              tabId: 'pickup',
-              icon: Icons.inventory_2_outlined,
-              label: 'Pick & Drop',
-              activeIconColor: const Color(0xFF38BDF8),
-              onTap: () {
-                setState(() {
-                  _activeBottomNavTab = 'pickup';
-                  _activeTab = 'pickup';
+                  _isBottomNavVisible = true;
                 });
               },
             ),
