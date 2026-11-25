@@ -76,6 +76,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String _storeSearchQuery = '';
   String _activeBottomNavTab = 'delivery'; // 'delivery' | 'history' | 'pickup'
   bool _isBottomNavVisible = true;
+  double? _storeDropLat;
+  double? _storeDropLng;
   final TextEditingController _storeSearchCtrl = TextEditingController();
   final ScrollController _shopCatalogScrollCtrl = ScrollController();
 
@@ -496,6 +498,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           _dropAddressCtrl.text = addressText;
           _buyDropCtrl.text = addressText;
           _buyDropSuggestions = [];
+          _storeDropLat = position.latitude;
+          _storeDropLng = position.longitude;
         }
       });
 
@@ -4267,7 +4271,57 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   // ==========================================
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_showTrackingModal) {
+          setState(() => _showTrackingModal = false);
+          return;
+        }
+        if (_showNotificationDrawer) {
+          setState(() => _showNotificationDrawer = false);
+          return;
+        }
+        if (_currentViewMode == 'customer') {
+          if (_storeSelectedShopId != null) {
+            if (_freshMeatSelectedType != null) {
+              setState(() => _freshMeatSelectedType = null);
+              return;
+            }
+            if (_stationarySelectedType != null) {
+              setState(() => _stationarySelectedType = null);
+              return;
+            }
+            setState(() {
+              _storeSelectedShopId = null;
+              _shopSelectedSubCategory = null;
+              _isBottomNavVisible = true;
+            });
+            return;
+          }
+          if (_storeSelectedCategory != null || _storeSearchQuery.isNotEmpty) {
+            setState(() {
+              _storeSelectedCategory = null;
+              _storeSearchQuery = '';
+              _storeSearchCtrl.clear();
+              _isBottomNavVisible = true;
+            });
+            return;
+          }
+          if (_activeBottomNavTab != 'delivery') {
+            setState(() {
+              _activeBottomNavTab = 'delivery';
+              _activeTab = 'buy';
+              _isBottomNavVisible = true;
+            });
+            return;
+          }
+        }
+        // Already at root Home screen -> close app cleanly
+        SystemNavigator.pop();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
@@ -4336,6 +4390,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Positioned.fill(child: _buildCustomerTrackingModal()),
           ],
         ),
+      ),
       ),
     );
   }
@@ -6605,17 +6660,24 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // Dropdown Bottom Sheet with 30% Left Category Sidebar & 70% Right Shop / Subcategory Pane
+  // Dropdown Bottom Sheet with 25% Left Category Sidebar & 75% Right Shop / Subcategory Pane
   Widget _buildCategoryDropdownModal(BuildContext ctx) {
-    // Default to currently selected category or Rice Shop
-    String activeModalCategory = _storeSelectedCategory ?? 'Rice Shop';
+    // Default to currently selected category or Fresh Meat
+    String activeModalCategory = _storeSelectedCategory ?? 'Fresh Meat';
 
     final categoriesList = [
       {
-        'id': 'Rice Shop',
-        'title': 'Rice Shops',
+        'id': 'Fresh Meat',
+        'title': 'Fresh Meat',
+        'sub': '4 Varieties',
+        'icon': '🥩',
+        'hasShops': false,
+      },
+      {
+        'id': 'Hotel',
+        'title': 'Hotels',
         'sub': '3 Stores',
-        'icon': '🌾',
+        'icon': '🍛',
         'hasShops': true,
       },
       {
@@ -6626,32 +6688,25 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'hasShops': true,
       },
       {
+        'id': 'Cafe',
+        'title': 'Cafe',
+        'sub': '1 Store',
+        'icon': '☕',
+        'hasShops': true,
+      },
+      {
         'id': 'Juice Shop',
-        'title': 'Juices',
+        'title': 'Juice',
         'sub': '2 Stores',
         'icon': '🧃',
         'hasShops': true,
       },
       {
-        'id': 'Hotel',
-        'title': 'Hotels',
+        'id': 'Rice Shop',
+        'title': 'Rice',
         'sub': '3 Stores',
-        'icon': '🍛',
+        'icon': '🌾',
         'hasShops': true,
-      },
-      {
-        'id': 'Grocery',
-        'title': 'Groceries',
-        'sub': '3 Stores',
-        'icon': '🛒',
-        'hasShops': true,
-      },
-      {
-        'id': 'Fresh Meat',
-        'title': 'Fresh Meat',
-        'sub': '4 Varieties',
-        'icon': '🥩',
-        'hasShops': false,
       },
       {
         'id': 'Stationary',
@@ -6659,6 +6714,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'sub': '4 Varieties',
         'icon': '📚',
         'hasShops': false,
+      },
+      {
+        'id': 'Grocery',
+        'title': 'Groceries',
+        'sub': '3 Stores',
+        'icon': '🛒',
+        'hasShops': true,
       },
     ];
 
@@ -6752,14 +6814,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ),
               const Divider(height: 1, color: Color(0xFFF1F5F9)),
 
-              // 2-Pane Split View: Left 30% Categories | Right 70% Shops / Product Categories
+              // 2-Pane Split View: Left 25% Categories | Right 75% Shops / Product Categories
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // ── LEFT 30% CATEGORY SIDEBAR ──
+                    // ── LEFT 25% CATEGORY SIDEBAR ──
                     Container(
-                      width: screenWidth * 0.30,
+                      width: screenWidth * 0.25,
                       decoration: const BoxDecoration(
                         color: Color(0xFFF8FAFC),
                         border: Border(right: BorderSide(color: Color(0xFFE2E8F0))),
@@ -7516,24 +7578,23 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // Helper: Orders shops so AJ Cool Bar is always #1 and Lazzy Cafe is always #2
+  // Helper: Orders shops: AJ Cool Bar, Lazzy Cafe, Al Saudia, Seenilala, Taj, then remaining
   List<StoreShopItem> _getOrderedShops(List<StoreShopItem> shops) {
     final list = List<StoreShopItem>.from(shops);
-    StoreShopItem? aj;
-    StoreShopItem? lazzy;
-
-    final ajIdx = list.indexWhere((s) => s.shopId == 'juice-aj');
-    if (ajIdx != -1) {
-      aj = list.removeAt(ajIdx);
-    }
-    final lazzyIdx = list.indexWhere((s) => s.shopId == 'cafe-lazzy');
-    if (lazzyIdx != -1) {
-      lazzy = list.removeAt(lazzyIdx);
-    }
-
+    const priorityIds = [
+      'juice-aj',
+      'cafe-lazzy',
+      'juice-alsaudia',
+      'bakery-seenilala',
+      'hotel-taj',
+    ];
     final result = <StoreShopItem>[];
-    if (aj != null) result.add(aj);
-    if (lazzy != null) result.add(lazzy);
+    for (final pid in priorityIds) {
+      final idx = list.indexWhere((s) => s.shopId == pid);
+      if (idx != -1) {
+        result.add(list.removeAt(idx));
+      }
+    }
     result.addAll(list);
     return result;
   }
@@ -10013,8 +10074,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   // 8. Slide-Over Bottom Sheet Cart & Checkout Drawer
   void _openStoreCartSheet() {
     final TextEditingController custNameCtrl = TextEditingController();
-    final TextEditingController custPhoneCtrl = TextEditingController(text: _primaryPhoneCtrl.text);
+    final rawPhone = _primaryPhoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+    final initialPhone = rawPhone.length > 10 ? rawPhone.substring(rawPhone.length - 10) : rawPhone;
+    final TextEditingController custPhoneCtrl = TextEditingController(text: initialPhone);
     final TextEditingController custAddrCtrl = TextEditingController(text: _dropAddressCtrl.text);
+    List<PlaceSuggestion> storeAddrSuggestions = [];
+    bool isFetchingStoreGps = false;
 
     showModalBottomSheet(
       context: context,
@@ -10269,97 +10334,247 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
                         const SizedBox(height: 10),
 
-                        // Delivery Address & Customer Contact with Old-Style Use GPS Button
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('DELIVERY ADDRESS (சேர்க்க வேண்டிய இடம்)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF334155), letterSpacing: 0.5)),
-                            GestureDetector(
-                              onTap: () async {
-                                await _detectCurrentGPS('storeDrop');
-                                custAddrCtrl.text = _dropAddressCtrl.text;
-                                setModalState(() {});
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE5F6DE),
-                                  border: Border.all(color: const Color(0xFFCBEDBC)),
-                                  borderRadius: BorderRadius.circular(9999),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: const [
-                                    Icon(Icons.location_searching, size: 11, color: Color(0xFF3A642B)),
-                                    SizedBox(width: 4),
-                                    Text('Use GPS', style: TextStyle(color: Color(0xFF3A642B), fontWeight: FontWeight.bold, fontSize: 10)),
-                                  ],
+                        // Delivery Address & Customer Contact Card
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'DELIVERY DETAILS',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF0F172A), letterSpacing: 0.5),
+                                  ),
+                                  if (_storeDropLat != null && _storeDropLng != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDCFCE7),
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: const Text(
+                                        '✓ GPS Pin Ready',
+                                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+
+                              // 1. Customer Name (UPPERCASE ONLY)
+                              TextField(
+                                controller: custNameCtrl,
+                                textCapitalization: TextCapitalization.characters,
+                                inputFormatters: [_UpperCaseTextFormatter()],
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                                decoration: InputDecoration(
+                                  hintText: 'CUSTOMER FULL NAME',
+                                  hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                                  prefixIcon: const Icon(Icons.person_outline_rounded, size: 18, color: Color(0xFF64748B)),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFC8019), width: 1.4)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
+                              const SizedBox(height: 10),
 
-                        TextField(
-                          controller: custNameCtrl,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                          decoration: InputDecoration(
-                            hintText: 'Customer Full Name',
-                            prefixIcon: const Icon(Icons.person_outline_rounded, size: 18),
-                            filled: true,
-                            fillColor: const Color(0xFFF8FAFC),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              // 2. Mobile Number (+91 default, 10 digits only)
+                              TextField(
+                                controller: custPhoneCtrl,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(10),
+                                ],
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A), letterSpacing: 0.6),
+                                decoration: InputDecoration(
+                                  hintText: '10-Digit Mobile Number',
+                                  hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8), letterSpacing: 0),
+                                  prefixIcon: Container(
+                                    margin: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF1F5F9),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Text(
+                                      '+91',
+                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                                    ),
+                                  ),
+                                  prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFC8019), width: 1.4)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+
+                              // 3. Delivery Address with Integrated GPS Button & Melapalayam Autocomplete
+                              TextField(
+                                controller: custAddrCtrl,
+                                maxLines: 2,
+                                minLines: 1,
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                                onChanged: (val) async {
+                                  _storeDropLat = null;
+                                  _storeDropLng = null;
+                                  final q = val.trim();
+                                  if (q.isEmpty) {
+                                    setModalState(() => storeAddrSuggestions = []);
+                                    return;
+                                  }
+                                  final matches = await LocationService.searchPlaces(q);
+                                  if (modalCtx.mounted) {
+                                    setModalState(() => storeAddrSuggestions = matches.take(5).toList());
+                                  }
+                                },
+                                decoration: InputDecoration(
+                                  hintText: 'Enter Melapalayam street / landmark...',
+                                  hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                                  prefixIcon: const Icon(Icons.location_on_outlined, size: 18, color: Color(0xFFEA580C)),
+                                  suffixIcon: GestureDetector(
+                                    onTap: isFetchingStoreGps
+                                        ? null
+                                        : () async {
+                                            setModalState(() => isFetchingStoreGps = true);
+                                            await _detectCurrentGPS('storeDrop');
+                                            if (modalCtx.mounted) {
+                                              custAddrCtrl.text = _dropAddressCtrl.text;
+                                              setModalState(() {
+                                                isFetchingStoreGps = false;
+                                                storeAddrSuggestions = [];
+                                              });
+                                            }
+                                          },
+                                    child: Container(
+                                      margin: const EdgeInsets.all(6),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE5F6DE),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (isFetchingStoreGps)
+                                            const SizedBox(
+                                              width: 12,
+                                              height: 12,
+                                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF15803D)),
+                                            )
+                                          else
+                                            const Icon(Icons.my_location_rounded, size: 13, color: Color(0xFF15803D)),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            isFetchingStoreGps ? 'Wait' : 'GPS',
+                                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFC8019), width: 1.4)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                ),
+                              ),
+
+                              // Live Melapalayam Places Suggestions
+                              if (storeAddrSuggestions.isNotEmpty)
+                                Container(
+                                  margin: const EdgeInsets.only(top: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    boxShadow: [
+                                      BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 3)),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    children: storeAddrSuggestions.map((s) {
+                                      return InkWell(
+                                        onTap: () {
+                                          custAddrCtrl.text = s.fullAddress;
+                                          _dropAddressCtrl.text = s.fullAddress;
+                                          _storeDropLat = s.lat;
+                                          _storeDropLng = s.lng;
+                                          setModalState(() => storeAddrSuggestions = []);
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                          child: Row(
+                                            children: [
+                                              const Icon(Icons.place_rounded, size: 15, color: Color(0xFFEA580C)),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(s.displayName, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                                                    Text(s.fullAddress, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ),
+
+                              const SizedBox(height: 8),
+
+                              // Quick Melapalayam Area Chips
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  {'label': 'Periya Pallivasal', 'lat': 8.7235, 'lng': 77.6910},
+                                  {'label': 'Hameempuram', 'lat': 8.7210, 'lng': 77.6940},
+                                  {'label': 'Bazaar Main Road', 'lat': 8.7225, 'lng': 77.6920},
+                                  {'label': 'Al-Ameen Nagar', 'lat': 8.7195, 'lng': 77.6895},
+                                ].map((area) {
+                                  return GestureDetector(
+                                    onTap: () {
+                                      custAddrCtrl.text = '${area['label']}, Melapalayam';
+                                      _storeDropLat = area['lat'] as double;
+                                      _storeDropLng = area['lng'] as double;
+                                      setModalState(() => storeAddrSuggestions = []);
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                                      ),
+                                      child: Text(
+                                        area['label'] as String,
+                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(height: 8),
-
-                        TextField(
-                          controller: custPhoneCtrl,
-                          keyboardType: TextInputType.phone,
-                          maxLength: 10,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                          decoration: InputDecoration(
-                            counterText: '',
-                            hintText: '10-Digit Mobile Phone',
-                            prefixIcon: const Icon(Icons.phone_outlined, size: 18),
-                            filled: true,
-                            fillColor: const Color(0xFFF8FAFC),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-
-                        TextField(
-                          controller: custAddrCtrl,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                          decoration: InputDecoration(
-                            hintText: 'Delivery Street / Landmark in Melapalayam',
-                            prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
-                            filled: true,
-                            fillColor: const Color(0xFFF8FAFC),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-
-                        // Quick Melapalayam Area Chips
-                        Wrap(
-                          spacing: 4,
-                          children: ['Bazaar Clock Tower', 'Hameempuram', 'Kurichi', 'Al-Ameen Nagar'].map((area) {
-                            return ActionChip(
-                              label: Text(area, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700)),
-                              backgroundColor: const Color(0xFFF1F5F9),
-                              padding: EdgeInsets.zero,
-                              onPressed: () {
-                                custAddrCtrl.text = area;
-                                setModalState(() {});
-                              },
-                            );
-                          }).toList(),
                         ),
 
                         const SizedBox(height: 12),
@@ -12899,5 +13114,12 @@ class _Circle270TextOutlinePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _Circle270TextOutlinePainter oldDelegate) {
     return oldDelegate.glowRadius != glowRadius;
+  }
+}
+
+class _UpperCaseTextFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    return newValue.copyWith(text: newValue.text.toUpperCase());
   }
 }
