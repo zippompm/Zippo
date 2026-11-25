@@ -997,3 +997,54 @@ exports.getRiderActiveStoreOrder = async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 };
+
+// 18. Get Single Store Order by ID (for Customer Live Tracking)
+exports.getStoreOrderById = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const order = await StoreOrder.findById(orderId).lean();
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    return res.status(200).json({ success: true, order });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// 19. Customer Cancel Store Order (Only allowed BEFORE a rider is assigned)
+exports.cancelStoreOrder = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const order = await StoreOrder.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    if (order.status !== 'PLACED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot cancel: A rider has already been assigned to this order.',
+      });
+    }
+
+    order.status = 'CANCELLED';
+    await order.save();
+
+    // Notify Shop Owner so they do not pack a cancelled order
+    notifyShopOwner(order.shopId, {
+      title: `❌ Order #${order.orderNumber} Cancelled`,
+      body: `Customer cancelled order #${order.orderNumber} before rider pickup.`,
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Order cancelled successfully.',
+      order,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};

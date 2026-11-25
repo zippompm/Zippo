@@ -100,6 +100,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   // Active Order (for live tracking modal)
   OrderModel? _activeOrder;
+  String? _activeStoreOrderDbId;
   bool _showTrackingModal = false;
   bool _showNotificationDrawer = false;
 
@@ -1080,15 +1081,61 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
   }
 
+  OrderModel _storeOrderJsonToOrderModel(Map<String, dynamic> ord) {
+    final stRaw = (ord['status'] ?? 'PLACED').toString();
+    String mappedStatus = 'ORDER_PLACED';
+    if (stRaw == 'ASSIGNED') mappedStatus = 'RIDER_ASSIGNED';
+    else if (stRaw == 'PICKED_UP') mappedStatus = 'ON_THE_WAY';
+    else if (stRaw == 'DELIVERED') mappedStatus = 'DELIVERED';
+    else if (stRaw == 'CANCELLED') mappedStatus = 'CANCELLED';
+
+    final items = (ord['items'] as List?) ?? [];
+    final itemsList = items.map((i) => '${i['qty']}x ${i['name']}').toList();
+    final riderMap = ord['rider'] is Map<String, dynamic> && (ord['rider']['name']?.toString().isNotEmpty ?? false)
+        ? Map<String, dynamic>.from(ord['rider'])
+        : null;
+
+    return OrderModel(
+      id: ord['_id']?.toString() ?? '',
+      orderNumber: ord['orderNumber']?.toString() ?? '',
+      customerName: ord['customer']?['name']?.toString() ?? 'Customer',
+      customerPhone: ord['customer']?['phone']?.toString() ?? '',
+      orderType: 'BUY_FOR_ME',
+      category: 'Store Order',
+      itemsList: itemsList,
+      shopName: ord['shopName']?.toString(),
+      budget: (ord['pricing']?['itemsTotal'] as num?)?.toDouble() ?? 0.0,
+      isUrgent: false,
+      pickupAddress: ord['shopName']?.toString() ?? 'Partner Store',
+      dropAddress: ord['customer']?['address']?.toString() ?? 'Melapalayam',
+      status: mappedStatus,
+      assignedRider: riderMap,
+      deliveryPin: ord['customerDeliveryPin']?.toString() ?? '0000',
+      isOtpBypassed: false,
+      estimatedDistanceKm: (ord['pricing']?['distanceKm'] as num?)?.toDouble() ?? 1.5,
+      fare: (ord['pricing']?['grandTotal'] as num?)?.toInt() ?? 0,
+      paymentMode: 'CASH',
+      createdAt: DateTime.tryParse(ord['createdAt']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+
   Future<void> _refreshActiveOrder() async {
     if (_activeOrder == null) return;
     try {
-      final updated = await _apiService.getOrderById(_activeOrder!.id);
+      final OrderModel updated;
+      if (_activeStoreOrderDbId != null && _activeOrder!.id == _activeStoreOrderDbId) {
+        final storeJson = await _apiService.getStoreOrderById(_activeStoreOrderDbId!);
+        if (storeJson == null) return;
+        updated = _storeOrderJsonToOrderModel(storeJson);
+      } else {
+        updated = await _apiService.getOrderById(_activeOrder!.id);
+      }
       if (mounted) {
         final wasCancelled = updated.isCancelled;
         final cancelReason = updated.cancellationReason ?? 'Cancelled by Rider';
         setState(() => _activeOrder = updated);
         if (updated.isDelivered || updated.isCancelled) {
+          _activeStoreOrderDbId = null;
           await PreferencesService.clearCustomerActiveOrderId();
           if (wasCancelled && _showTrackingModal) {
             _showCustomerOrderCancelledDialog(cancelReason);
@@ -1451,10 +1498,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _handleCustomerCancel() async {
     if (_activeOrder == null) return;
-    if (!_activeOrder!.canCancel) {
+    final isStoreOrder = _activeStoreOrderDbId != null && _activeOrder!.id == _activeStoreOrderDbId;
+    final canCancelNow = isStoreOrder
+        ? _activeOrder!.status == 'ORDER_PLACED'
+        : _activeOrder!.canCancel;
+
+    if (!canCancelNow) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cannot cancel: Rider has already purchased the item.'),
+        SnackBar(
+          content: Text(isStoreOrder
+              ? 'Cannot cancel: A rider has already been assigned.'
+              : 'Cannot cancel: Rider has already purchased the item.'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -1467,7 +1521,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Cancel Order?', style: TextStyle(fontWeight: FontWeight.bold)),
         content: const Text(
-          'Are you sure you want to cancel this order before rider confirmation?\n\n(ஆர்டரை ரத்து செய்ய விரும்புகிறீர்களா?)',
+          'Are you sure you want to cancel this order before a rider is assigned?',
           style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
         ),
         actions: [
@@ -1490,7 +1544,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     if (confirm != true) return;
 
     try {
-      await _apiService.cancelOrder(_activeOrder!.id);
+      if (isStoreOrder) {
+        final res = await _apiService.cancelStoreOrder(_activeStoreOrderDbId!);
+        if (res['success'] != true) {
+          throw Exception(res['message'] ?? 'Cannot cancel order');
+        }
+        _activeStoreOrderDbId = null;
+      } else {
+        await _apiService.cancelOrder(_activeOrder!.id);
+      }
       await PreferencesService.clearCustomerActiveOrderId();
       if (mounted) {
         setState(() {
@@ -6496,6 +6558,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       children: [
         Column(
           children: [
+            if (_activeOrder != null && !_activeOrder!.isDelivered && !_activeOrder!.isCancelled)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                child: _buildActiveOrderBanner(),
+              ),
+
             // Top Search Bar with Reduced Width & Category Dropdown (Chips row removed per user request)
             _buildStoreTopSearchBarWithDropdown(),
 
@@ -10108,7 +10176,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final TextEditingController custAddrCtrl = TextEditingController(text: _dropAddressCtrl.text);
     List<PlaceSuggestion> storeAddrSuggestions = [];
     bool isFetchingStoreGps = false;
-    String selectedPaymentMethod = 'Cash on Delivery'; // 'Cash on Delivery' | 'UPI'
     bool isPlacingStoreOrder = false;
 
     showModalBottomSheet(
@@ -10649,102 +10716,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   Text('₹$grandTotal', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFEA580C))),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        // Payment Method Selector: Cash on Delivery vs UPI Scanner
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'PAYMENT METHOD',
-                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF334155), letterSpacing: 0.5),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: GestureDetector(
-                                      onTap: () => setModalState(() => selectedPaymentMethod = 'Cash on Delivery'),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-                                        decoration: BoxDecoration(
-                                          color: selectedPaymentMethod == 'Cash on Delivery' ? const Color(0xFFFFF7ED) : Colors.white,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: selectedPaymentMethod == 'Cash on Delivery' ? const Color(0xFFFC8019) : const Color(0xFFCBD5E1),
-                                            width: selectedPaymentMethod == 'Cash on Delivery' ? 1.6 : 1.0,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            Icon(
-                                              Icons.payments_outlined,
-                                              size: 16,
-                                              color: selectedPaymentMethod == 'Cash on Delivery' ? const Color(0xFFEA580C) : const Color(0xFF64748B),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              'Cash (COD)',
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w800,
-                                                color: selectedPaymentMethod == 'Cash on Delivery' ? const Color(0xFFEA580C) : const Color(0xFF334155),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: GestureDetector(
-                                      onTap: () => setModalState(() => selectedPaymentMethod = 'UPI'),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-                                        decoration: BoxDecoration(
-                                          color: selectedPaymentMethod == 'UPI' ? const Color(0xFFF0FDF4) : Colors.white,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: selectedPaymentMethod == 'UPI' ? const Color(0xFF16A34A) : const Color(0xFFCBD5E1),
-                                            width: selectedPaymentMethod == 'UPI' ? 1.6 : 1.0,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            Icon(
-                                              Icons.qr_code_scanner_rounded,
-                                              size: 16,
-                                              color: selectedPaymentMethod == 'UPI' ? const Color(0xFF15803D) : const Color(0xFF64748B),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              'UPI Scanner',
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w800,
-                                                color: selectedPaymentMethod == 'UPI' ? const Color(0xFF15803D) : const Color(0xFF334155),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                              const SizedBox(height: 4),
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Payment Mode: Cash on Delivery (COD)',
+                                  style: TextStyle(fontSize: 10.5, color: Color(0xFF15803D), fontWeight: FontWeight.w800),
+                                ),
                               ),
                             ],
                           ),
@@ -10753,13 +10731,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
                   ),
 
-                  // Confirm Order Button
+                  // Confirm Order Button (Asks Confirmation before placing COD order)
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: selectedPaymentMethod == 'UPI' ? const Color(0xFF16A34A) : const Color(0xFFFC8019),
+                        backgroundColor: const Color(0xFFFC8019),
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -10784,44 +10762,64 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 return;
                               }
 
-                              if (selectedPaymentMethod == 'UPI') {
-                                setModalState(() => isPlacingStoreOrder = true);
-                                final upiRes = await _apiService.getActiveUpiScanner();
-                                if (!modalCtx.mounted) return;
-                                setModalState(() => isPlacingStoreOrder = false);
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (confirmCtx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                                  title: const Text(
+                                    'Confirm Your Order?',
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                                  ),
+                                  content: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Store: ${_storeCartShopName ?? 'Partner Store'}',
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text('Items: ${cartItems.length} item(s)', style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                                      Text('Address: $addr', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                                      const Divider(height: 16),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          const Text('Payable (Cash on Delivery):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                          Text('₹$grandTotal', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF16A34A))),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(confirmCtx, false),
+                                      child: const Text('Edit', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                                    ),
+                                    ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF16A34A),
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                      ),
+                                      onPressed: () => Navigator.pop(confirmCtx, true),
+                                      child: const Text('Confirm & Place Order', style: TextStyle(fontWeight: FontWeight.w800)),
+                                    ),
+                                  ],
+                                ),
+                              );
 
-                                final paidScanner = await _showDummyUpiScannerDialog(
-                                  amount: grandTotal,
-                                  scannerInfo: upiRes,
-                                );
-                                if (paidScanner == null || !modalCtx.mounted) return;
+                              if (confirmed != true || !modalCtx.mounted) return;
 
-                                await _submitStoreOrderToBackend(
-                                  sheetCtx: sheetCtx,
-                                  setModalState: setModalState,
-                                  setPlacing: (v) => isPlacingStoreOrder = v,
-                                  customerName: name,
-                                  customerPhone: '+91$phone',
-                                  customerAddr: addr,
-                                  paymentMethod: 'UPI',
-                                  upiDetails: {
-                                    'scannerIndex': paidScanner['index'],
-                                    'scannerId': paidScanner['id'],
-                                    'scannerLabel': paidScanner['label'],
-                                    'paymentStatus': 'PAID_DUMMY',
-                                  },
-                                );
-                              } else {
-                                await _submitStoreOrderToBackend(
-                                  sheetCtx: sheetCtx,
-                                  setModalState: setModalState,
-                                  setPlacing: (v) => isPlacingStoreOrder = v,
-                                  customerName: name,
-                                  customerPhone: '+91$phone',
-                                  customerAddr: addr,
-                                  paymentMethod: 'Cash on Delivery',
-                                );
-                              }
+                              await _submitStoreOrderToBackend(
+                                sheetCtx: sheetCtx,
+                                setModalState: setModalState,
+                                setPlacing: (v) => isPlacingStoreOrder = v,
+                                customerName: name,
+                                customerPhone: '+91$phone',
+                                customerAddr: addr,
+                                paymentMethod: 'Cash on Delivery',
+                              );
                             },
                       child: isPlacingStoreOrder
                           ? const SizedBox(
@@ -10830,9 +10828,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
                             )
                           : Text(
-                              selectedPaymentMethod == 'UPI'
-                                  ? 'Scan & Pay ₹$grandTotal →'
-                                  : 'Place COD Order • ₹$grandTotal →',
+                              'Place COD Order • ₹$grandTotal →',
                               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
                             ),
                     ),
@@ -11073,12 +11069,35 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       final deliveryPin = ord['customerDeliveryPin']?.toString() ?? '0000';
       final sName = ord['shopName']?.toString() ?? (_storeCartShopName ?? 'Partner Store');
       final finalTotal = (ord['pricing']?['grandTotal'] as num?)?.toInt() ?? _storeCartGrandTotal;
+      final orderModel = _storeOrderJsonToOrderModel(ord);
 
+      await PreferencesService.saveOrderToStore({
+        '_id': orderModel.id,
+        'orderNumber': orderModel.orderNumber,
+        'customerName': orderModel.customerName,
+        'customerPhone': orderModel.customerPhone,
+        'orderType': orderModel.orderType,
+        'category': orderModel.category,
+        'itemsList': orderModel.itemsList,
+        'shopName': orderModel.shopName,
+        'budget': orderModel.budget,
+        'pickupAddress': orderModel.pickupAddress,
+        'dropAddress': orderModel.dropAddress,
+        'status': orderModel.status,
+        'deliveryPin': orderModel.deliveryPin,
+        'fare': orderModel.fare,
+        'paymentMode': orderModel.paymentMode,
+        'createdAt': orderModel.createdAt.toIso8601String(),
+      });
+
+      if (!mounted) return;
       Navigator.pop(sheetCtx);
       setState(() {
         _storeCartItems.clear();
         _storeCartShopId = null;
         _storeCartShopName = null;
+        _activeOrder = orderModel;
+        _activeStoreOrderDbId = ord['_id']?.toString();
       });
       _showStoreOrderSuccessDialog(orderNumber, deliveryPin, sName, finalTotal);
     } else {
@@ -11154,17 +11173,37 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    ),
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Close', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                  ),
                 ),
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Got It', style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F172A),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      setState(() => _showTrackingModal = true);
+                      _refreshActiveOrder();
+                    },
+                    icon: const Icon(Icons.my_location_rounded, size: 16),
+                    label: const Text('Track Order →', style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -11679,38 +11718,48 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
                 // Cancellation Section
                 if (!_activeOrder!.isDelivered && !_activeOrder!.isCancelled)
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  Builder(
+                    builder: (_) {
+                      final isStore = _activeStoreOrderDbId != null && _activeOrder!.id == _activeStoreOrderDbId;
+                      final allowCancel = isStore ? _activeOrder!.status == 'ORDER_PLACED' : _activeOrder!.canCancel;
+                      return Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Order Cancellation', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF1E293B))),
-                            Text(
-                              _activeOrder!.canCancel ? 'Free before rider purchases item.' : '🔒 Locked: Item bought from shop.',
-                              style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Order Cancellation', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF1E293B))),
+                                  Text(
+                                    allowCancel
+                                        ? (isStore ? 'Free before a rider is assigned.' : 'Free before rider purchases item.')
+                                        : (isStore ? '🔒 Locked: Rider already assigned.' : '🔒 Locked: Item bought from shop.'),
+                                    style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: allowCancel ? const Color(0xFFFFF1F2) : const Color(0xFFE2E8F0),
+                                foregroundColor: allowCancel ? const Color(0xFFE11D48) : const Color(0xFF94A3B8),
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                              ),
+                              onPressed: allowCancel ? _handleCustomerCancel : null,
+                              child: const Text('Cancel', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                             ),
                           ],
                         ),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _activeOrder!.canCancel ? const Color(0xFFFFF1F2) : const Color(0xFFE2E8F0),
-                            foregroundColor: _activeOrder!.canCancel ? const Color(0xFFE11D48) : const Color(0xFF94A3B8),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
-                          ),
-                          onPressed: _activeOrder!.canCancel ? _handleCustomerCancel : null,
-                          child: const Text('Cancel', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
               ],
             ),

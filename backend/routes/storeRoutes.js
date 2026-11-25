@@ -20,6 +20,8 @@ const {
   getActiveUpiScanner,
   registerShopFcmToken,
   getRiderActiveStoreOrder,
+  getStoreOrderById,
+  cancelStoreOrder,
 } = require('../controllers/storeController');
 
 // 1. Shop Owner Authentication
@@ -43,6 +45,8 @@ router.post('/shops/:shopId/fcm-token', registerShopFcmToken);
 router.post('/orders', createStoreOrder);
 router.get('/orders/shop/:shopId', getShopOrders);
 router.get('/orders/customer/:phone', getCustomerOrders);
+router.get('/orders/:orderId', getStoreOrderById);
+router.post('/orders/:orderId/cancel', cancelStoreOrder);
 router.post('/orders/:orderId/verify-pickup', verifyPickupPin);
 
 // 5. Rider Pool Operations for Store Orders

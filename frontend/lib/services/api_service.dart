@@ -1194,4 +1194,35 @@ class ApiService {
       return {'success': false, 'message': e.toString().replaceAll('Exception: ', '')};
     }
   }
+
+  Future<Map<String, dynamic>?> getStoreOrderById(String orderId) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/store/orders/$orderId'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['order'] != null) {
+        return Map<String, dynamic>.from(data['order']);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>> cancelStoreOrder(String orderId) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/store/orders/$orderId/cancel'),
+            headers: _headers,
+          )
+          .timeout(const Duration(seconds: 10));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return data;
+      }
+      return {'success': false, 'message': data?['message'] ?? 'Cannot cancel order'};
+    } catch (e) {
+      return {'success': false, 'message': e.toString().replaceAll('Exception: ', '')};
+    }
+  }
 }
