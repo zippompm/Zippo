@@ -1372,11 +1372,12 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
     );
   }
 
+  // Strip Tamil script on Shop Portal side
   String _cleanDisplayTitle(String text, {int maxLen = 22}) {
-    if (text.length <= maxLen) return text;
     final noTamil = text
         .replaceAll(RegExp(r'\s*\([^\)]*[\u0B80-\u0BFF]+[^\)]*\)'), '')
         .replaceAll(RegExp(r'[\u0B80-\u0BFF]+'), '')
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim();
     return noTamil.isNotEmpty ? noTamil : text;
   }
@@ -1834,100 +1835,113 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
         final items = ord['items'] as List<dynamic>;
         final pinCtrl = ord['pinInputCtrl'] as TextEditingController;
 
-        return Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFFED7AA)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFFFEDD5)),
-                    ),
-                    child: Text('ORDER #${ord['orderId']}',
-                        style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFFEA580C))),
-                  ),
-                  Text('₹${ord['totalAmount']}',
-                      style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF0F172A))),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Customer: ${ord['customerName']} (${ord['customerPhone']})',
-                style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A)),
-              ),
-              const SizedBox(height: 8),
-
-              // Items to pack list
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
+        return InkWell(
+          onTap: () => _showShopOrderDetailsModal(ord),
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFFED7AA)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('ITEMS TO PACK:',
-                        style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF64748B),
-                            letterSpacing: 0.5)),
-                    const SizedBox(height: 4),
-                    ...items.map((i) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('• ${i['qty']}x ${i['name']}',
-                                style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF334155))),
-                            Text(
-                              '₹${(i['price'] as int) * (i['qty'] as int)}',
-                              style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A)),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF7ED),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFFFEDD5)),
+                      ),
+                      child: Text('ORDER #${ord['orderId']}',
+                          style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFFEA580C))),
+                    ),
+                    Text('₹${ord['totalAmount']}',
+                        style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF0F172A))),
                   ],
                 ),
-              ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Customer: ${ord['customerName']} (${ord['customerPhone']})',
+                        style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A)),
+                      ),
+                    ),
+                    const Text('Tap details →', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFEA580C))),
+                  ],
+                ),
+                const SizedBox(height: 8),
+
+                // Items to pack list
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('ITEMS TO PACK:',
+                          style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF64748B),
+                              letterSpacing: 0.5)),
+                      const SizedBox(height: 4),
+                      ...items.map((i) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text('• ${i['qty']}x ${_cleanDisplayTitle(i['name']?.toString() ?? '')}',
+                                    style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF334155))),
+                              ),
+                              Text(
+                                '₹${(i['price'] as num) * (i['qty'] as num)}',
+                                style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF0F172A)),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 12),
 
               // 4-Digit Pickup PIN Verification Card
@@ -2021,8 +2035,121 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
               ),
             ],
           ),
+        ),
         );
       },
+    );
+  }
+
+  void _showShopOrderDetailsModal(Map<String, dynamic> ord) {
+    final items = (ord['items'] as List<dynamic>?) ?? [];
+    final custPhone = ord['customerPhone']?.toString() ?? '';
+    final riderPhone = ord['riderPhone']?.toString() ?? '';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(999)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Order #${ord['orderId']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                  Text('₹${ord['totalAmount']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFEA580C))),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text('Payment: ${ord['paymentMethod'] ?? 'Cash on Delivery'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF15803D))),
+              const Divider(height: 20),
+              const Text('CUSTOMER DETAILS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF64748B))),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${ord['customerName']} ($custPhone)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                        Text('${ord['customerAddress'] ?? 'Melapalayam'}', style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                      ],
+                    ),
+                  ),
+                  if (custPhone.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.call_rounded, color: Color(0xFF16A34A)),
+                      onPressed: () => _callNumber(custPhone),
+                    ),
+                ],
+              ),
+              if ((ord['riderName']?.toString() ?? '').isNotEmpty) ...[
+                const Divider(height: 20),
+                const Text('ASSIGNED RIDER', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF64748B))),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('${ord['riderName']} ($riderPhone)', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                    if (riderPhone.isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.call_rounded, color: Color(0xFF2563EB)),
+                        onPressed: () => _callNumber(riderPhone),
+                      ),
+                  ],
+                ),
+              ],
+              const Divider(height: 20),
+              const Text('ITEMIZED ORDER LIST', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF64748B))),
+              const SizedBox(height: 6),
+              ...items.map((i) {
+                final qty = i['qty'] ?? 1;
+                final price = i['price'] ?? 0;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${qty}x ${_cleanDisplayTitle(i['name']?.toString() ?? '')}',
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                        ),
+                      ),
+                      Text('₹${(price as num) * (qty as num)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                    ],
+                  ),
+                );
+              }),
+              const Divider(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Shop Pickup PIN:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF92400E))),
+                  Text('${ord['shopPickupPin'] ?? '----'}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFEA580C), letterSpacing: 2)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -2149,7 +2276,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  prod.name,
+                                  _cleanDisplayTitle(prod.name),
                                   style: const TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
