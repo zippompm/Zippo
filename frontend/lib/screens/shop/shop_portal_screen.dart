@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/store_v2_data.dart';
 
@@ -611,6 +612,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
   final TextEditingController _searchCtrl = TextEditingController();
   String _productSearchQuery = '';
   bool _showFullDetails = false;
+  bool _isPortalHeaderCollapsed = false;
 
   // Mock active live orders for shop testing
   List<Map<String, dynamic>> _liveOrders = [];
@@ -1201,12 +1203,29 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
               ),
             ),
 
-          // ── Top Shop Name & Details Header Card ──────────────────────────
-          _buildShopHeaderCard(),
+          // ── Top Shop Name & Details Header Card (Collapses smoothly on scroll) ──
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 240),
+            sizeCurve: Curves.easeOutCubic,
+            crossFadeState: _isPortalHeaderCollapsed
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            firstChild: _buildShopHeaderCard(),
+            secondChild: _buildCompactShopHeaderStrip(),
+          ),
 
           // ── 3 Tabs: Live Orders, Catalog & Stock, Handover History ───────
           Container(
-            color: Colors.white,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
             child: TabBar(
               controller: _tabController,
               labelColor: const Color(0xFFEA580C),
@@ -1223,18 +1242,115 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
             ),
           ),
 
-          // ── Tab Views ───────────────────────────────────────────────────
+          // ── Tab Views (Scroll bottom-to-top collapses header for full catalog view) ──
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildLiveOrdersTab(),
-                _buildCatalogStockTab(),
-                _buildHandoverHistoryTab(),
-              ],
+            child: NotificationListener<UserScrollNotification>(
+              onNotification: (notification) {
+                if (notification.metrics.axis == Axis.vertical) {
+                  if (notification.direction == ScrollDirection.reverse) {
+                    if (!_isPortalHeaderCollapsed) {
+                      setState(() => _isPortalHeaderCollapsed = true);
+                    }
+                  } else if (notification.direction == ScrollDirection.forward) {
+                    if (_isPortalHeaderCollapsed) {
+                      setState(() => _isPortalHeaderCollapsed = false);
+                    }
+                  }
+                }
+                return false;
+              },
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildLiveOrdersTab(),
+                  _buildCatalogStockTab(),
+                  _buildHandoverHistoryTab(),
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // ── Compact Collapsed Header Strip (Shown when scrolling bottom-to-top) ──
+  Widget _buildCompactShopHeaderStrip() {
+    final isOpen = _shop.isOpenNow;
+    return GestureDetector(
+      onTap: () => setState(() => _isPortalHeaderCollapsed = false),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+          ),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                width: 28,
+                height: 28,
+                child: _buildSmartImage(
+                  _shop.coverUrl,
+                  fit: BoxFit.cover,
+                  fallback: Container(
+                    color: const Color(0xFF334155),
+                    child: const Icon(Icons.store, color: Colors.white, size: 16),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _shop.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: isOpen
+                    ? const Color(0xFF22C55E).withOpacity(0.2)
+                    : const Color(0xFFEF4444).withOpacity(0.2),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isOpen ? const Color(0xFF22C55E) : const Color(0xFFEF4444),
+                ),
+              ),
+              child: Text(
+                isOpen ? 'OPEN' : 'CLOSED',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w900,
+                  color: isOpen ? const Color(0xFF4ADE80) : const Color(0xFFFCA5A5),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.keyboard_arrow_down_rounded,
+                color: Color(0xFF94A3B8), size: 18),
+          ],
+        ),
       ),
     );
   }
@@ -1821,24 +1937,41 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
       grouped.putIfAbsent(sub, () => []).add(p);
     }
 
-    return Column(
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
       children: [
-        // Search bar
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+        // Scrollable Search Bar
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.03),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: TextField(
             controller: _searchCtrl,
-            style: const TextStyle(fontSize: 12.5),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: 'Filter items in your shop catalog...',
-              prefixIcon: const Icon(Icons.search, size: 18),
+              hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+              prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF64748B)),
               filled: true,
               fillColor: Colors.white,
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFFC8019), width: 1.5),
               ),
             ),
             onChanged: (val) =>
@@ -1846,10 +1979,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
           ),
         ),
 
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(14),
-            children: grouped.entries.map((entry) {
+        ...grouped.entries.map((entry) {
               final subCat = entry.key;
               final items = entry.value;
 
@@ -1996,8 +2126,6 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                 ],
               );
             }).toList(),
-          ),
-        ),
       ],
     );
   }

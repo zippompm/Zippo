@@ -4705,8 +4705,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       children: [
         Column(
           children: [
-            // Dedicated Top Shop Header (Custom styling, shop details, live search)
-            _buildDedicatedShopTopBar(shop, isOpen),
+            // Dedicated Top Shop Header (Collapses smoothly when scrolling bottom-to-top)
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 240),
+              sizeCurve: Curves.easeOutCubic,
+              crossFadeState: _isBottomNavVisible
+                  ? CrossFadeState.showFirst
+                  : CrossFadeState.showSecond,
+              firstChild: _buildDedicatedShopTopBar(shop, isOpen),
+              secondChild: _buildCompactDedicatedShopTopBar(shop, isOpen),
+            ),
 
             // Products directly below the dedicated shop header
             Expanded(
@@ -4718,7 +4726,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         // Floating Bottom-Right MENU Button (inside shop)
         Positioned(
           right: 16,
-          bottom: _storeCartItems.isNotEmpty ? 84 : 20,
+          bottom: _storeCartItems.isNotEmpty
+              ? (_isBottomNavVisible ? 135 : 80)
+              : (_isBottomNavVisible ? 74 : 20),
           child: _buildFloatingMenuButton(),
         ),
 
@@ -4727,10 +4737,79 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           Positioned(
             left: 14,
             right: 14,
-            bottom: 14,
+            bottom: _isBottomNavVisible ? 74 : 14,
             child: _buildFloatingCartBar(),
           ),
       ],
+    );
+  }
+
+  Widget _buildCompactDedicatedShopTopBar(StoreShopItem shop, bool isOpen) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(18),
+          bottomRight: Radius.circular(18),
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(14, MediaQuery.of(context).padding.top + 6, 14, 10),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _storeSelectedShopId = null;
+                _freshMeatSelectedType = null;
+                _stationarySelectedType = null;
+                _shopSelectedSubCategory = null;
+                _storeSearchQuery = '';
+                _storeSearchCtrl.clear();
+                _isBottomNavVisible = true;
+              });
+            },
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 18),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              shop.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: isOpen ? const Color(0xFF22C55E).withOpacity(0.2) : const Color(0xFFEF4444).withOpacity(0.2),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: isOpen ? const Color(0xFF22C55E) : const Color(0xFFEF4444)),
+            ),
+            child: Text(
+              isOpen ? 'OPEN' : 'CLOSED',
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w900,
+                color: isOpen ? const Color(0xFF4ADE80) : const Color(0xFFFCA5A5),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -4998,6 +5077,75 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
+  // Compact Customer Header Strip (Shown when scrolling bottom-to-top)
+  Widget _buildCompactCustomerHeader() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(18),
+          bottomRight: Radius.circular(18),
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'ZIPPO',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEA580C),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'மேலப்பாளையம்',
+                  style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _activeRidersCount > 0 ? const Color(0xFF22C55E) : const Color(0xFF94A3B8),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '$_activeRidersCount Online',
+                style: TextStyle(
+                  color: _activeRidersCount > 0 ? const Color(0xFFA7DF92) : Colors.white70,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   // ----------------------------------------------------
   // 2. VIEW A: CUSTOMER GUEST VIEW
   // ----------------------------------------------------
@@ -5007,8 +5155,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
     return Column(
       children: [
-        // Customer Header With Organic Modern Curve
-        Container(
+        // Customer Header With Organic Modern Curve (Collapses smoothly on scroll)
+        AnimatedCrossFade(
+          duration: const Duration(milliseconds: 240),
+          sizeCurve: Curves.easeOutCubic,
+          crossFadeState: _isBottomNavVisible
+              ? CrossFadeState.showFirst
+              : CrossFadeState.showSecond,
+          secondChild: _buildCompactCustomerHeader(),
+          firstChild: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF162A1A)],
@@ -5292,6 +5447,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ),
             ],
           ),
+        ),
         ),
 
         // Scrollable Form Body: Buy For Me uses try.html experience, Pick and Deliver uses existing old UI
