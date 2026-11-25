@@ -17,6 +17,9 @@ const {
   claimStoreOrder,
   completeStoreOrder,
   getCustomerOrders,
+  getActiveUpiScanner,
+  registerShopFcmToken,
+  getRiderActiveStoreOrder,
 } = require('../controllers/storeController');
 
 // 1. Shop Owner Authentication
@@ -34,7 +37,9 @@ router.post('/upload', uploadMedia);
 // 3. Online Rider Availability Count
 router.get('/riders/online-count', getOnlineRidersCount);
 
-// 4. Store Orders Lifecycle
+// 4. Store Orders Lifecycle & Rotating UPI Scanner
+router.get('/upi-scanner', getActiveUpiScanner);
+router.post('/shops/:shopId/fcm-token', registerShopFcmToken);
 router.post('/orders', createStoreOrder);
 router.get('/orders/shop/:shopId', getShopOrders);
 router.get('/orders/customer/:phone', getCustomerOrders);
@@ -42,6 +47,7 @@ router.post('/orders/:orderId/verify-pickup', verifyPickupPin);
 
 // 5. Rider Pool Operations for Store Orders
 router.get('/orders/rider/pool', getRiderStorePool);
+router.get('/orders/rider/:riderId/active', getRiderActiveStoreOrder);
 router.post('/orders/:orderId/claim', claimStoreOrder);
 router.post('/orders/:orderId/complete', completeStoreOrder);
 

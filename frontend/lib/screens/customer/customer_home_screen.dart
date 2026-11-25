@@ -116,6 +116,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   bool _isRiderOnline = true;
   bool _isRiderLoading = false;
   List<OrderModel> _riderPoolOrders = [];
+  List<Map<String, dynamic>> _riderStorePoolOrders = [];
+  Map<String, dynamic>? _riderActiveStoreOrder;
   OrderModel? _riderActiveTrip;
   final TextEditingController _riderOtpCtrl = TextEditingController();
   String _riderTab = 'active'; // 'active' | 'completed'
@@ -1597,7 +1599,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _fetchRiderPool() async {
     try {
-      final pool = await _apiService.getAvailableOrders();
+      final results = await Future.wait([
+        _apiService.getAvailableOrders(),
+        _apiService.getRiderStorePool(),
+        if (_loggedInRider != null) _apiService.getRiderActiveStoreOrder(_loggedInRider!.id),
+      ]);
+      final pool = results[0] as List<OrderModel>;
+      final storePool = results[1] as List<Map<String, dynamic>>;
+      final activeStore = results.length > 2 ? results[2] as Map<String, dynamic>? : null;
+
       if (mounted) {
         if (_currentViewMode == 'rider' && _isRiderLoggedIn && _isRiderOnline) {
           final previousIds = _riderPoolOrders.map((o) => o.id).toSet();
@@ -1628,7 +1638,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             );
           }
         }
-        setState(() => _riderPoolOrders = pool);
+        setState(() {
+          _riderPoolOrders = pool;
+          _riderStorePoolOrders = storePool;
+          _riderActiveStoreOrder = activeStore;
+        });
       }
     } catch (_) {}
   }
@@ -10088,6 +10102,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final TextEditingController custAddrCtrl = TextEditingController(text: _dropAddressCtrl.text);
     List<PlaceSuggestion> storeAddrSuggestions = [];
     bool isFetchingStoreGps = false;
+    String selectedPaymentMethod = 'Cash on Delivery'; // 'Cash on Delivery' | 'UPI'
+    bool isPlacingStoreOrder = false;
 
     showModalBottomSheet(
       context: context,
@@ -10627,10 +10643,102 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   Text('₹$grandTotal', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFEA580C))),
                                 ],
                               ),
-                              const SizedBox(height: 2),
-                              const Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text('Payment: Cash on Delivery (COD) / UPI on Delivery', style: TextStyle(fontSize: 9.5, color: Color(0xFF15803D), fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Payment Method Selector: Cash on Delivery vs UPI Scanner
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'PAYMENT METHOD',
+                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF334155), letterSpacing: 0.5),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () => setModalState(() => selectedPaymentMethod = 'Cash on Delivery'),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                                        decoration: BoxDecoration(
+                                          color: selectedPaymentMethod == 'Cash on Delivery' ? const Color(0xFFFFF7ED) : Colors.white,
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: selectedPaymentMethod == 'Cash on Delivery' ? const Color(0xFFFC8019) : const Color(0xFFCBD5E1),
+                                            width: selectedPaymentMethod == 'Cash on Delivery' ? 1.6 : 1.0,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.payments_outlined,
+                                              size: 16,
+                                              color: selectedPaymentMethod == 'Cash on Delivery' ? const Color(0xFFEA580C) : const Color(0xFF64748B),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              'Cash (COD)',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: selectedPaymentMethod == 'Cash on Delivery' ? const Color(0xFFEA580C) : const Color(0xFF334155),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () => setModalState(() => selectedPaymentMethod = 'UPI'),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                                        decoration: BoxDecoration(
+                                          color: selectedPaymentMethod == 'UPI' ? const Color(0xFFF0FDF4) : Colors.white,
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: selectedPaymentMethod == 'UPI' ? const Color(0xFF16A34A) : const Color(0xFFCBD5E1),
+                                            width: selectedPaymentMethod == 'UPI' ? 1.6 : 1.0,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.qr_code_scanner_rounded,
+                                              size: 16,
+                                              color: selectedPaymentMethod == 'UPI' ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              'UPI Scanner',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: selectedPaymentMethod == 'UPI' ? const Color(0xFF15803D) : const Color(0xFF334155),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -10645,61 +10753,82 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFC8019),
+                        backgroundColor: selectedPaymentMethod == 'UPI' ? const Color(0xFF16A34A) : const Color(0xFFFC8019),
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
-                      onPressed: () {
-                        final name = custNameCtrl.text.trim();
-                        final phone = custPhoneCtrl.text.trim();
-                        final addr = custAddrCtrl.text.trim();
+                      onPressed: isPlacingStoreOrder
+                          ? null
+                          : () async {
+                              final name = custNameCtrl.text.trim();
+                              final phone = custPhoneCtrl.text.trim();
+                              final addr = custAddrCtrl.text.trim();
 
-                        if (phone.length < 10) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('⚠️ Please enter a valid 10-digit phone number'), backgroundColor: Colors.redAccent),
-                          );
-                          return;
-                        }
-                        if (addr.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('⚠️ Please enter your delivery address in Melapalayam'), backgroundColor: Colors.redAccent),
-                          );
-                          return;
-                        }
+                              if (phone.length < 10) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('⚠️ Please enter a valid 10-digit phone number'), backgroundColor: Colors.redAccent),
+                                );
+                                return;
+                              }
+                              if (addr.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('⚠️ Please enter your delivery address in Melapalayam'), backgroundColor: Colors.redAccent),
+                                );
+                                return;
+                              }
 
-                        // Rider Availability Pre-check
-                        if (_activeRidersCount == 0 && !_isRiderOnline) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('⚠️ All ZIPPO riders are currently busy. Please try again shortly.'),
-                              backgroundColor: Colors.redAccent,
+                              if (selectedPaymentMethod == 'UPI') {
+                                setModalState(() => isPlacingStoreOrder = true);
+                                final upiRes = await _apiService.getActiveUpiScanner();
+                                if (!modalCtx.mounted) return;
+                                setModalState(() => isPlacingStoreOrder = false);
+
+                                final paidScanner = await _showDummyUpiScannerDialog(
+                                  amount: grandTotal,
+                                  scannerInfo: upiRes,
+                                );
+                                if (paidScanner == null || !modalCtx.mounted) return;
+
+                                await _submitStoreOrderToBackend(
+                                  sheetCtx: sheetCtx,
+                                  setModalState: setModalState,
+                                  setPlacing: (v) => isPlacingStoreOrder = v,
+                                  customerName: name,
+                                  customerPhone: '+91$phone',
+                                  customerAddr: addr,
+                                  paymentMethod: 'UPI',
+                                  upiDetails: {
+                                    'scannerIndex': paidScanner['index'],
+                                    'scannerId': paidScanner['id'],
+                                    'scannerLabel': paidScanner['label'],
+                                    'paymentStatus': 'PAID_DUMMY',
+                                  },
+                                );
+                              } else {
+                                await _submitStoreOrderToBackend(
+                                  sheetCtx: sheetCtx,
+                                  setModalState: setModalState,
+                                  setPlacing: (v) => isPlacingStoreOrder = v,
+                                  customerName: name,
+                                  customerPhone: '+91$phone',
+                                  customerAddr: addr,
+                                  paymentMethod: 'Cash on Delivery',
+                                );
+                              }
+                            },
+                      child: isPlacingStoreOrder
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
+                            )
+                          : Text(
+                              selectedPaymentMethod == 'UPI'
+                                  ? 'Scan & Pay ₹$grandTotal →'
+                                  : 'Place COD Order • ₹$grandTotal →',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
                             ),
-                          );
-                          return;
-                        }
-
-                        // Generate random 4-digit Customer Delivery PIN & Shop Pickup PIN
-                        final rng = math.Random();
-                        final deliveryPin = (1000 + rng.nextInt(9000)).toString();
-                        final orderId = 'ZIP-STR-${rng.nextInt(90000) + 10000}';
-                        final sName = _storeCartShopName ?? 'Partner Store';
-                        final finalTotal = grandTotal;
-
-                        Navigator.pop(sheetCtx);
-
-                        setState(() {
-                          _storeCartItems.clear();
-                          _storeCartShopId = null;
-                          _storeCartShopName = null;
-                        });
-
-                        _showStoreOrderSuccessDialog(orderId, deliveryPin, sName, finalTotal);
-                      },
-                      child: Text(
-                        'Place Order • ₹$grandTotal →',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
-                      ),
                     ),
                   ),
                 ],
@@ -10709,6 +10838,201 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         );
       },
     );
+  }
+
+  // Dummy UPI Scanner Dialog (Rotates every 10 UPI orders across 3+ scanners)
+  Future<Map<String, dynamic>?> _showDummyUpiScannerDialog({
+    required int amount,
+    required Map<String, dynamic> scannerInfo,
+  }) async {
+    final scanner = (scannerInfo['scanner'] as Map<String, dynamic>?) ??
+        {
+          'index': 0,
+          'id': 'zippo.mpm1@dummyupi',
+          'label': 'ZIPPO UPI Scanner #1 (Primary)',
+          'accountTag': 'Account 1 (0–9)',
+        };
+    final usedInSlot = scannerInfo['usedInSlot'] ?? 0;
+    final maxPerSlot = scannerInfo['maxPerSlot'] ?? 10;
+
+    return showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dlgCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDCFCE7),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.qr_code_scanner_rounded, color: Color(0xFF15803D), size: 22),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Scan & Pay via UPI',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: const Color(0xFFFDE68A)),
+              ),
+              child: Text(
+                'DUMMY SCANNER • ${scanner['accountTag'] ?? 'Slot'} ($usedInSlot/$maxPerSlot)',
+                style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFB45309)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF16A34A), width: 2),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 12, offset: const Offset(0, 4)),
+                ],
+              ),
+              child: Column(
+                children: [
+                  const Icon(Icons.qr_code_2_rounded, size: 140, color: Color(0xFF0F172A)),
+                  const SizedBox(height: 8),
+                  Text(
+                    '₹$amount',
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF15803D)),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    scanner['label']?.toString() ?? 'ZIPPO UPI Scanner',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                    textAlign: TextAlign.center,
+                  ),
+                  Text(
+                    'UPI ID: ${scanner['id']}',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Scan this QR with any UPI app (GPay / PhonePe / Paytm) and tap confirm below to place your order.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: Color(0xFF475569), height: 1.35),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, null),
+            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF16A34A),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
+            onPressed: () => Navigator.pop(dlgCtx, scanner),
+            icon: const Icon(Icons.check_circle_rounded, size: 18),
+            label: const Text('I Have Paid • Place Order', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Submit Store Order to Backend (Notifies Riders + Particular Shop)
+  Future<void> _submitStoreOrderToBackend({
+    required BuildContext sheetCtx,
+    required StateSetter setModalState,
+    required void Function(bool) setPlacing,
+    required String customerName,
+    required String customerPhone,
+    required String customerAddr,
+    required String paymentMethod,
+    Map<String, dynamic>? upiDetails,
+  }) async {
+    final shopId = _storeCartShopId;
+    if (shopId == null || _storeCartItems.isEmpty) return;
+
+    setModalState(() => setPlacing(true));
+
+    final shop = _storeShops.firstWhere(
+      (s) => s.shopId == shopId,
+      orElse: () => _storeShops.first,
+    );
+    final fcmToken = await PreferencesService.getFcmToken();
+    final itemsPayload = _storeCartItems.values.map((item) {
+      return {
+        'productId': item['productId'],
+        'name': item['productName'],
+        'weightKey': item['weight'],
+        'price': item['price'],
+        'qty': item['qty'],
+        'isHeavy': item['isHeavy'],
+      };
+    }).toList();
+
+    final payload = {
+      'shopId': shopId,
+      'customer': {
+        'name': customerName.isNotEmpty ? customerName : 'CUSTOMER',
+        'phone': customerPhone,
+        'address': customerAddr,
+        'area': 'Melapalayam',
+        'dropCoords': {
+          'lat': _storeDropLat,
+          'lng': _storeDropLng,
+        },
+      },
+      if (fcmToken != null && fcmToken.isNotEmpty) 'customerFcmToken': fcmToken,
+      'items': itemsPayload,
+      'distanceKm': shop.distanceKm,
+      'paymentMethod': paymentMethod,
+      if (upiDetails != null) 'upiDetails': upiDetails,
+    };
+
+    final res = await _apiService.createStoreOrder(payload);
+
+    if (!mounted) return;
+    setModalState(() => setPlacing(false));
+
+    if (res['success'] == true && res['order'] != null) {
+      final ord = res['order'] as Map<String, dynamic>;
+      final orderNumber = ord['orderNumber']?.toString() ?? 'STR-ORDER';
+      final deliveryPin = ord['customerDeliveryPin']?.toString() ?? '0000';
+      final sName = ord['shopName']?.toString() ?? (_storeCartShopName ?? 'Partner Store');
+      final finalTotal = (ord['pricing']?['grandTotal'] as num?)?.toInt() ?? _storeCartGrandTotal;
+
+      Navigator.pop(sheetCtx);
+      setState(() {
+        _storeCartItems.clear();
+        _storeCartShopId = null;
+        _storeCartShopName = null;
+      });
+      _showStoreOrderSuccessDialog(orderNumber, deliveryPin, sName, finalTotal);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('⚠️ ${res['message'] ?? 'Could not place order. Check connection & online riders.'}'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   // 9. Order Success Dialog with 4-Digit Customer Delivery PIN
@@ -11964,14 +12288,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     borderRadius: BorderRadius.circular(9999),
                   ),
                   child: Text(
-                    '${_riderPoolOrders.length} Open',
+                    '${_riderPoolOrders.length + _riderStorePoolOrders.length} Open',
                     style: const TextStyle(color: Color(0xFF3A642B), fontWeight: FontWeight.w900, fontSize: 11),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            if (_riderPoolOrders.isEmpty)
+            if (_riderActiveStoreOrder != null) ...[
+              _buildRiderActiveStoreOrderCard(_riderActiveStoreOrder!),
+              const SizedBox(height: 12),
+            ],
+            if (_riderPoolOrders.isEmpty && _riderStorePoolOrders.isEmpty && _riderActiveStoreOrder == null)
               Container(
                 padding: const EdgeInsets.all(32),
                 decoration: BoxDecoration(
@@ -11991,11 +12319,284 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   ],
                 ),
               )
-            else
+            else ...[
+              ..._riderStorePoolOrders.map((so) => _buildRiderStorePoolCard(so)),
               ..._riderPoolOrders.map((order) => _buildRiderPoolOrderCard(order)),
+            ],
           ],
         ],
       ],
+    );
+  }
+
+  Widget _buildRiderStorePoolCard(Map<String, dynamic> so) {
+    final items = (so['items'] as List?) ?? [];
+    final itemsText = items.map((i) => '${i['qty']}x ${i['name']}').join(', ');
+    final grandTotal = so['pricing']?['grandTotal'] ?? 0;
+    final paymentMethod = so['paymentMethod']?.toString() ?? 'Cash on Delivery';
+    final isUpi = paymentMethod.toUpperCase().contains('UPI');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFFED7AA), width: 1.5),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 3)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '🛒 STORE #${so['orderNumber']}',
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFFEA580C)),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isUpi ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  isUpi ? 'UPI PAID • ₹$grandTotal' : 'COD • ₹$grandTotal',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    color: isUpi ? const Color(0xFF15803D) : const Color(0xFFB45309),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            so['shopName']?.toString() ?? 'Partner Shop',
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            itemsText,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF64748B)),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  'Drop: ${so['customer']?['address'] ?? 'Melapalayam'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F172A),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                padding: const EdgeInsets.symmetric(vertical: 11),
+              ),
+              onPressed: () async {
+                if (_loggedInRider == null) return;
+                final res = await _apiService.claimStoreOrder(
+                  so['_id'].toString(),
+                  _loggedInRider!.id,
+                  riderName: _loggedInRider!.name,
+                  riderPhone: _loggedInRider!.phone,
+                );
+                if (!mounted) return;
+                if (res['success'] == true) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('✅ Store order accepted! Customer & Shop notified.'),
+                      backgroundColor: Color(0xFF16A34A),
+                    ),
+                  );
+                  _fetchRiderPool();
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
+                  );
+                }
+              },
+              child: const Text('Accept & Pick from Shop →', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRiderActiveStoreOrderCard(Map<String, dynamic> so) {
+    final status = so['status']?.toString() ?? 'ASSIGNED';
+    final isPicked = status == 'PICKED_UP';
+    final pickupPin = so['shopPickupPin']?.toString() ?? '----';
+    final custPhone = so['customer']?['phone']?.toString() ?? '';
+    final grandTotal = so['pricing']?['grandTotal'] ?? 0;
+    final paymentMethod = so['paymentMethod']?.toString() ?? 'Cash on Delivery';
+    final isUpi = paymentMethod.toUpperCase().contains('UPI');
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F172A),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 12)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'ACTIVE STORE • #${so['orderNumber']}',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFFB923C)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isPicked ? const Color(0xFF22C55E) : const Color(0xFF3B82F6),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  isPicked ? 'PICKED UP' : 'GO TO SHOP',
+                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            so['shopName']?.toString() ?? 'Partner Shop',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Customer: ${so['customer']?['name'] ?? ''} • ${so['customer']?['address'] ?? ''}',
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1)),
+          ),
+          const SizedBox(height: 8),
+          if (!isPicked)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E293B),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFB923C)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Show Shop Pickup PIN:', style: TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.bold)),
+                  Text(pickupPin, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFFB923C), letterSpacing: 3)),
+                ],
+              ),
+            )
+          else ...[
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E293B),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    isUpi ? 'UPI Paid ✓' : 'Collect Cash (COD): ₹$grandTotal',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      color: isUpi ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24),
+                    ),
+                  ),
+                  if (custPhone.isNotEmpty)
+                    GestureDetector(
+                      onTap: () => launchUrl(Uri.parse('tel:$custPhone')),
+                      child: const Icon(Icons.phone_in_talk_rounded, color: Color(0xFF4ADE80), size: 20),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF22C55E),
+                  foregroundColor: const Color(0xFF0F172A),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () => _openCompleteStoreOrderDialog(so['_id'].toString()),
+                child: const Text('Complete Delivery (Enter Customer PIN)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _openCompleteStoreOrderDialog(String orderId) {
+    final pinCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Enter Customer Delivery PIN', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+        content: TextField(
+          controller: pinCtrl,
+          keyboardType: TextInputType.number,
+          maxLength: 4,
+          decoration: const InputDecoration(hintText: '4-digit PIN from customer', counterText: ''),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dlgCtx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
+            onPressed: () async {
+              final res = await _apiService.completeStoreOrder(orderId, deliveryPin: pinCtrl.text.trim());
+              if (!mounted) return;
+              if (res['success'] == true) {
+                Navigator.pop(dlgCtx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('✅ Store order delivered!'), backgroundColor: Color(0xFF16A34A)),
+                );
+                _fetchRiderPool();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
+                );
+              }
+            },
+            child: const Text('Verify & Deliver'),
+          ),
+        ],
+      ),
     );
   }
 

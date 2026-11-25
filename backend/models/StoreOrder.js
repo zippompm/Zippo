@@ -79,6 +79,14 @@ const storeOrderSchema = new mongoose.Schema(
         default: 'Melapalayam',
         trim: true,
       },
+      dropCoords: {
+        lat: { type: Number, default: null },
+        lng: { type: Number, default: null },
+      },
+    },
+    customerFcmToken: {
+      type: String,
+      default: null,
     },
     items: [storeOrderItemSchema],
     pricing: {
@@ -113,8 +121,14 @@ const storeOrderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ['Cash on Delivery', 'UPI on Delivery'],
+      enum: ['Cash on Delivery', 'UPI on Delivery', 'UPI'],
       default: 'Cash on Delivery',
+    },
+    upiDetails: {
+      scannerIndex: { type: Number, default: null },
+      scannerId: { type: String, default: '' },
+      scannerLabel: { type: String, default: '' },
+      paymentStatus: { type: String, default: 'PENDING' },
     },
     status: {
       type: String,

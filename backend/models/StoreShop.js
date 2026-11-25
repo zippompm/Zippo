@@ -145,6 +145,10 @@ const storeShopSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    fcmToken: {
+      type: String,
+      default: null,
+    },
     products: [storeProductSchema],
   },
   {

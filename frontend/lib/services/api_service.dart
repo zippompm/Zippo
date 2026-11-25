@@ -1023,4 +1023,175 @@ class ApiService {
       return [];
     }
   }
+
+  // ── STORE V2 API METHODS (UPI Scanner Rotation, Store Orders, Shop & Rider Lifecycle) ──
+
+  Future<Map<String, dynamic>> getActiveUpiScanner() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/store/upi-scanner'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return data;
+      }
+    } catch (_) {}
+    return {
+      'success': true,
+      'scanner': {
+        'index': 0,
+        'id': 'zippo.mpm1@dummyupi',
+        'label': 'ZIPPO UPI Scanner #1 (Primary)',
+        'accountTag': 'Account 1 (0–9)',
+      },
+      'usedInSlot': 0,
+      'maxPerSlot': 10,
+    };
+  }
+
+  Future<Map<String, dynamic>> createStoreOrder(Map<String, dynamic> payload) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/store/orders'),
+            headers: _headers,
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 12));
+      final data = _safeJsonDecode(response.body);
+      if ((response.statusCode == 201 || response.statusCode == 200) && data != null && data['success'] == true) {
+        return data;
+      }
+      return {
+        'success': false,
+        'message': data?['message'] ?? 'Failed to place store order',
+      };
+    } catch (e) {
+      return {'success': false, 'message': e.toString().replaceAll('Exception: ', '')};
+    }
+  }
+
+  Future<Map<String, dynamic>> getShopOrders(String shopId) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/store/orders/shop/$shopId'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return data;
+      }
+    } catch (_) {}
+    return {'success': false, 'activeOrders': [], 'handoverHistory': []};
+  }
+
+  Future<Map<String, dynamic>> verifyShopPickupPin(String orderId, String shopId, String pickupPin) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/store/orders/$orderId/verify-pickup'),
+            headers: _headers,
+            body: jsonEncode({'shopId': shopId, 'pickupPin': pickupPin}),
+          )
+          .timeout(const Duration(seconds: 10));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return data;
+      }
+      return {'success': false, 'message': data?['message'] ?? 'Invalid Pickup PIN'};
+    } catch (e) {
+      return {'success': false, 'message': e.toString().replaceAll('Exception: ', '')};
+    }
+  }
+
+  Future<void> registerShopFcmToken(String shopId, String fcmToken) async {
+    try {
+      await http
+          .post(
+            Uri.parse('$baseUrl/store/shops/$shopId/fcm-token'),
+            headers: _headers,
+            body: jsonEncode({'fcmToken': fcmToken}),
+          )
+          .timeout(const Duration(seconds: 6));
+    } catch (_) {}
+  }
+
+  Future<List<Map<String, dynamic>>> getRiderStorePool() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/store/orders/rider/pool'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['orders'] is List) {
+        return List<Map<String, dynamic>>.from(data['orders']);
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<Map<String, dynamic>?> getRiderActiveStoreOrder(String riderId) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/store/orders/rider/$riderId/active'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['order'] != null) {
+        return Map<String, dynamic>.from(data['order']);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>> claimStoreOrder(
+    String orderId,
+    String riderId, {
+    String? riderName,
+    String? riderPhone,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/store/orders/$orderId/claim'),
+            headers: _headers,
+            body: jsonEncode({
+              'riderId': riderId,
+              if (riderName != null) 'riderName': riderName,
+              if (riderPhone != null) 'riderPhone': riderPhone,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return data;
+      }
+      return {'success': false, 'message': data?['message'] ?? 'Could not claim order'};
+    } catch (e) {
+      return {'success': false, 'message': e.toString().replaceAll('Exception: ', '')};
+    }
+  }
+
+  Future<Map<String, dynamic>> completeStoreOrder(
+    String orderId, {
+    String? deliveryPin,
+    bool bypass = false,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/store/orders/$orderId/complete'),
+            headers: _headers,
+            body: jsonEncode({
+              if (deliveryPin != null) 'deliveryPin': deliveryPin,
+              'bypass': bypass,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return data;
+      }
+      return {'success': false, 'message': data?['message'] ?? 'Invalid Delivery PIN'};
+    } catch (e) {
+      return {'success': false, 'message': e.toString().replaceAll('Exception: ', '')};
+    }
+  }
 }

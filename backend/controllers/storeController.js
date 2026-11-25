@@ -1,8 +1,146 @@
 const StoreShop = require('../models/StoreShop');
 const StoreOrder = require('../models/StoreOrder');
 const Rider = require('../models/Rider');
+const Device = require('../models/Device');
 const cacheManager = require('../utils/cacheManager');
 const cloudinaryService = require('../services/cloudinaryService');
+const {
+  sendBroadcastNotification,
+  sendMilestoneNotification,
+  sendAdminSupervisorAlert,
+} = require('../services/fcmService');
+
+// 3+ Dummy UPI Scanners — rotates automatically every 10 UPI orders to avoid bank freeze
+const DUMMY_UPI_SCANNERS = [
+  {
+    index: 0,
+    id: 'zippo.mpm1@dummyupi',
+    label: 'ZIPPO UPI Scanner #1 (Primary)',
+    accountTag: 'Account 1 (0–9)',
+  },
+  {
+    index: 1,
+    id: 'zippo.mpm2@dummyupi',
+    label: 'ZIPPO UPI Scanner #2 (Backup A)',
+    accountTag: 'Account 2 (10–19)',
+  },
+  {
+    index: 2,
+    id: 'zippo.mpm3@dummyupi',
+    label: 'ZIPPO UPI Scanner #3 (Backup B)',
+    accountTag: 'Account 3 (20–29)',
+  },
+];
+
+async function resolveCurrentUpiScanner() {
+  const upiCount = await StoreOrder.countDocuments({
+    paymentMethod: { $in: ['UPI', 'UPI on Delivery'] },
+  });
+  const slotIndex = Math.floor(upiCount / 10) % DUMMY_UPI_SCANNERS.length;
+  const usedInSlot = upiCount % 10;
+  return {
+    scanner: DUMMY_UPI_SCANNERS[slotIndex],
+    upiOrderCount: upiCount,
+    usedInSlot,
+    maxPerSlot: 10,
+  };
+}
+
+async function notifyOnlineRidersStore({ title, body, orderId, orderNumber, shopName }) {
+  try {
+    const onlineRiders = await Rider.find({ isOnline: true }).select('fcmToken phone');
+    const cleanPhones = onlineRiders
+      .map((r) => (r.phone || '').replace(/\D/g, '').slice(-10))
+      .filter(Boolean);
+
+    const riderDevices = cleanPhones.length
+      ? await Device.find({
+          role: 'RIDER',
+          notificationsEnabled: true,
+          $or: [{ phone: { $in: onlineRiders.map((r) => r.phone).filter(Boolean) } }, { phone: { $in: cleanPhones } }],
+        }).select('fcmToken')
+      : [];
+
+    const tokenSet = new Set();
+    onlineRiders.forEach((r) => {
+      if (r.fcmToken && r.fcmToken.trim().length > 10) tokenSet.add(r.fcmToken.trim());
+    });
+    riderDevices.forEach((d) => {
+      if (d.fcmToken && d.fcmToken.trim().length > 10) tokenSet.add(d.fcmToken.trim());
+    });
+
+    const tokens = Array.from(tokenSet);
+    if (tokens.length > 0) {
+      await sendBroadcastNotification({
+        tokens,
+        title,
+        body,
+        data: {
+          type: 'NEW_STORE_ORDER',
+          orderId: String(orderId),
+          orderNumber,
+          shopName: shopName || '',
+        },
+      });
+    }
+  } catch (e) {
+    console.error('[Store Rider FCM Error]:', e.message);
+  }
+}
+
+async function notifyShopOwner(shopOrId, { title, body, orderId, orderNumber }) {
+  try {
+    const shop = typeof shopOrId === 'string'
+      ? await StoreShop.findOne({ shopId: shopOrId }).select('fcmToken name shopId')
+      : shopOrId;
+    if (shop && shop.fcmToken && shop.fcmToken.trim().length > 10) {
+      await sendMilestoneNotification({
+        token: shop.fcmToken.trim(),
+        title,
+        body,
+        data: {
+          type: 'SHOP_ORDER_ALERT',
+          orderId: String(orderId),
+          orderNumber,
+          shopId: shop.shopId,
+        },
+      });
+    }
+  } catch (e) {
+    console.error('[Shop FCM Error]:', e.message);
+  }
+}
+
+async function notifyCustomerStore(order, { title, body }) {
+  try {
+    let token = order.customerFcmToken;
+    if (!token || token.trim().length < 10) {
+      const cleanPhone = (order.customer?.phone || '').replace(/\D/g, '').slice(-10);
+      if (cleanPhone) {
+        const dev = await Device.findOne({
+          $or: [{ phone: order.customer.phone }, { phone: cleanPhone }],
+          notificationsEnabled: true,
+        }).select('fcmToken');
+        if (dev && dev.fcmToken) token = dev.fcmToken;
+      }
+    }
+    if (token && token.trim().length > 10) {
+      await sendMilestoneNotification({
+        token: token.trim(),
+        title,
+        body,
+        data: {
+          type: 'STORE_ORDER_UPDATE',
+          orderId: String(order._id),
+          orderNumber: order.orderNumber,
+          status: order.status,
+        },
+      });
+    }
+  } catch (e) {
+    console.error('[Customer Store FCM Error]:', e.message);
+  }
+}
 
 // Helper: Calculate IST (Indian Standard Time, UTC +5:30)
 function getISTDate() {
@@ -397,7 +535,7 @@ exports.getOnlineRidersCount = async (req, res) => {
 // 8. Create Store Order with Pre-Order Validations & Dual Dispatch
 exports.createStoreOrder = async (req, res) => {
   try {
-    const { shopId, customer, items, distanceKm, paymentMethod } = req.body;
+    const { shopId, customer, items, distanceKm, paymentMethod, customerFcmToken, upiDetails } = req.body;
 
     if (!shopId || !customer || !items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({
@@ -502,6 +640,18 @@ exports.createStoreOrder = async (req, res) => {
     const customerDeliveryPin = generate4DigitPin();
     const orderNumber = `STR-${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 90)}`;
 
+    const finalPaymentMethod = paymentMethod || 'Cash on Delivery';
+    let resolvedUpiDetails = undefined;
+    if (finalPaymentMethod === 'UPI' || finalPaymentMethod === 'UPI on Delivery') {
+      const activeUpi = await resolveCurrentUpiScanner();
+      resolvedUpiDetails = {
+        scannerIndex: upiDetails?.scannerIndex ?? activeUpi.scanner.index,
+        scannerId: upiDetails?.scannerId || activeUpi.scanner.id,
+        scannerLabel: upiDetails?.scannerLabel || activeUpi.scanner.label,
+        paymentStatus: upiDetails?.paymentStatus || 'PAID_DUMMY',
+      };
+    }
+
     const newOrder = new StoreOrder({
       orderNumber,
       shopId: shop.shopId,
@@ -511,7 +661,9 @@ exports.createStoreOrder = async (req, res) => {
         phone: customer.phone.trim(),
         address: customer.address.trim(),
         area: customer.area ? customer.area.trim() : 'Melapalayam',
+        dropCoords: customer.dropCoords || { lat: null, lng: null },
       },
+      customerFcmToken: customerFcmToken || null,
       items: validatedItems,
       pricing: {
         itemsTotal: computedItemsTotal,
@@ -522,7 +674,8 @@ exports.createStoreOrder = async (req, res) => {
         totalDeliveryFee,
         grandTotal,
       },
-      paymentMethod: paymentMethod || 'Cash on Delivery',
+      paymentMethod: finalPaymentMethod,
+      upiDetails: resolvedUpiDetails,
       status: 'PLACED',
       shopPickupPin,
       customerDeliveryPin,
@@ -530,10 +683,27 @@ exports.createStoreOrder = async (req, res) => {
 
     await newOrder.save();
 
-    // Log dual broadcast dispatch for monitoring & debugging
-    console.log(`[Dual Broadcast] Store Order ${orderNumber} created!`);
-    console.log(` -> Broadcasted to ${onlineRiderCount} online riders.`);
-    console.log(` -> Dispatched to Shop "${shop.name}" (${shop.shopId}) with Pickup PIN: ${shopPickupPin}`);
+    // Dual Broadcast FCM Notifications: 1) All Online Riders, 2) Particular Shop, 3) Admin Supervisor
+    notifyOnlineRidersStore({
+      title: `🛒 New Store Order #${orderNumber}!`,
+      body: `${shop.name} → ${customer.area || customer.address} • ₹${grandTotal} (${finalPaymentMethod})`,
+      orderId: newOrder._id,
+      orderNumber,
+      shopName: shop.name,
+    });
+
+    notifyShopOwner(shop, {
+      title: `🔔 New Order #${orderNumber} (${shop.name})`,
+      body: `${validatedItems.length} item(s) • ₹${computedItemsTotal} (${finalPaymentMethod}) • Pickup PIN: ${shopPickupPin}`,
+      orderId: newOrder._id,
+      orderNumber,
+    });
+
+    sendAdminSupervisorAlert({
+      title: `🛒 Store Order #${orderNumber}`,
+      body: `${shop.name} • ₹${grandTotal} (${finalPaymentMethod})`,
+      data: { orderId: String(newOrder._id), orderNumber, shopId: shop.shopId },
+    }).catch(() => {});
 
     return res.status(201).json({
       success: true,
@@ -601,13 +771,19 @@ exports.verifyPickupPin = async (req, res) => {
       });
     }
 
-    // Mark Handed Over and transition status
+    // Mark Handed Over and transition status (closes on Shop side)
     order.handover.isHandedOver = true;
     order.handover.verifiedPin = pickupPin.toString().trim();
     order.handover.handoverTimestamp = new Date();
     order.status = 'PICKED_UP';
 
     await order.save();
+
+    // Notify Customer that rider picked up from shop & is on the way
+    notifyCustomerStore(order, {
+      title: `📦 Order #${order.orderNumber} Picked Up!`,
+      body: `${order.rider?.name || 'Rider'} picked up your parcel from ${order.shopName}. Delivery PIN: ${order.customerDeliveryPin}`,
+    });
 
     console.log(`[Shop Handover Verified]: Order ${order.orderNumber} handed over at ${order.handover.handoverTimestamp}`);
 
@@ -675,6 +851,18 @@ exports.claimStoreOrder = async (req, res) => {
 
     console.log(`[Rider Claim Atomic Lock]: Order ${lockedOrder.orderNumber} locked by Rider ${riderName || riderId}`);
 
+    // Notify Customer & Particular Shop that Rider accepted/is coming to pick up
+    notifyCustomerStore(lockedOrder, {
+      title: `🛵 Rider Assigned (#${lockedOrder.orderNumber})`,
+      body: `${lockedOrder.rider.name} accepted your order from ${lockedOrder.shopName}.`,
+    });
+    notifyShopOwner(lockedOrder.shopId, {
+      title: `🛵 Rider Assigned for #${lockedOrder.orderNumber}`,
+      body: `${lockedOrder.rider.name} (${lockedOrder.rider.phone}) is coming to pick up. Verify PIN: ${lockedOrder.shopPickupPin}`,
+      orderId: lockedOrder._id,
+      orderNumber: lockedOrder.orderNumber,
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Order accepted successfully!',
@@ -719,6 +907,18 @@ exports.completeStoreOrder = async (req, res) => {
       }).catch(() => {});
     }
 
+    // Notify Customer & Shop of final completion
+    notifyCustomerStore(order, {
+      title: `✅ Order #${order.orderNumber} Delivered!`,
+      body: `Your order from ${order.shopName} has been delivered. Thank you for choosing ZIPPO!`,
+    });
+    notifyShopOwner(order.shopId, {
+      title: `✅ Delivered #${order.orderNumber}`,
+      body: `Order #${order.orderNumber} delivered to ${order.customer?.name || 'Customer'}.`,
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Order successfully delivered to customer!',
@@ -746,6 +946,53 @@ exports.getCustomerOrders = async (req, res) => {
       count: orders.length,
       orders,
     });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// 15. Get Active Rotating Dummy UPI Scanner (rotates every 10 UPI orders)
+exports.getActiveUpiScanner = async (req, res) => {
+  try {
+    const info = await resolveCurrentUpiScanner();
+    return res.status(200).json({ success: true, ...info });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// 16. Register Shop Owner FCM Token for Instant Order Notifications
+exports.registerShopFcmToken = async (req, res) => {
+  try {
+    const { shopId } = req.params;
+    const { fcmToken } = req.body;
+    if (!fcmToken) {
+      return res.status(400).json({ success: false, message: 'fcmToken is required' });
+    }
+    const shop = await StoreShop.findOneAndUpdate(
+      { shopId },
+      { $set: { fcmToken: fcmToken.trim() } },
+      { new: true }
+    );
+    if (!shop) {
+      return res.status(404).json({ success: false, message: 'Shop not found' });
+    }
+    return res.status(200).json({ success: true, message: 'Shop FCM token registered' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// 17. Get Rider Active Store Order (ASSIGNED or PICKED_UP)
+exports.getRiderActiveStoreOrder = async (req, res) => {
+  try {
+    const { riderId } = req.params;
+    const order = await StoreOrder.findOne({
+      'rider.riderId': riderId,
+      status: { $in: ['ASSIGNED', 'PICKED_UP'] },
+    }).sort({ createdAt: -1 }).lean();
+
+    return res.status(200).json({ success: true, order: order || null });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

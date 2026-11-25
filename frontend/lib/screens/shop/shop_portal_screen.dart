@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/store_v2_data.dart';
+import '../../services/api_service.dart';
+import '../../services/preferences_service.dart';
 
 Widget _buildSmartImage(
   String url, {
@@ -618,6 +621,8 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
   List<Map<String, dynamic>> _liveOrders = [];
   List<Map<String, dynamic>> _handoverHistory = [];
   final Set<String> _expandedHistoryOrderIds = {};
+  final ApiService _apiService = ApiService();
+  Timer? _ordersPollTimer;
 
   Future<void> _callNumber(String phone) async {
     final clean = phone.replaceAll(RegExp(r'\s+'), '');
@@ -703,10 +708,86 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
         'handoverTime': '11:32 AM',
       },
     ];
+    // Fetch real live orders & handover history from backend, and register Shop FCM token
+    _registerShopPushToken();
+    _fetchShopOrders();
+    _ordersPollTimer = Timer.periodic(const Duration(seconds: 12), (_) {
+      if (mounted) _fetchShopOrders();
+    });
+  }
+
+  Future<void> _registerShopPushToken() async {
+    try {
+      final token = await PreferencesService.getFcmToken();
+      if (token != null && token.isNotEmpty) {
+        await _apiService.registerShopFcmToken(_shop.shopId, token);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _fetchShopOrders() async {
+    try {
+      final res = await _apiService.getShopOrders(_shop.shopId);
+      if (!mounted || res['success'] != true) return;
+      final List activeList = (res['activeOrders'] as List?) ?? [];
+      final List histList = (res['handoverHistory'] as List?) ?? [];
+
+      // Preserve any typed PINs across refresh
+      final Map<String, TextEditingController> existingCtrls = {};
+      for (final o in _liveOrders) {
+        final id = o['_id']?.toString() ?? o['orderId']?.toString() ?? '';
+        if (id.isNotEmpty && o['pinInputCtrl'] is TextEditingController) {
+          existingCtrls[id] = o['pinInputCtrl'] as TextEditingController;
+        }
+      }
+
+      setState(() {
+        _liveOrders = activeList.map<Map<String, dynamic>>((o) {
+          final id = o['_id']?.toString() ?? '';
+          final ctrl = existingCtrls[id] ?? TextEditingController();
+          return {
+            '_id': id,
+            'orderId': o['orderNumber']?.toString() ?? id,
+            'customerName': o['customer']?['name']?.toString() ?? 'Customer',
+            'customerPhone': o['customer']?['phone']?.toString() ?? '',
+            'customerAddress': o['customer']?['address']?.toString() ?? 'Melapalayam',
+            'items': (o['items'] as List?) ?? [],
+            'totalAmount': o['pricing']?['itemsTotal'] ?? o['pricing']?['grandTotal'] ?? 0,
+            'shopPickupPin': o['shopPickupPin']?.toString() ?? '',
+            'paymentMethod': o['paymentMethod']?.toString() ?? 'Cash on Delivery',
+            'riderName': o['rider']?['name']?.toString() ?? '',
+            'riderPhone': o['rider']?['phone']?.toString() ?? '',
+            'time': 'Live',
+            'pinInputCtrl': ctrl,
+          };
+        }).toList();
+
+        if (histList.isNotEmpty) {
+          _handoverHistory = histList.map<Map<String, dynamic>>((h) {
+            return {
+              '_id': h['_id']?.toString() ?? '',
+              'orderId': h['orderNumber']?.toString() ?? '',
+              'customerName': h['customer']?['name']?.toString() ?? 'Customer',
+              'customerPhone': h['customer']?['phone']?.toString() ?? '',
+              'customerAddress': h['customer']?['address']?.toString() ?? 'Melapalayam',
+              'riderName': h['rider']?['name']?.toString() ?? 'ZIPPO Rider',
+              'riderPhone': h['rider']?['phone']?.toString() ?? '',
+              'items': (h['items'] as List?) ?? [],
+              'totalAmount': h['pricing']?['itemsTotal'] ?? h['pricing']?['grandTotal'] ?? 0,
+              'shopPickupPin': h['shopPickupPin']?.toString() ?? '',
+              'paymentMethod': h['paymentMethod']?.toString() ?? 'Cash on Delivery',
+              'orderTime': h['createdAt']?.toString() ?? '',
+              'handoverTime': h['handover']?['handoverTimestamp']?.toString() ?? 'Verified',
+            };
+          }).toList();
+        }
+      });
+    } catch (_) {}
   }
 
   @override
   void dispose() {
+    _ordersPollTimer?.cancel();
     _tabController.dispose();
     _searchCtrl.dispose();
     for (final o in _liveOrders) {
@@ -963,12 +1044,25 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
     );
   }
 
-  void _verifyOrderHandover(Map<String, dynamic> order) {
+  Future<void> _verifyOrderHandover(Map<String, dynamic> order) async {
     final ctrl = order['pinInputCtrl'] as TextEditingController;
     final enteredPin = ctrl.text.trim();
     final expectedPin = order['shopPickupPin'] as String;
+    final dbId = order['_id']?.toString();
 
-    if (enteredPin != expectedPin) {
+    if (dbId != null && dbId.isNotEmpty) {
+      final res = await _apiService.verifyShopPickupPin(dbId, _shop.shopId, enteredPin);
+      if (!mounted) return;
+      if (res['success'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('⚠️ ${res['message'] ?? 'Incorrect PIN! Ask the arriving ZIPPO rider for their 4-digit Pickup PIN.'}'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+    } else if (enteredPin != expectedPin) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -985,13 +1079,15 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
         'orderId': order['orderId'],
         'customerName': order['customerName'] ?? 'Customer',
         'customerPhone': order['customerPhone'] ?? '9842104512',
-        'customerAddress': 'Bazaar Street, Melapalayam',
-        'riderName': 'Rider Karthik (ZIPPO #04)',
-        'riderPhone': '9842188990',
+        'customerAddress': order['customerAddress'] ?? 'Bazaar Street, Melapalayam',
+        'riderName': (order['riderName'] != null && (order['riderName'] as String).isNotEmpty)
+            ? order['riderName']
+            : 'ZIPPO Rider',
+        'riderPhone': order['riderPhone'] ?? '',
         'items': order['items'] ?? [],
         'totalAmount': order['totalAmount'] ?? 0,
-        'shopPickupPin': order['shopPickupPin'] ?? '4821',
-        'paymentMethod': 'Cash on Delivery (Verified)',
+        'shopPickupPin': order['shopPickupPin'] ?? '',
+        'paymentMethod': order['paymentMethod'] ?? 'Cash on Delivery',
         'orderTime': order['time'] ?? 'Just now',
         'handoverTime':
             '${DateTime.now().hour.toString().padLeft(2, '0')}:${DateTime.now().minute.toString().padLeft(2, '0')}',
@@ -1001,7 +1097,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-            '✓ Order #${order['orderId']} Handover Verified! Moved to Handover History.'),
+            '✓ Order #${order['orderId']} Handover Verified! Closed on shop side & customer notified.'),
         backgroundColor: const Color(0xFF16A34A),
       ),
     );
@@ -1194,6 +1290,8 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                             setState(() {
                               _shop = newShop;
                             });
+                            _registerShopPushToken();
+                            _fetchShopOrders();
                           }
                         },
                       ),
