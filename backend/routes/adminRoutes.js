@@ -14,6 +14,7 @@ const {
   createRiderAdmin,
   updateRiderAdmin,
   updateOrderAdmin,
+  getOrderHistoryReport,
 } = require('../controllers/adminController');
 
 // Admin Authentication
@@ -34,8 +35,9 @@ router.get('/rider-history', getRiderHistory);
 // All Riders overview
 router.get('/riders', getAllRiders);
 
-// Laptop Web Dashboard Full Analytics
+// Laptop Web Dashboard Full Analytics & Order History Report
 router.get('/analytics', getAdminAnalytics);
+router.get('/history', getOrderHistoryReport);
 
 // Admin Direct Operations (Shops, Products, Riders, Orders)
 router.patch('/shops/:shopId', updateShopDetailsAdmin);

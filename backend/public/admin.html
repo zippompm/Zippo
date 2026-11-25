@@ -87,6 +87,10 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 17a3 3 0 100-6 3 3 0 000 6zm14 0a3 3 0 100-6 3 3 0 000 6zM5 14h6l3-6h3"/></svg>
             Riders Management
           </button>
+          <button onclick="switchSection('history')" data-sec="history" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9h6m-6 4h4"/></svg>
+            Order History & Payouts
+          </button>
           <button onclick="switchSection('profit')" data-sec="profit" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
             Profit & Expense
@@ -124,6 +128,11 @@
             <button onclick="setRange('7d')" data-range="7d" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">7 Days</button>
             <button onclick="setRange('30d')" data-range="30d" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">30 Days</button>
             <button onclick="setRange('all')" data-range="all" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">All Time</button>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
+            <span class="text-[11px] font-bold text-slate-500">📅 Date:</span>
+            <input id="overviewDateInput" type="date" onchange="setOverviewDate(this.value)" class="text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
+            <button id="clearOverviewDateBtn" onclick="clearOverviewDate()" class="hidden text-[11px] font-bold text-rose-600 hover:underline ml-1">✕</button>
           </div>
           <button onclick="loadAnalytics()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
             ↻ Refresh
@@ -318,7 +327,147 @@
         </div>
       </section>
 
-      <!-- SECTION 5: PROFIT & EXPENSE (DUMMY PREVIEW) -->
+      <!-- SECTION 5: ORDER HISTORY & PAYOUTS (SHOP / RIDER / REMAINING OURS) -->
+      <section id="sec-history" class="hidden space-y-6">
+        <div class="card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Order History & Settlement Breakdown</h3>
+              <p class="text-xs text-slate-500">Filter by Single Day or Multiple Days, and One, Multiple, or All Shops</p>
+            </div>
+            <button onclick="exportHistoryCsv()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+              ⬇ Export History CSV
+            </button>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
+            <!-- Date Mode -->
+            <div class="md:col-span-3">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Date Filter Mode</label>
+              <div class="flex rounded-xl bg-white border border-slate-300 p-0.5">
+                <button type="button" onclick="setHistDateMode('single')" id="btnHistSingle" class="flex-1 py-1.5 rounded-lg font-bold bg-slate-900 text-white">Single Day</button>
+                <button type="button" onclick="setHistDateMode('multi')" id="btnHistMulti" class="flex-1 py-1.5 rounded-lg font-bold text-slate-600">Multi Day</button>
+                <button type="button" onclick="setHistDateMode('all')" id="btnHistAll" class="flex-1 py-1.5 rounded-lg font-bold text-slate-600">All</button>
+              </div>
+            </div>
+
+            <!-- Date Pickers -->
+            <div class="md:col-span-3" id="histSingleBox">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Choose Day</label>
+              <input id="histSingleDate" type="date" onchange="loadOrderHistory()" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800" />
+            </div>
+            <div class="md:col-span-3 hidden grid grid-cols-2 gap-2" id="histMultiBox">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">From Date</label>
+                <input id="histStartDate" type="date" onchange="loadOrderHistory()" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">To Date</label>
+                <input id="histEndDate" type="date" onchange="loadOrderHistory()" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800" />
+              </div>
+            </div>
+
+            <!-- Shop Multi-Select -->
+            <div class="md:col-span-4 relative">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Select Shop(s)</label>
+              <button type="button" onclick="toggleShopDropdown()" id="histShopBtn"
+                class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 flex items-center justify-between">
+                <span id="histShopBtnLabel">All Shops</span>
+                <span>▾</span>
+              </button>
+              <div id="histShopDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl z-30 p-3 max-h-64 overflow-y-auto space-y-1.5">
+                <div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                  <button type="button" onclick="selectAllHistShops(true)" class="text-[11px] font-bold text-orange-600 hover:underline">Select All</button>
+                  <button type="button" onclick="selectAllHistShops(false)" class="text-[11px] font-bold text-slate-500 hover:underline">Clear</button>
+                </div>
+                <div id="histShopCheckboxes" class="space-y-1"></div>
+              </div>
+            </div>
+
+            <!-- Rider Share % -->
+            <div class="md:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Rider Share %</label>
+              <div class="flex items-center gap-1.5">
+                <input id="riderSharePctInput" type="number" min="0" max="100" value="80" oninput="renderHistoryTables()"
+                  class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-black text-slate-900" />
+                <span class="font-bold text-slate-500">%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Settlement KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-900 text-white">
+              <div class="text-[11px] font-bold text-slate-300 uppercase">Total Collected</div>
+              <div id="histKpiTotal" class="text-2xl font-black mt-1">₹0</div>
+              <div id="histKpiCount" class="text-[11px] text-slate-300 mt-1">0 orders</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-orange-50 border border-orange-200">
+              <div class="text-[11px] font-bold text-orange-700 uppercase">Give to Shop (Items)</div>
+              <div id="histKpiShop" class="text-2xl font-black text-orange-900 mt-1">₹0</div>
+              <div class="text-[11px] text-orange-700 mt-1">Counter item total</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
+              <div class="text-[11px] font-bold text-blue-700 uppercase">Give to Rider</div>
+              <div id="histKpiRider" class="text-2xl font-black text-blue-900 mt-1">₹0</div>
+              <div id="histKpiRiderNote" class="text-[11px] text-blue-700 mt-1">80% of delivery fees</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[11px] font-bold text-emerald-700 uppercase">Remaining Ours</div>
+              <div id="histKpiOurs" class="text-2xl font-black text-emerald-900 mt-1">₹0</div>
+              <div class="text-[11px] text-emerald-700 mt-1">Platform share</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shop-wise Settlement Breakdown -->
+        <div class="card p-5">
+          <h4 class="text-sm font-extrabold text-slate-900 mb-3">Shop-wise Settlement Summary</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <th class="py-2 px-2">Shop Name</th>
+                  <th class="py-2 px-2 text-right">Orders</th>
+                  <th class="py-2 px-2 text-right">Give to Shop</th>
+                  <th class="py-2 px-2 text-right">Delivery Fees</th>
+                  <th class="py-2 px-2 text-right">Give to Rider</th>
+                  <th class="py-2 px-2 text-right">Remaining Ours</th>
+                  <th class="py-2 px-2 text-right">Grand Total</th>
+                </tr>
+              </thead>
+              <tbody id="histShopSummaryBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Full Order History Table -->
+        <div class="card p-5">
+          <h4 class="text-sm font-extrabold text-slate-900 mb-3">Order-by-Order History</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <th class="py-2 px-2">Date & Time</th>
+                  <th class="py-2 px-2">Order #</th>
+                  <th class="py-2 px-2">Shop</th>
+                  <th class="py-2 px-2">Rider</th>
+                  <th class="py-2 px-2">Customer</th>
+                  <th class="py-2 px-2">Status</th>
+                  <th class="py-2 px-2 text-right">Give Shop</th>
+                  <th class="py-2 px-2 text-right">Give Rider</th>
+                  <th class="py-2 px-2 text-right">Ours</th>
+                  <th class="py-2 px-2 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="histOrdersBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: PROFIT & EXPENSE (DUMMY PREVIEW) -->
       <section id="sec-profit" class="hidden space-y-6">
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
           <div>
@@ -571,13 +720,39 @@
         live: 'Live Orders & Dispatch Operations',
         shops: 'Shops, Catalogs & Direct Price Management',
         riders: 'Delivery Riders Management',
+        history: 'Order History & Shop/Rider Payouts',
         profit: 'Profit & Expense (Dummy Preview)',
       };
       document.getElementById('pageTitle').textContent = titles[sec] || 'Admin Dashboard';
       if (sec === 'live') setTimeout(() => initOrUpdateMap(), 100);
+      if (sec === 'history') initHistoryPage();
+    }
+
+    let overviewSelectedDate = '';
+    function setOverviewDate(val) {
+      overviewSelectedDate = val;
+      document.getElementById('clearOverviewDateBtn').classList.toggle('hidden', !val);
+      if (val) {
+        document.querySelectorAll('.range-btn').forEach(b => {
+          b.className = 'range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100';
+        });
+      }
+      loadAnalytics();
+    }
+
+    function clearOverviewDate() {
+      overviewSelectedDate = '';
+      document.getElementById('overviewDateInput').value = '';
+      document.getElementById('clearOverviewDateBtn').classList.add('hidden');
+      setRange('all');
     }
 
     function setRange(range) {
+      overviewSelectedDate = '';
+      const di = document.getElementById('overviewDateInput');
+      if (di) di.value = '';
+      const cb = document.getElementById('clearOverviewDateBtn');
+      if (cb) cb.classList.add('hidden');
       currentRange = range;
       document.querySelectorAll('.range-btn').forEach(b => {
         b.className = b.dataset.range === range
@@ -601,10 +776,13 @@
     // Load from /api/admin/analytics, with automatic fallback to existing /store/shops, /admin/dashboard, /admin/riders, /admin/live-orders
     async function loadAnalytics() {
       const base = getApiBase();
+      const analyticsUrl = overviewSelectedDate
+        ? `${base}/admin/analytics?startDate=${overviewSelectedDate}&endDate=${overviewSelectedDate}`
+        : `${base}/admin/analytics?range=${currentRange}`;
       try {
         const [shopsRes, analyticsRes] = await Promise.all([
           fetch(`${base}/store/shops`).then(r => r.json()).catch(() => ({ shops: [] })),
-          fetch(`${base}/admin/analytics?range=${currentRange}`).catch(() => null),
+          fetch(analyticsUrl).catch(() => null),
         ]);
         rawShopsCache = shopsRes.shops || [];
 
@@ -1238,7 +1416,219 @@
       const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `zippo-shop-analytics-${currentRange}.csv`;
+      a.download = `zippo-shop-analytics-${overviewSelectedDate || currentRange}.csv`;
+      a.click();
+    }
+
+    // ── ORDER HISTORY & SETTLEMENT PAYOUTS PAGE ─────────────────────────────
+    let histDateMode = 'single'; // 'single' | 'multi' | 'all'
+    let histSelectedShopIds = []; // empty = All Shops
+    let historyReportData = { orders: [], shopBreakdown: [] };
+    let histInitialized = false;
+
+    function initHistoryPage() {
+      if (!histInitialized) {
+        const todayStr = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+        document.getElementById('histSingleDate').value = todayStr;
+        document.getElementById('histStartDate').value = todayStr;
+        document.getElementById('histEndDate').value = todayStr;
+        histInitialized = true;
+      }
+      populateHistShopCheckboxes();
+      loadOrderHistory();
+    }
+
+    function populateHistShopCheckboxes() {
+      const container = document.getElementById('histShopCheckboxes');
+      const shops = rawShopsCache.length
+        ? rawShopsCache.map(s => ({ id: s.shopId, name: s.name }))
+        : (analyticsData?.shopPerformance || []).map(s => ({ id: s.shopId, name: s.shopName }));
+
+      const options = [...shops, { id: '__PICKUP__', name: 'Pick & Deliver / Custom' }];
+      container.innerHTML = options.map(s => {
+        const checked = histSelectedShopIds.length === 0 || histSelectedShopIds.includes(s.id);
+        return `
+          <label class="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-slate-50 cursor-pointer">
+            <input type="checkbox" class="hist-shop-cb rounded" value="${s.id}" ${checked ? 'checked' : ''} onchange="onHistShopCheckChange()" />
+            <span class="text-xs font-semibold text-slate-800 truncate">${s.name}</span>
+          </label>
+        `;
+      }).join('');
+      updateHistShopBtnLabel();
+    }
+
+    function toggleShopDropdown() {
+      document.getElementById('histShopDropdown').classList.toggle('hidden');
+    }
+
+    function selectAllHistShops(selectAll) {
+      document.querySelectorAll('.hist-shop-cb').forEach(cb => { cb.checked = selectAll; });
+      onHistShopCheckChange();
+    }
+
+    function onHistShopCheckChange() {
+      const allCbs = Array.from(document.querySelectorAll('.hist-shop-cb'));
+      const checked = allCbs.filter(cb => cb.checked).map(cb => cb.value);
+      histSelectedShopIds = (checked.length === allCbs.length) ? [] : checked;
+      updateHistShopBtnLabel();
+      loadOrderHistory();
+    }
+
+    function updateHistShopBtnLabel() {
+      const allCbs = document.querySelectorAll('.hist-shop-cb');
+      const lbl = document.getElementById('histShopBtnLabel');
+      if (histSelectedShopIds.length === 0 || (allCbs.length > 0 && histSelectedShopIds.length === allCbs.length)) {
+        lbl.textContent = 'All Shops';
+      } else if (histSelectedShopIds.length === 1) {
+        const cb = Array.from(allCbs).find(c => c.value === histSelectedShopIds[0]);
+        lbl.textContent = cb ? cb.parentElement.innerText.trim() : '1 Shop Selected';
+      } else {
+        lbl.textContent = `${histSelectedShopIds.length} Shops Selected`;
+      }
+    }
+
+    function setHistDateMode(mode) {
+      histDateMode = mode;
+      document.getElementById('btnHistSingle').className = mode === 'single' ? 'flex-1 py-1.5 rounded-lg font-bold bg-slate-900 text-white' : 'flex-1 py-1.5 rounded-lg font-bold text-slate-600';
+      document.getElementById('btnHistMulti').className = mode === 'multi' ? 'flex-1 py-1.5 rounded-lg font-bold bg-slate-900 text-white' : 'flex-1 py-1.5 rounded-lg font-bold text-slate-600';
+      document.getElementById('btnHistAll').className = mode === 'all' ? 'flex-1 py-1.5 rounded-lg font-bold bg-slate-900 text-white' : 'flex-1 py-1.5 rounded-lg font-bold text-slate-600';
+
+      document.getElementById('histSingleBox').classList.toggle('hidden', mode !== 'single');
+      document.getElementById('histMultiBox').classList.toggle('hidden', mode !== 'multi');
+      loadOrderHistory();
+    }
+
+    async function loadOrderHistory() {
+      const allCbs = document.querySelectorAll('.hist-shop-cb');
+      const checkedCount = Array.from(allCbs).filter(c => c.checked).length;
+      if (allCbs.length > 0 && checkedCount === 0) {
+        historyReportData = { orders: [], shopBreakdown: [] };
+        renderHistoryTables();
+        return;
+      }
+
+      const params = new URLSearchParams();
+      if (histDateMode === 'single') {
+        const d = document.getElementById('histSingleDate').value;
+        if (d) { params.set('startDate', d); params.set('endDate', d); }
+      } else if (histDateMode === 'multi') {
+        const s = document.getElementById('histStartDate').value;
+        const e = document.getElementById('histEndDate').value;
+        if (s) params.set('startDate', s);
+        if (e) params.set('endDate', e);
+      }
+      if (histSelectedShopIds.length > 0) {
+        params.set('shopIds', histSelectedShopIds.join(','));
+      } else {
+        params.set('shopIds', 'all');
+      }
+
+      try {
+        const res = await fetch(`${getApiBase()}/admin/history?${params.toString()}`);
+        const data = await res.json();
+        if (res.ok && data.success) {
+          historyReportData = data;
+          renderHistoryTables();
+        }
+      } catch (err) {
+        showToast('Failed to load order history: ' + err.message, true);
+      }
+    }
+
+    function renderHistoryTables() {
+      const pct = Math.min(100, Math.max(0, Number(document.getElementById('riderSharePctInput').value || 80)));
+      const orders = historyReportData.orders || [];
+      const breakdown = historyReportData.shopBreakdown || [];
+
+      let totalOrders = 0;
+      let sumGrand = 0;
+      let sumShop = 0;
+      let sumRider = 0;
+      let sumOurs = 0;
+
+      for (const o of orders) {
+        totalOrders++;
+        if (o.status === 'CANCELLED') continue;
+        const riderCut = Math.round((o.deliveryFee * pct) / 100);
+        const oursCut = o.deliveryFee - riderCut;
+        sumGrand += o.grandTotal;
+        sumShop += o.itemsTotal;
+        sumRider += riderCut;
+        sumOurs += oursCut;
+      }
+
+      document.getElementById('histKpiTotal').textContent = `₹${sumGrand.toLocaleString('en-IN')}`;
+      document.getElementById('histKpiCount').textContent = `${totalOrders} orders`;
+      document.getElementById('histKpiShop').textContent = `₹${sumShop.toLocaleString('en-IN')}`;
+      document.getElementById('histKpiRider').textContent = `₹${sumRider.toLocaleString('en-IN')}`;
+      document.getElementById('histKpiRiderNote').textContent = `${pct}% of delivery fees`;
+      document.getElementById('histKpiOurs').textContent = `₹${sumOurs.toLocaleString('en-IN')}`;
+
+      const sumBody = document.getElementById('histShopSummaryBody');
+      sumBody.innerHTML = breakdown.length ? breakdown.map(b => {
+        const rCut = Math.round((b.deliveryFee * pct) / 100);
+        const oCut = b.deliveryFee - rCut;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2 font-extrabold text-slate-900">${b.shopName}</td>
+            <td class="py-2 px-2 text-right font-bold">${b.orderCount}</td>
+            <td class="py-2 px-2 text-right font-extrabold text-orange-700">₹${b.itemsTotal.toLocaleString('en-IN')}</td>
+            <td class="py-2 px-2 text-right font-semibold text-slate-600">₹${b.deliveryFee.toLocaleString('en-IN')}</td>
+            <td class="py-2 px-2 text-right font-extrabold text-blue-700">₹${rCut.toLocaleString('en-IN')}</td>
+            <td class="py-2 px-2 text-right font-extrabold text-emerald-700">₹${oCut.toLocaleString('en-IN')}</td>
+            <td class="py-2 px-2 text-right font-black text-slate-900">₹${b.grandTotal.toLocaleString('en-IN')}</td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="7" class="py-6 text-center text-slate-400 font-semibold">No orders for selected date(s) & shop(s).</td></tr>';
+
+      const ordBody = document.getElementById('histOrdersBody');
+      ordBody.innerHTML = orders.length ? orders.map(o => {
+        const isCanc = o.status === 'CANCELLED';
+        const rCut = isCanc ? 0 : Math.round((o.deliveryFee * pct) / 100);
+        const oCut = isCanc ? 0 : (o.deliveryFee - rCut);
+        return `
+          <tr class="hover:bg-slate-50 ${isCanc ? 'opacity-60' : ''}">
+            <td class="py-2 px-2 text-slate-600 whitespace-nowrap">${new Date(o.createdAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td>
+            <td class="py-2 px-2 font-extrabold text-slate-900">${o.orderNumber}</td>
+            <td class="py-2 px-2 font-bold text-slate-800">${o.shopName}</td>
+            <td class="py-2 px-2 font-semibold text-slate-700">${o.riderName}</td>
+            <td class="py-2 px-2"><div class="font-semibold">${o.customerName}</div><div class="text-[10px] text-slate-400">${o.customerAddress}</div></td>
+            <td class="py-2 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isCanc ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${o.status}</span></td>
+            <td class="py-2 px-2 text-right font-bold text-orange-700">₹${isCanc ? 0 : o.itemsTotal}</td>
+            <td class="py-2 px-2 text-right font-bold text-blue-700">₹${rCut}</td>
+            <td class="py-2 px-2 text-right font-bold text-emerald-700">₹${oCut}</td>
+            <td class="py-2 px-2 text-right font-black text-slate-900">₹${isCanc ? 0 : o.grandTotal}</td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="10" class="py-8 text-center text-slate-400 font-semibold">No order history records match this filter.</td></tr>';
+    }
+
+    function exportHistoryCsv() {
+      const orders = historyReportData.orders || [];
+      if (!orders.length) return showToast('No history rows to export', true);
+      const pct = Math.min(100, Math.max(0, Number(document.getElementById('riderSharePctInput').value || 80)));
+      const rows = [['Date', 'Order #', 'Shop', 'Rider', 'Customer', 'Status', 'Give Shop', 'Give Rider', 'Remaining Ours', 'Grand Total']];
+      orders.forEach(o => {
+        const isCanc = o.status === 'CANCELLED';
+        const rCut = isCanc ? 0 : Math.round((o.deliveryFee * pct) / 100);
+        const oCut = isCanc ? 0 : (o.deliveryFee - rCut);
+        rows.push([
+          `"${new Date(o.createdAt).toLocaleString()}"`,
+          o.orderNumber,
+          `"${o.shopName}"`,
+          `"${o.riderName}"`,
+          `"${o.customerName}"`,
+          o.status,
+          isCanc ? 0 : o.itemsTotal,
+          rCut,
+          oCut,
+          isCanc ? 0 : o.grandTotal
+        ]);
+      });
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zippo-order-history-payouts.csv`;
       a.click();
     }
   </script>

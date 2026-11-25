@@ -298,22 +298,52 @@ exports.getFeedbacks = async (req, res) => {
   }
 };
 
+// Helper to parse YYYY-MM-DD in IST (+05:30)
+function parseIstDateRange(startStr, endStr) {
+  let start = null;
+  let end = null;
+  if (startStr) {
+    start = new Date(`${startStr}T00:00:00.000+05:30`);
+  }
+  if (endStr) {
+    end = new Date(`${endStr}T23:59:59.999+05:30`);
+  } else if (startStr) {
+    end = new Date(`${startStr}T23:59:59.999+05:30`);
+  }
+  return { start, end };
+}
+
 // 7. Laptop Web Dashboard Full Analytics & Live Monitoring
 exports.getAdminAnalytics = async (req, res) => {
   try {
     const range = (req.query.range || 'all').toLowerCase();
+    const { startDate: qStart, endDate: qEnd } = req.query;
     const now = new Date();
     let startDate = null;
+    let endDate = null;
 
-    if (range === 'today') {
-      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (qStart || qEnd) {
+      const parsed = parseIstDateRange(qStart, qEnd);
+      startDate = parsed.start;
+      endDate = parsed.end;
+    } else if (range === 'today') {
+      const istNow = new Date(now.getTime() + 330 * 60 * 1000);
+      const ymd = istNow.toISOString().slice(0, 10);
+      const parsed = parseIstDateRange(ymd, ymd);
+      startDate = parsed.start;
+      endDate = parsed.end;
     } else if (range === '7d') {
       startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     } else if (range === '30d') {
       startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     }
 
-    const dateQuery = startDate ? { createdAt: { $gte: startDate } } : {};
+    const dateQuery = {};
+    if (startDate || endDate) {
+      dateQuery.createdAt = {};
+      if (startDate) dateQuery.createdAt.$gte = startDate;
+      if (endDate) dateQuery.createdAt.$lte = endDate;
+    }
 
     const [shops, storeOrders, legacyOrders, riders] = await Promise.all([
       StoreShop.find({}).select('shopId name category area openTime closeTime products').lean(),
@@ -689,6 +719,135 @@ exports.updateOrderAdmin = async (req, res) => {
       if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
       return res.status(200).json({ success: true, order: updated });
     }
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// 14. Admin Order History & Shop/Rider Payouts Report (Single/Multi Day & Single/Multi/All Shops)
+exports.getOrderHistoryReport = async (req, res) => {
+  try {
+    const { startDate: qStart, endDate: qEnd, shopIds } = req.query;
+    const { start, end } = parseIstDateRange(qStart, qEnd);
+
+    const dateQuery = {};
+    if (start || end) {
+      dateQuery.createdAt = {};
+      if (start) dateQuery.createdAt.$gte = start;
+      if (end) dateQuery.createdAt.$lte = end;
+    }
+
+    const selectedShopIds = shopIds && shopIds !== 'all'
+      ? shopIds.split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+
+    const storeQuery = { ...dateQuery };
+    if (selectedShopIds.length > 0) {
+      storeQuery.shopId = { $in: selectedShopIds };
+    }
+
+    const includeLegacy = selectedShopIds.length === 0 || selectedShopIds.includes('__PICKUP__');
+
+    const [storeOrders, legacyOrders] = await Promise.all([
+      StoreOrder.find(storeQuery).sort({ createdAt: -1 }).lean(),
+      includeLegacy
+        ? Order.find(dateQuery).populate('assignedRider', 'name phone').sort({ createdAt: -1 }).lean()
+        : Promise.resolve([]),
+    ]);
+
+    const historyRows = [];
+    const shopBreakdownMap = {};
+
+    const addShopSummary = (shopId, shopName, itemsTotal, deliveryFee, grandTotal, isCancelled) => {
+      if (!shopBreakdownMap[shopId]) {
+        shopBreakdownMap[shopId] = {
+          shopId,
+          shopName,
+          orderCount: 0,
+          deliveredCount: 0,
+          itemsTotal: 0,
+          deliveryFee: 0,
+          grandTotal: 0,
+        };
+      }
+      const b = shopBreakdownMap[shopId];
+      b.orderCount += 1;
+      if (!isCancelled) {
+        b.itemsTotal += itemsTotal;
+        b.deliveryFee += deliveryFee;
+        b.grandTotal += grandTotal;
+      }
+    };
+
+    for (const so of storeOrders) {
+      const itemsTotal = so.pricing?.itemsTotal || 0;
+      const deliveryFee = so.pricing?.totalDeliveryFee || 0;
+      const grandTotal = so.pricing?.grandTotal || (itemsTotal + deliveryFee);
+      const isCancelled = so.status === 'CANCELLED';
+
+      addShopSummary(so.shopId, so.shopName, itemsTotal, deliveryFee, grandTotal, isCancelled);
+      if (so.status === 'DELIVERED') shopBreakdownMap[so.shopId].deliveredCount += 1;
+
+      historyRows.push({
+        id: so._id,
+        orderNumber: so.orderNumber,
+        source: 'STORE',
+        shopId: so.shopId,
+        shopName: so.shopName,
+        customerName: so.customer?.name || 'Customer',
+        customerPhone: so.customer?.phone || '',
+        customerAddress: so.customer?.address || so.customer?.area || 'Melapalayam',
+        riderName: so.rider?.name || 'Unassigned',
+        riderPhone: so.rider?.phone || '',
+        status: so.status,
+        paymentMethod: so.paymentMethod || 'Cash on Delivery',
+        itemsSummary: (so.items || []).map((i) => `${i.qty}x ${i.name}`).join(', '),
+        itemsTotal,
+        deliveryFee,
+        grandTotal,
+        createdAt: so.createdAt,
+      });
+    }
+
+    for (const lo of legacyOrders) {
+      const itemsTotal = 0; // Pick & Deliver has no partner shop counter payout
+      const deliveryFee = lo.fare || 0;
+      const grandTotal = lo.fare || 0;
+      const isCancelled = lo.status === 'CANCELLED';
+      const sName = lo.shopName || (lo.orderType === 'PICKUP_DROP' ? 'Pick & Deliver' : 'Custom Buy');
+
+      addShopSummary('__PICKUP__', 'Pick & Deliver / Custom', itemsTotal, deliveryFee, grandTotal, isCancelled);
+      if (lo.status === 'DELIVERED') shopBreakdownMap['__PICKUP__'].deliveredCount += 1;
+
+      historyRows.push({
+        id: lo._id,
+        orderNumber: lo.orderNumber,
+        source: lo.orderType || 'PICKUP_DROP',
+        shopId: '__PICKUP__',
+        shopName: sName,
+        customerName: lo.customerName || 'Customer',
+        customerPhone: lo.customerPhone || '',
+        customerAddress: lo.dropAddress || 'Melapalayam',
+        riderName: lo.assignedRider ? lo.assignedRider.name : 'Unassigned',
+        riderPhone: lo.assignedRider ? lo.assignedRider.phone : '',
+        status: lo.status,
+        paymentMethod: lo.paymentMode || 'CASH',
+        itemsSummary: (lo.itemsList && lo.itemsList.length > 0) ? lo.itemsList.join(', ') : (lo.pickupAddress || 'Parcel'),
+        itemsTotal,
+        deliveryFee,
+        grandTotal,
+        createdAt: lo.createdAt,
+      });
+    }
+
+    historyRows.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    return res.status(200).json({
+      success: true,
+      count: historyRows.length,
+      orders: historyRows,
+      shopBreakdown: Object.values(shopBreakdownMap).sort((a, b) => b.grandTotal - a.grandTotal),
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
