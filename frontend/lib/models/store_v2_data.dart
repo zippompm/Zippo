@@ -206,7 +206,7 @@ class StoreV2Data {
       'label': 'Cafe',
       'subtitle': 'Burgers, Sandwiches, Fries & Shakes',
       'tag': 'Fresh Cafe Bites',
-      'imgUrl': 'assets/Juice_Shop/Cool_Bar_Specials/royal_falooda.jpg',
+      'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526762/zippo-store/Juice_Shop/Cool_Bar_Specials/royal_falooda.jpg',
     },
     {
       'id': 'Juice Shop',
@@ -1839,7 +1839,7 @@ class StoreV2Data {
           unitLabel: '1 pc',
           price: 20,
           inStock: true,
-          imgUrl: 'assets/bakery/puffs-savories/egg-puffs.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795530635/zippo-store/Bakery/Puffs_and_Savories/egg_puff.jpg',
         ),
         StoreProduct(
           id: 'p-alm-3',
@@ -1849,7 +1849,7 @@ class StoreV2Data {
           unitLabel: '1 pc',
           price: 30,
           inStock: true,
-          imgUrl: 'assets/bakery/breads-buns/coconut-dilpasand.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795530609/zippo-store/Bakery/Breads_and_Buns/dil_pasand.jpg',
         ),
         StoreProduct(
           id: 'p-alm-4',
@@ -1860,7 +1860,7 @@ class StoreV2Data {
           price: 320,
           weightSplit: true,
           inStock: true,
-          imgUrl: 'assets/bakery/sweets/wheat-halwa.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795530620/zippo-store/Bakery/Halwa/tirunelveli_ghee_halwa.jpg',
         ),
       ],
     ),
@@ -2812,7 +2812,7 @@ class StoreV2Data {
       hours: '10:00 AM – 11:00 PM',
       distanceKm: 0.6,
       rating: '4.8',
-      coverUrl: 'assets/Juice_Shop/Cool_Bar_Specials/royal_falooda.jpg',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526762/zippo-store/Juice_Shop/Cool_Bar_Specials/royal_falooda.jpg',
       subCategories: const [
         'Burgers & Sandwiches',
         'Cafe Specials & Shakes',
@@ -2828,7 +2828,7 @@ class StoreV2Data {
           unitLabel: '1 Burger',
           price: 130,
           inStock: true,
-          imgUrl: 'assets/Juice_Shop/Cool_Bar_Specials/ipl_special.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526760/zippo-store/Juice_Shop/Cool_Bar_Specials/ipl_special.jpg',
         ),
         StoreProduct(
           id: 'laz-sw-1',
@@ -2838,7 +2838,7 @@ class StoreV2Data {
           unitLabel: '1 Sandwich',
           price: 85,
           inStock: true,
-          imgUrl: 'assets/Juice_Shop/Cool_Bar_Specials/fruit_salad.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526760/zippo-store/Juice_Shop/Cool_Bar_Specials/fruit_salad.jpg',
         ),
         StoreProduct(
           id: 'laz-sh-1',
@@ -2848,7 +2848,7 @@ class StoreV2Data {
           unitLabel: '400 ml Cup',
           price: 95,
           inStock: true,
-          imgUrl: 'assets/Juice_Shop/Sharjah_Shakes/chocolate_sharjah.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526787/zippo-store/Juice_Shop/Sharjah_Shakes/chocolate_sharjah.jpg',
         ),
         StoreProduct(
           id: 'laz-sh-2',
@@ -2858,7 +2858,7 @@ class StoreV2Data {
           unitLabel: '400 ml Cup',
           price: 90,
           inStock: true,
-          imgUrl: 'assets/Juice_Shop/Sharjah_Shakes/caramel_sharjah.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526784/zippo-store/Juice_Shop/Sharjah_Shakes/caramel_sharjah.jpg',
         ),
         StoreProduct(
           id: 'laz-fr-1',
@@ -2868,7 +2868,7 @@ class StoreV2Data {
           unitLabel: '1 Box',
           price: 75,
           inStock: true,
-          imgUrl: 'assets/Juice_Shop/Cool_Bar_Specials/cool_boost.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526757/zippo-store/Juice_Shop/Cool_Bar_Specials/cool_boost.jpg',
         ),
         StoreProduct(
           id: 'laz-tc-1',
@@ -2878,7 +2878,7 @@ class StoreV2Data {
           unitLabel: '1 Cup',
           price: 20,
           inStock: true,
-          imgUrl: 'assets/Juice_Shop/Cool_Bar_Specials/badam_milk.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526757/zippo-store/Juice_Shop/Cool_Bar_Specials/badam_milk.jpg',
         ),
         StoreProduct(
           id: 'laz-tc-2',
@@ -2888,7 +2888,7 @@ class StoreV2Data {
           unitLabel: '350 ml Glass',
           price: 70,
           inStock: true,
-          imgUrl: 'assets/Juice_Shop/Cool_Bar_Specials/cold_coffee.jpg',
+          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526757/zippo-store/Juice_Shop/Cool_Bar_Specials/cold_coffee.jpg',
         ),
       ],
     ),
