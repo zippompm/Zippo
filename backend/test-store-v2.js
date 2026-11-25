@@ -8,6 +8,7 @@ const storeRoutes = require('./routes/storeRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const riderRoutes = require('./routes/riderRoutes');
 const StoreShop = require('./models/StoreShop');
+const StoreOrder = require('./models/StoreOrder');
 
 const app = express();
 app.use(cors());
@@ -36,6 +37,7 @@ async function runTests() {
   const server = app.listen(5001, '127.0.0.1');
   console.log('✓ Test Express Server listening on http://127.0.0.1:5001');
 
+  let createdOrderId = null;
   try {
     // Test 1: Get Online Riders Count
     console.log('\n[Test 1] Checking Online Riders Count...');
@@ -124,7 +126,7 @@ async function runTests() {
     }
     console.log('✓ Test 6 Passed: Store Order placed with 4-digit PINs & heavy load fee calculated.');
 
-    const createdOrderId = d6.order._id;
+    createdOrderId = d6.order._id;
     const shopPickupPin = d6.order.shopPickupPin;
     const customerDeliveryPin = d6.order.customerDeliveryPin;
 
@@ -241,6 +243,10 @@ async function runTests() {
     process.exitCode = 1;
   } finally {
     try {
+      if (createdOrderId) {
+        await StoreOrder.findByIdAndDelete(createdOrderId);
+        console.log('✓ Cleaned up test order from MongoDB Atlas.');
+      }
       await StoreShop.updateOne({ shopId: 'rice-bismillah' }, { $set: { openTime: '08:30', closeTime: '21:00' } });
     } catch (_) {}
     server.close();

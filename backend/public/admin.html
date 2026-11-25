@@ -6,8 +6,6 @@
   <title>ZIPPO Express • Laptop Admin Control Center</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
     body { font-family: 'Inter', sans-serif; background: #F1F5F9; color: #0F172A; }
@@ -75,8 +73,8 @@
             Overview & Charts
           </button>
           <button onclick="switchSection('live')" data-sec="live" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
-            Live Orders & Map
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+            Live Orders
             <span id="sidebarLiveBadge" class="ml-auto text-[10px] font-extrabold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">0</span>
           </button>
           <button onclick="switchSection('shops')" data-sec="shops" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
@@ -248,42 +246,20 @@
         </div>
       </section>
 
-      <!-- SECTION 2: LIVE ORDERS & MAP -->
+      <!-- SECTION 2: LIVE ORDERS MONITOR (CLEAR PICKER & ITEMS VIEW) -->
       <section id="sec-live" class="hidden space-y-6">
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          <div class="card p-5 xl:col-span-2">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h3 class="text-base font-extrabold text-slate-900">Live Orders & Dispatch Operations</h3>
-                <p class="text-xs text-slate-500">Assign riders or change order status directly from here</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <button onclick="setOrderFilter('live')" id="btnFilterLive" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Live Only</button>
-                <button onclick="setOrderFilter('all')" id="btnFilterAll" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">All Recent</button>
-              </div>
+        <div class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Live Orders — Picker & Item Details</h3>
+              <p class="text-xs text-slate-500">Clear view of who is picking up each order, every picked item, and customer delivery details</p>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
-                    <th class="py-2.5 px-2">Order #</th>
-                    <th class="py-2.5 px-2">Store / Source</th>
-                    <th class="py-2.5 px-2">Customer & Area</th>
-                    <th class="py-2.5 px-2">Assign Rider</th>
-                    <th class="py-2.5 px-2">Status</th>
-                    <th class="py-2.5 px-2 text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody id="ordersTableBody" class="divide-y divide-slate-100"></tbody>
-              </table>
+            <div class="flex items-center gap-2">
+              <button onclick="setOrderFilter('live')" id="btnFilterLive" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Live Only</button>
+              <button onclick="setOrderFilter('all')" id="btnFilterAll" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">All Recent</button>
             </div>
           </div>
-
-          <div class="card p-5 flex flex-col">
-            <h3 class="text-base font-extrabold text-slate-900 mb-1">Melapalayam Live Map</h3>
-            <p class="text-xs text-slate-500 mb-3">Active pickup & drop pins (OpenStreetMap)</p>
-            <div id="liveMap" class="w-full h-96 rounded-2xl border border-slate-200 z-0"></div>
-          </div>
+          <div id="ordersCardsContainer" class="space-y-3"></div>
         </div>
       </section>
 
@@ -822,7 +798,7 @@
 
       const titles = {
         overview: 'Overview & Business Charts',
-        live: 'Live Orders & Dispatch Operations',
+        live: 'Live Orders — Picker & Picked Items',
         shops: 'Shops, Catalogs & Direct Price Management',
         riders: 'Delivery Riders Management',
         history: 'Order History & Shop/Rider Payouts',
@@ -830,7 +806,6 @@
         profit: 'Profit & Expense (Dummy Preview)',
       };
       document.getElementById('pageTitle').textContent = titles[sec] || 'Admin Dashboard';
-      if (sec === 'live') setTimeout(() => initOrUpdateMap(), 100);
       if (sec === 'history') initHistoryPage();
       if (sec === 'analysis') renderAnalysisSection();
     }
@@ -1038,7 +1013,6 @@
       renderRidersGrid();
       renderRainModeButton();
       renderAnalysisSection();
-      if (!document.getElementById('sec-live').classList.contains('hidden')) initOrUpdateMap();
     }
 
     function renderRainModeButton() {
@@ -1191,41 +1165,95 @@
       `).join('') || '<div class="text-xs text-slate-400">No store data</div>';
     }
 
-    // LIVE ORDERS + DIRECT OPERATIONS (ASSIGN RIDER / CHANGE STATUS)
+    // LIVE ORDERS + CLEAR PICKER & PICKED ITEMS VIEW
     function renderOrdersTable() {
       const list = orderFilterMode === 'live' ? analyticsData.liveOrders : analyticsData.recentOrders;
-      const tbody = document.getElementById('ordersTableBody');
+      const container = document.getElementById('ordersCardsContainer');
+      if (!container) return;
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 font-semibold">No ${orderFilterMode === 'live' ? 'active live' : ''} orders found.</td></tr>`;
+        container.innerHTML = `<div class="py-10 text-center text-slate-400 font-semibold text-xs">No ${orderFilterMode === 'live' ? 'active live' : ''} orders right now.</div>`;
         return;
       }
 
       const riderOpts = analyticsData.riderPerformance.map(r => `<option value="${r.id}">${r.name}${r.isOnline ? ' (Online)' : ''}</option>`).join('');
 
-      tbody.innerHTML = list.map(o => {
+      container.innerHTML = list.map(o => {
         const statuses = o.source === 'STORE'
           ? ['PLACED', 'ASSIGNED', 'PICKED_UP', 'DELIVERED', 'CANCELLED']
           : ['ORDER_PLACED', 'RIDER_ASSIGNED', 'ITEM_PURCHASED', 'ON_THE_WAY', 'DELIVERED', 'CANCELLED'];
 
+        const hasRider = o.riderName && o.riderName !== 'Unassigned';
+        const statusColor =
+          o.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-800' :
+          o.status === 'CANCELLED' ? 'bg-rose-100 text-rose-700' :
+          o.status === 'PICKED_UP' || o.status === 'ON_THE_WAY' ? 'bg-blue-100 text-blue-800' :
+          hasRider ? 'bg-amber-100 text-amber-800' : 'bg-orange-100 text-orange-800';
+
+        const itemsHtml = (o.items && o.items.length)
+          ? o.items.map(it => `
+              <div class="flex items-center justify-between text-xs py-1 border-b border-slate-100 last:border-0">
+                <div class="font-semibold text-slate-800">
+                  <span class="inline-block px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 font-black text-[10px] mr-1.5">${it.qty}x</span>
+                  ${it.name}${it.unitLabel ? ` <span class="text-slate-400 text-[10px]">(${it.unitLabel})</span>` : ''}
+                </div>
+                ${it.total ? `<span class="font-bold text-slate-700">₹${it.total}</span>` : ''}
+              </div>`).join('')
+          : `<div class="text-xs font-semibold text-slate-700">${o.itemsSummary || 'Parcel / Store Order'}</div>`;
+
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-2 font-extrabold text-slate-900">${o.orderNumber}<div class="text-[10px] text-slate-400">${new Date(o.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div></td>
-            <td class="py-2.5 px-2 font-bold text-slate-800">${o.shopName}<div class="text-[10px] text-orange-600">${o.itemsSummary}</div></td>
-            <td class="py-2.5 px-2"><div class="font-semibold text-slate-800">${o.customerName}</div><div class="text-[10px] text-slate-500">${o.customerAddress}</div></td>
-            <td class="py-2.5 px-2">
-              <div class="text-[10px] font-bold text-slate-500 mb-1">Current: ${o.riderName}</div>
-              <select onchange="adminAssignRider('${o.source}', '${o.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white">
-                <option value="">Assign Rider...</option>
-                ${riderOpts}
-              </select>
-            </td>
-            <td class="py-2.5 px-2">
-              <select onchange="adminUpdateOrderStatus('${o.source}', '${o.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">
-                ${statuses.map(st => `<option value="${st}" ${st === o.status ? 'selected' : ''}>${st}</option>`).join('')}
-              </select>
-            </td>
-            <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">₹${o.amount}</td>
-          </tr>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-orange-300 transition">
+            <!-- Top Row: Order #, Time, Status, Payment, Total -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-black text-slate-900">${o.orderNumber}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusColor}">${o.status}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${o.paymentMethod || 'COD'}</span>
+                <span class="text-[11px] font-semibold text-slate-400">🕒 ${new Date(o.createdAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</span>
+              </div>
+              <div class="text-base font-black text-orange-600">Total: ₹${o.amount}</div>
+            </div>
+
+            <!-- 3-Column Clear Details Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3">
+              <!-- Column 1: Shop & Who is Picking -->
+              <div class="space-y-2.5">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-[10px] font-extrabold text-slate-400 uppercase">Pick From (Shop)</div>
+                  <div class="text-xs font-extrabold text-slate-900 mt-0.5">🏪 ${o.shopName}</div>
+                </div>
+                <div class="p-2.5 rounded-xl ${hasRider ? 'bg-emerald-50/70 border border-emerald-200' : 'bg-amber-50/80 border border-amber-200'}">
+                  <div class="text-[10px] font-extrabold ${hasRider ? 'text-emerald-700' : 'text-amber-700'} uppercase">Who is Picking (Rider)</div>
+                  <div class="text-xs font-extrabold text-slate-900 mt-0.5">
+                    ${hasRider ? `🚴 ${o.riderName}${o.riderPhone ? ` • 📞 ${o.riderPhone}` : ''}` : '⏳ Waiting for Rider Pickup'}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Column 2: Picked Items List -->
+              <div class="p-2.5 rounded-xl bg-orange-50/40 border border-orange-100">
+                <div class="text-[10px] font-extrabold text-orange-700 uppercase mb-1">Picked Items (${(o.items || []).length || 1})</div>
+                <div class="max-h-36 overflow-y-auto pr-1">${itemsHtml}</div>
+              </div>
+
+              <!-- Column 3: Customer & Quick Controls -->
+              <div class="flex flex-col justify-between gap-2">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-[10px] font-extrabold text-slate-400 uppercase">Deliver To (Customer)</div>
+                  <div class="text-xs font-extrabold text-slate-900 mt-0.5">👤 ${o.customerName}${o.customerPhone ? ` • 📞 ${o.customerPhone}` : ''}</div>
+                  <div class="text-[11px] text-slate-600 mt-0.5">📍 ${o.customerAddress}${o.customerArea ? ` (${o.customerArea})` : ''}</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select onchange="adminAssignRider('${o.source}', '${o.id}', this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white">
+                    <option value="">Assign / Change Rider...</option>
+                    ${riderOpts}
+                  </select>
+                  <select onchange="adminUpdateOrderStatus('${o.source}', '${o.id}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">
+                    ${statuses.map(st => `<option value="${st}" ${st === o.status ? 'selected' : ''}>${st}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
         `;
       }).join('');
     }
@@ -1647,27 +1675,6 @@
     }
 
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-    function initOrUpdateMap() {
-      if (!mapInstance) {
-        mapInstance = L.map('liveMap').setView([8.7058, 77.7124], 14);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(mapInstance);
-        mapMarkersLayer = L.layerGroup().addTo(mapInstance);
-      }
-      setTimeout(() => mapInstance.invalidateSize(), 150);
-      mapMarkersLayer.clearLayers();
-      L.marker([8.7058, 77.7124]).addTo(mapMarkersLayer).bindPopup('<b>Melapalayam Hub</b>');
-      if (analyticsData?.liveOrders) {
-        analyticsData.liveOrders.forEach(o => {
-          if (o.pickupCoords?.lat && o.pickupCoords?.lng) {
-            L.circleMarker([o.pickupCoords.lat, o.pickupCoords.lng], { radius: 8, color: '#EA580C' }).addTo(mapMarkersLayer).bindPopup(`<b>${o.orderNumber}</b><br>${o.shopName}<br>Rider: ${o.riderName}`);
-          }
-          if (o.dropCoords?.lat && o.dropCoords?.lng) {
-            L.circleMarker([o.dropCoords.lat, o.dropCoords.lng], { radius: 8, color: '#16A34A' }).addTo(mapMarkersLayer).bindPopup(`<b>Drop: ${o.orderNumber}</b><br>${o.customerName}`);
-          }
-        });
-      }
-    }
 
     function exportShopsCsv() {
       if (!analyticsData) return;
