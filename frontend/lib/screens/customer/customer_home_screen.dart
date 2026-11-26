@@ -512,9 +512,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         return;
       }
 
+      final pos = position;
+
       final addressText = await LocationService.reverseGeocode(
-        position.latitude,
-        position.longitude,
+        pos.latitude,
+        pos.longitude,
       );
 
       if (!mounted) return;
@@ -529,8 +531,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           _dropAddressCtrl.text = addressText;
           _buyDropCtrl.text = addressText;
           _buyDropSuggestions = [];
-          _storeDropLat = position.latitude;
-          _storeDropLng = position.longitude;
+          _storeDropLat = pos.latitude;
+          _storeDropLng = pos.longitude;
         }
       });
 
