@@ -12564,19 +12564,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final isUpi = paymentMethod.toUpperCase().contains('UPI');
     final shopName = _stripTamil(so['shopName']?.toString() ?? 'Partner Shop');
     final dropAddr = _stripTamil(so['customer']?['address']?.toString() ?? 'Melapalayam');
+    final createdAt = DateTime.tryParse(so['createdAt']?.toString() ?? '');
 
     return InkWell(
       onTap: () => _showStoreOrderFullDetailsSheet(so),
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(24),
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFFED7AA), width: 1.5),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 3)),
+            BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 3)),
           ],
         ),
         child: Column(
@@ -12586,71 +12587,99 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7ED),
-                    borderRadius: BorderRadius.circular(8),
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(9999),
                   ),
                   child: Text(
-                    '🛒 STORE #${so['orderNumber']}',
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFFEA580C)),
+                    '#${so['orderNumber']}',
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8)),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: isUpi ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    isUpi ? 'Shop: ₹$shopAmt • UPI PAID' : 'Shop: ₹$shopAmt • Collect: ₹$grandTotal',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w900,
-                      color: isUpi ? const Color(0xFF15803D) : const Color(0xFFB45309),
-                    ),
-                  ),
+                Text(
+                  isUpi ? 'Shop: ₹$shopAmt • UPI PAID' : 'Shop: ₹$shopAmt • Collect: ₹$grandTotal',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFF3A642B)),
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              shopName,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              itemsText,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF64748B)),
+                const Icon(Icons.shopping_bag_outlined, size: 13, color: Color(0xFF64748B)),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
-                    'Drop: $dropAddr',
+                    'Buy For Me ($shopName)',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0284C7)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                   ),
                 ),
-                const Text('Tap details →', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFEA580C))),
+                if (createdAt != null)
+                  Text(
+                    _formatFullDateTime(createdAt),
+                    style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              itemsText,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF0F172A)),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.trip_origin_rounded, size: 12, color: Color(0xFF0284C7)),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text('From: $shopName',
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.location_on_rounded, size: 12, color: Color(0xFF76C457)),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text('To: $dropAddr',
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ),
               ],
             ),
             const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                Text(
+                  'Tap card for full order checklist & details ▼',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
+              child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  backgroundColor: const Color(0xFF76C457),
+                  foregroundColor: const Color(0xFF0F172A),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
                   padding: const EdgeInsets.symmetric(vertical: 11),
                 ),
+                icon: const Icon(Icons.lock_open_rounded, size: 15),
+                label: const Text('Accept & Pick Order', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
                 onPressed: () async {
                   if (_loggedInRider == null) return;
                   final res = await _apiService.claimStoreOrder(
@@ -12663,7 +12692,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   if (res['success'] == true) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('✅ Store order accepted! Customer & Shop notified.'),
+                        content: Text('✅ Order accepted! Customer & Shop notified.'),
                         backgroundColor: Color(0xFF16A34A),
                       ),
                     );
@@ -12674,7 +12703,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     );
                   }
                 },
-                child: const Text('Accept & Pick from Shop →', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
               ),
             ),
           ],
@@ -12694,41 +12722,108 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final isUpi = paymentMethod.toUpperCase().contains('UPI');
     final shopName = _stripTamil(so['shopName']?.toString() ?? 'Partner Shop');
     final custAddr = _stripTamil(so['customer']?['address']?.toString() ?? '');
+    final items = (so['items'] as List?) ?? [];
 
     return InkWell(
       onTap: () => _showStoreOrderFullDetailsSheet(so),
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(24),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F172A),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 12)],
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFF76C457), width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF76C457).withOpacity(0.12),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Header Row
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'ACTIVE STORE • #${so['orderNumber']}',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFFB923C)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isPicked ? 'PICKED UP • OUT FOR DELIVERY' : 'PICKED ORDER IN PROGRESS',
+                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF3A642B)),
+                    ),
+                    const SizedBox(height: 2),
+                    Text('#${so['orderNumber']}',
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFF0F172A))),
+                  ],
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isPicked ? const Color(0xFF22C55E) : const Color(0xFF3B82F6),
-                    borderRadius: BorderRadius.circular(8),
+                    color: const Color(0xFFE5F6DE),
+                    borderRadius: BorderRadius.circular(9999),
                   ),
                   child: Text(
-                    isPicked ? 'PICKED UP' : 'GO TO SHOP',
-                    style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white),
+                    isUpi ? 'Shop: ₹$shopAmt • UPI ✓' : 'Shop: ₹$shopAmt • Collect: ₹$grandTotal',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF3A642B)),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+
+            // Items Details Checklist (Pick & Deliver style)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.checklist_rounded, size: 15, color: Color(0xFF475569)),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Buy For Me ($shopName)',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF334155)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ...items.map((item) {
+                    final itemName = _stripTamil(item['name']?.toString() ?? '');
+                    final qty = item['qty'] ?? 1;
+                    final userItemTotal = item['total'] ?? ((item['price'] ?? 0) * qty);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle, size: 13, color: Color(0xFF76C457)),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text('${qty}x $itemName',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                          ),
+                          Text('₹$userItemTotal',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF334155))),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Pick & Deliver Style Pickup & Delivery Address Card with Direction Icon
             Container(
               padding: const EdgeInsets.all(12),
@@ -12771,7 +12866,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             const Text('DELIVERY DESTINATION',
                                 style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF3A642B))),
                             Text(
-                              '${so['customer']?['name'] ?? 'Customer'} • $custAddr',
+                              custAddr,
                               style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
                             ),
                           ],
@@ -12795,76 +12890,88 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+
+            // Call Customer Box (Pick & Deliver style)
+            if (custPhone.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(Icons.phone_in_talk_rounded, color: Color(0xFF2563EB), size: 16),
+                        SizedBox(width: 6),
+                        Text(
+                          'Call Customer to Confirm Order',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF1E40AF)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Call before picking up product to confirm item availability, price, or ask any enquiry.',
+                      style: TextStyle(fontSize: 10, color: Color(0xFF475569)),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        icon: const Icon(Icons.call_rounded, size: 15),
+                        label: Text('Call Customer ($custPhone)', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                        onPressed: () => launchUrl(Uri.parse('tel:$custPhone')),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
             if (!isPicked)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFB923C)),
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFF59E0B)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Show Shop Pickup PIN:', style: TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.bold)),
-                    Text(pickupPin, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFFB923C), letterSpacing: 3)),
+                    const Text('Show Shop Pickup PIN:', style: TextStyle(fontSize: 12, color: Color(0xFF92400E), fontWeight: FontWeight.w800)),
+                    Text(pickupPin, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFEA580C), letterSpacing: 3)),
                   ],
                 ),
               )
-            else ...[
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Pay to Shop (Shop Price): ₹$shopAmt',
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFFB923C)),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isUpi ? 'User Paid via UPI ✓' : 'Collect from User: ₹$grandTotal',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              color: isUpi ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (custPhone.isNotEmpty)
-                      GestureDetector(
-                        onTap: () => launchUrl(Uri.parse('tel:$custPhone')),
-                        child: const Icon(Icons.phone_in_talk_rounded, color: Color(0xFF4ADE80), size: 20),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
+            else
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF22C55E),
                     foregroundColor: const Color(0xFF0F172A),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
+                  icon: const Icon(Icons.check_circle_rounded, size: 16),
+                  label: const Text('Complete Delivery (Enter Customer PIN)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
                   onPressed: () => _openCompleteStoreOrderDialog(so['_id'].toString()),
-                  child: const Text('Complete Delivery (Enter Customer PIN)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
                 ),
               ),
-            ],
           ],
         ),
       ),
@@ -12941,6 +13048,40 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     icon: const Icon(Icons.directions_rounded, color: Color(0xFF2563EB)),
                     tooltip: 'Open Directions',
                     onPressed: () => _launchGoogleMapsForStoreOrder(so),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  if (custPhone.isNotEmpty) ...[
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                        ),
+                        icon: const Icon(Icons.call_rounded, size: 14),
+                        label: const Text('Call Customer', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                        onPressed: () => launchUrl(Uri.parse('tel:$custPhone')),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F172A),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      icon: const Icon(Icons.turn_right_rounded, size: 14),
+                      label: const Text('Direction (Maps)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                      onPressed: () => _launchGoogleMapsForStoreOrder(so),
+                    ),
                   ),
                 ],
               ),
