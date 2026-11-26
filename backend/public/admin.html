@@ -1264,6 +1264,10 @@
     }
 
     async function adminUpdateOrderStatus(source, orderId, status) {
+      if (!confirm(`Are you sure you want to change this order status to "${status}"?`)) {
+        renderOrdersTable();
+        return;
+      }
       try {
         const res = await fetch(`${getApiBase()}/admin/orders/${source}/${orderId}`, {
           method: 'PATCH',

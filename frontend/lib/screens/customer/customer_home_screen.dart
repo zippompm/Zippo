@@ -491,9 +491,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         return;
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
+      Position? position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+          timeLimit: const Duration(seconds: 10),
+        );
+      } catch (_) {
+        position = await Geolocator.getLastKnownPosition();
+      }
+      if (position == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not detect GPS location. Please turn on Location Services.'),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+        return;
+      }
 
       final addressText = await LocationService.reverseGeocode(
         position.latitude,
@@ -2526,6 +2543,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     }
+  }
+
+  Future<void> _launchGoogleMapsForStoreOrder(Map<String, dynamic> so) async {
+    final cust = (so['customer'] as Map<String, dynamic>?) ?? {};
+    final coords = cust['dropCoords'];
+    if (coords is Map && coords['lat'] != null && coords['lng'] != null) {
+      final dest = '${coords['lat']},${coords['lng']}';
+      await _launchGoogleMaps(dest);
+      return;
+    }
+    final addr = _stripTamil(cust['address']?.toString() ?? cust['area']?.toString() ?? 'Melapalayam, Tirunelveli');
+    await _launchGoogleMaps(addr);
   }
 
   Future<void> _launchEmail(String email) async {
@@ -7685,7 +7714,29 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     return _stripTamil(text);
   }
 
-  // Helper: Orders shops by Admin Priority first (1 = top), then default priority order
+  // Helper: Time-of-day category priority (IST)
+  // Morning 5-11: Meat Shop | 10-4: Bakery & Juice | 11-2: Hotel | 2-6: Juice & Bakery | 6-12: Hotel, Bakery & Juice
+  int _getTimeBasedCategoryRank(String category) {
+    final istHour = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)).hour;
+    List<String> order;
+    if (istHour >= 5 && istHour < 10) {
+      order = ['Fresh Meat', 'Grocery', 'Rice Shop', 'Bakery', 'Juice Shop', 'Hotel', 'Stationary', 'Stationery'];
+    } else if (istHour == 10) {
+      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Hotel', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
+    } else if (istHour >= 11 && istHour < 14) {
+      order = ['Hotel', 'Bakery', 'Juice Shop', 'Fresh Meat', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
+    } else if (istHour >= 14 && istHour < 18) {
+      order = ['Juice Shop', 'Bakery', 'Hotel', 'Grocery', 'Rice Shop', 'Fresh Meat', 'Stationary', 'Stationery'];
+    } else if (istHour >= 18 || istHour == 0) {
+      order = ['Hotel', 'Bakery', 'Juice Shop', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery', 'Fresh Meat'];
+    } else {
+      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Hotel', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
+    }
+    final idx = order.indexOf(category);
+    return idx == -1 ? 99 : idx;
+  }
+
+  // Helper: Orders shops: Open shops first (closed move down), then Admin Priority, then Time-of-day category, then default
   List<StoreShopItem> _getOrderedShops(List<StoreShopItem> shops) {
     final list = List<StoreShopItem>.from(shops);
     const defaultPriorityIds = [
@@ -7696,8 +7747,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       'hotel-taj',
     ];
     list.sort((a, b) {
+      // 1. Open shops first, closed shops at bottom
+      final aOpen = a.isOpenNow ? 0 : 1;
+      final bOpen = b.isOpenNow ? 0 : 1;
+      if (aOpen != bOpen) return aOpen.compareTo(bOpen);
+
+      // 2. Explicit Admin Priority (1 = top)
       final pCmp = a.priority.compareTo(b.priority);
       if (pCmp != 0) return pCmp;
+
+      // 3. Time-of-day category priority
+      final cCmp = _getTimeBasedCategoryRank(a.category).compareTo(_getTimeBasedCategoryRank(b.category));
+      if (cCmp != 0) return cCmp;
+
+      // 4. Default featured store order
       final idxA = defaultPriorityIds.indexOf(a.shopId);
       final idxB = defaultPriorityIds.indexOf(b.shopId);
       if (idxA != -1 && idxB != -1) return idxA.compareTo(idxB);
@@ -7710,7 +7773,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   // 3. Step 1: 2-Row Horizontally Scrolling Categories + Recommended Stores Feed
   Widget _buildStoreCategoryGridView() {
-    final categories = StoreV2Data.categoryMetadata;
+    final categories = List<Map<String, dynamic>>.from(StoreV2Data.categoryMetadata)
+      ..sort((a, b) {
+        final idA = a['id'] as String;
+        final idB = b['id'] as String;
+        if (idA == 'All') return 1; // keep 'All' at the end or sorted cleanly
+        if (idB == 'All') return -1;
+        return _getTimeBasedCategoryRank(idA).compareTo(_getTimeBasedCategoryRank(idB));
+      });
     final orderedShops = _getOrderedShops(_storeShops);
 
     // Apply active category or search query
@@ -12659,14 +12729,71 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              shopName,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Customer: ${so['customer']?['name'] ?? ''} • $custAddr (Tap for full details)',
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1)),
+            // Pick & Deliver Style Pickup & Delivery Address Card with Direction Icon
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.trip_origin_rounded, color: Color(0xFF0284C7), size: 15),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('PICKUP / SHOP SPOT',
+                                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF0284C7))),
+                            Text(shopName,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(color: Color(0xFFF1F5F9), height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.location_on_rounded, color: Color(0xFF76C457), size: 16),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('DELIVERY DESTINATION',
+                                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF3A642B))),
+                            Text(
+                              '${so['customer']?['name'] ?? 'Customer'} • $custAddr',
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          minimumSize: const Size(0, 30),
+                        ),
+                        icon: const Icon(Icons.turn_right_rounded, size: 13),
+                        label: const Text('Maps', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                        onPressed: () => _launchGoogleMapsForStoreOrder(so),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             if (!isPicked)
@@ -12810,6 +12937,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       icon: const Icon(Icons.call_rounded, color: Color(0xFF16A34A)),
                       onPressed: () => launchUrl(Uri.parse('tel:$custPhone')),
                     ),
+                  IconButton(
+                    icon: const Icon(Icons.directions_rounded, color: Color(0xFF2563EB)),
+                    tooltip: 'Open Directions',
+                    onPressed: () => _launchGoogleMapsForStoreOrder(so),
+                  ),
                 ],
               ),
               const Divider(height: 20),

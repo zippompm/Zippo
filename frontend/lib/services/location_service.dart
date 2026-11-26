@@ -504,9 +504,29 @@ class LocationService {
           return _cleanDisplayName(data['display_name'] as String);
         }
       }
-    } catch (_) {
-      // Network or API failure handled by smart local fallback below
-    }
+    } catch (_) {}
+
+    // Backup fast reverse geocoder (BigDataCloud free client API)
+    try {
+      final bdcUri = Uri.parse(
+        'https://api.bigdatacloud.net/data/reverse-geocode-client'
+        '?latitude=$lat&longitude=$lng&localityLanguage=en',
+      );
+      final bdcRes = await http.get(bdcUri).timeout(const Duration(seconds: 6));
+      if (bdcRes.statusCode == 200) {
+        final bdc = jsonDecode(bdcRes.body) as Map<String, dynamic>;
+        final parts = <String>[];
+        final locality = (bdc['locality'] ?? '').toString().trim();
+        final city = (bdc['city'] ?? '').toString().trim();
+        final subdiv = (bdc['principalSubdivision'] ?? '').toString().trim();
+        if (locality.isNotEmpty) parts.add(locality);
+        if (city.isNotEmpty && !parts.contains(city)) parts.add(city);
+        if (subdiv.isNotEmpty && !parts.contains(subdiv)) parts.add(subdiv);
+        if (parts.isNotEmpty) {
+          return parts.join(', ');
+        }
+      }
+    } catch (_) {}
 
     return _getClosestLocalAddressFallback(lat, lng);
   }
@@ -698,12 +718,12 @@ class LocationService {
       }
     }
 
-    if (minDistance <= 1.5) {
-      return 'Near ${closest['name']}, ${closest['full']} (GPS)';
-    } else if (minDistance <= 12.0) {
-      return '${closest['area']}, Tirunelveli (GPS: ${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)})';
+    if (minDistance <= 2.5) {
+      return 'Near ${closest['name']}, ${closest['full']}';
+    } else if (minDistance <= 15.0) {
+      return '${closest['area']}, Tirunelveli - 627005';
     }
-    return '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)} (Melapalayam GPS)';
+    return 'Melapalayam, Tirunelveli - 627005';
   }
 
   // ─── Haversine distance ────────────────────────────────────────────────────
