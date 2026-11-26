@@ -270,7 +270,7 @@ class ApiService {
       '84985': {'id': 'r_muthu', 'name': 'muthu', 'phone': '9025484985', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0, 'todayOrders': 0, 'cashEarnings': 0, 'upiEarnings': 0},
       '22498': {'id': 'r_vishnu', 'name': 'vishnu', 'phone': '6369022498', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0, 'todayOrders': 0, 'cashEarnings': 0, 'upiEarnings': 0},
       '56221': {'id': 'r_ragu', 'name': 'ragu', 'phone': '8807356221', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0, 'todayOrders': 0, 'cashEarnings': 0, 'upiEarnings': 0},
-      '31788': {'id': 'r_alwa', 'name': 'Alwa', 'phone': '9994831788', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0, 'todayOrders': 0, 'cashEarnings': 0, 'upiEarnings': 0},
+      '31788': {'id': 'r_muthu selvam', 'name': 'Muthu Selvam', 'phone': '9994831788', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0, 'todayOrders': 0, 'cashEarnings': 0, 'upiEarnings': 0},
       '91990': {'id': 'r_psraja', 'name': 'P S Raja', 'phone': '9344191990', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0, 'todayOrders': 0, 'cashEarnings': 0, 'upiEarnings': 0},
       '00702': {'id': 'r_doss', 'name': 'Doss', 'phone': '9787500702', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0, 'todayOrders': 0, 'cashEarnings': 0, 'upiEarnings': 0},
       '31905': {'id': 'r_karthick', 'name': 'karthick', 'phone': '9843391905', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0, 'todayOrders': 0, 'cashEarnings': 0, 'upiEarnings': 0},
@@ -1145,6 +1145,20 @@ class ApiService {
     return null;
   }
 
+  Future<List<Map<String, dynamic>>> getRiderStoreHistory(String riderId, {String? phone}) async {
+    try {
+      final qp = (phone != null && phone.isNotEmpty) ? '?phone=${Uri.encodeComponent(phone)}' : '';
+      final response = await http
+          .get(Uri.parse('$baseUrl/store/orders/rider/$riderId/history$qp'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['orders'] is List) {
+        return List<Map<String, dynamic>>.from(data['orders']);
+      }
+    } catch (_) {}
+    return [];
+  }
+
   Future<Map<String, dynamic>> claimStoreOrder(
     String orderId,
     String riderId, {
@@ -1168,6 +1182,24 @@ class ApiService {
         return data;
       }
       return {'success': false, 'message': data?['message'] ?? 'Could not claim order'};
+    } catch (e) {
+      return {'success': false, 'message': e.toString().replaceAll('Exception: ', '')};
+    }
+  }
+
+  Future<Map<String, dynamic>> markStoreOrderPickedByRider(String orderId) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/store/orders/$orderId/rider-pickup'),
+            headers: _headers,
+          )
+          .timeout(const Duration(seconds: 10));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return data;
+      }
+      return {'success': false, 'message': data?['message'] ?? 'Could not mark item picked'};
     } catch (e) {
       return {'success': false, 'message': e.toString().replaceAll('Exception: ', '')};
     }

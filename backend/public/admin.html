@@ -351,7 +351,7 @@
             </div>
 
             <!-- Shop Multi-Select -->
-            <div class="md:col-span-4 relative">
+            <div class="md:col-span-6 relative">
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Select Shop(s)</label>
               <button type="button" onclick="toggleShopDropdown()" id="histShopBtn"
                 class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 flex items-center justify-between">
@@ -366,16 +366,6 @@
                 <div id="histShopCheckboxes" class="space-y-1"></div>
               </div>
             </div>
-
-            <!-- Rider Share % -->
-            <div class="md:col-span-2">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Rider Share %</label>
-              <div class="flex items-center gap-1.5">
-                <input id="riderSharePctInput" type="number" min="0" max="100" value="80" oninput="renderHistoryTables()"
-                  class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-black text-slate-900" />
-                <span class="font-bold text-slate-500">%</span>
-              </div>
-            </div>
           </div>
 
           <!-- 4 Settlement KPI Cards -->
@@ -386,41 +376,20 @@
               <div id="histKpiCount" class="text-[11px] text-slate-300 mt-1">0 orders</div>
             </div>
             <div class="p-4 rounded-2xl bg-orange-50 border border-orange-200">
-              <div class="text-[11px] font-bold text-orange-700 uppercase">Give to Shop (Items)</div>
+              <div class="text-[11px] font-bold text-orange-700 uppercase">Give to Shop (Shop Price)</div>
               <div id="histKpiShop" class="text-2xl font-black text-orange-900 mt-1">₹0</div>
-              <div class="text-[11px] text-orange-700 mt-1">Counter item total</div>
+              <div class="text-[11px] text-orange-700 mt-1">Counter shop price total</div>
             </div>
             <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
-              <div class="text-[11px] font-bold text-blue-700 uppercase">Give to Rider</div>
+              <div class="text-[11px] font-bold text-blue-700 uppercase">Delivery Fee</div>
               <div id="histKpiRider" class="text-2xl font-black text-blue-900 mt-1">₹0</div>
-              <div id="histKpiRiderNote" class="text-[11px] text-blue-700 mt-1">80% of delivery fees</div>
+              <div id="histKpiRiderNote" class="text-[11px] text-blue-700 mt-1">Original delivery fee from user</div>
             </div>
             <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-              <div class="text-[11px] font-bold text-emerald-700 uppercase">Remaining Ours</div>
+              <div class="text-[11px] font-bold text-emerald-700 uppercase">Our Profit</div>
               <div id="histKpiOurs" class="text-2xl font-black text-emerald-900 mt-1">₹0</div>
-              <div class="text-[11px] text-emerald-700 mt-1">Platform share</div>
+              <div class="text-[11px] text-emerald-700 mt-1">Total − Shop Price − Delivery Fee</div>
             </div>
-          </div>
-        </div>
-
-        <!-- Shop-wise Settlement Breakdown -->
-        <div class="card p-5">
-          <h4 class="text-sm font-extrabold text-slate-900 mb-3">Shop-wise Settlement Summary</h4>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
-                  <th class="py-2 px-2">Shop Name</th>
-                  <th class="py-2 px-2 text-right">Orders</th>
-                  <th class="py-2 px-2 text-right">Give to Shop</th>
-                  <th class="py-2 px-2 text-right">Delivery Fees</th>
-                  <th class="py-2 px-2 text-right">Give to Rider</th>
-                  <th class="py-2 px-2 text-right">Remaining Ours</th>
-                  <th class="py-2 px-2 text-right">Grand Total</th>
-                </tr>
-              </thead>
-              <tbody id="histShopSummaryBody" class="divide-y divide-slate-100"></tbody>
-            </table>
           </div>
         </div>
 
@@ -438,13 +407,81 @@
                   <th class="py-2 px-2">Customer</th>
                   <th class="py-2 px-2">Status</th>
                   <th class="py-2 px-2 text-right">Give Shop</th>
-                  <th class="py-2 px-2 text-right">Give Rider</th>
-                  <th class="py-2 px-2 text-right">Ours</th>
+                  <th class="py-2 px-2 text-right">Delivery Fee</th>
+                  <th class="py-2 px-2 text-right">Our Profit</th>
                   <th class="py-2 px-2 text-right">Total</th>
                 </tr>
               </thead>
               <tbody id="histOrdersBody" class="divide-y divide-slate-100"></tbody>
+              <tfoot id="histOrdersFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs"></tfoot>
             </table>
+          </div>
+        </div>
+
+        <!-- 3 CLEAN SPLIT PAYOUT SECTIONS (TAP ANY ROW FOR FULL DETAILS) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- 1. Shop Payouts -->
+          <div class="card p-5">
+            <div class="mb-3">
+              <h4 class="text-sm font-extrabold text-orange-700">🏪 1. Give to Shop (Shop Price)</h4>
+              <p class="text-[11px] text-slate-500">Tap any shop for product-wise breakdown</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th class="py-2 px-1.5">Shop</th>
+                    <th class="py-2 px-1.5 text-right">Orders</th>
+                    <th class="py-2 px-1.5 text-right">Shop Amt</th>
+                  </tr>
+                </thead>
+                <tbody id="histShopSummaryBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="histShopSummaryFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- 2. Rider Delivery Fee -->
+          <div class="card p-5">
+            <div class="mb-3">
+              <h4 class="text-sm font-extrabold text-blue-700">🚴 2. Rider Delivery Fee</h4>
+              <p class="text-[11px] text-slate-500">Tap any rider for Order ID, time & Grand Total</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th class="py-2 px-1.5">Rider</th>
+                    <th class="py-2 px-1.5 text-right">Orders</th>
+                    <th class="py-2 px-1.5 text-right">Delivery Fee</th>
+                    <th class="py-2 px-1.5 text-right">Grand Total</th>
+                  </tr>
+                </thead>
+                <tbody id="histRiderSummaryBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="histRiderSummaryFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- 3. Our Profit -->
+          <div class="card p-5">
+            <div class="mb-3">
+              <h4 class="text-sm font-extrabold text-emerald-700">💰 3. Our Profit</h4>
+              <p class="text-[11px] text-slate-500">Tap any row for full order & margin details</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th class="py-2 px-1.5">Order #</th>
+                    <th class="py-2 px-1.5">Shop</th>
+                    <th class="py-2 px-1.5 text-right">Our Profit</th>
+                  </tr>
+                </thead>
+                <tbody id="histProfitSummaryBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="histProfitSummaryFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs"></tfoot>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -552,6 +589,20 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL: HISTORY FULL DETAILS (SHOP / RIDER / PROFIT) -->
+  <div id="histDetailModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div>
+          <h3 id="histDetailTitle" class="text-base font-black text-slate-900">Details</h3>
+          <p id="histDetailSub" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeModal('histDetailModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div id="histDetailBody" class="flex-1 overflow-y-auto py-3 space-y-2.5 text-xs"></div>
+    </div>
   </div>
 
   <!-- MODAL: EDIT SHOP DETAILS -->
@@ -728,12 +779,6 @@
     const loginGate = document.getElementById('loginGate');
     const appShell = document.getElementById('appShell');
 
-    if (sessionStorage.getItem('zippo_admin_auth') === 'true') {
-      loginGate.classList.add('hidden');
-      appShell.classList.remove('hidden');
-      initDashboard();
-    }
-
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const pwd = document.getElementById('adminPasswordInput').value.trim();
@@ -771,6 +816,10 @@
 
     function initDashboard() {
       document.getElementById('serverModeBadge').textContent = 'API: ' + getApiBase();
+      const savedSec = sessionStorage.getItem('zippo_admin_sec');
+      if (savedSec && document.getElementById(`sec-${savedSec}`)) {
+        switchSection(savedSec);
+      }
       loadAnalytics();
       setInterval(() => {
         if (document.getElementById('autoRefreshToggle').checked) {
@@ -780,6 +829,7 @@
     }
 
     function switchSection(sec) {
+      sessionStorage.setItem('zippo_admin_sec', sec);
       document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
       document.getElementById(`sec-${sec}`).classList.remove('hidden');
       document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
@@ -1809,56 +1859,138 @@
     }
 
     function renderHistoryTables() {
-      const pct = Math.min(100, Math.max(0, Number(document.getElementById('riderSharePctInput').value || 80)));
       const orders = historyReportData.orders || [];
       const breakdown = historyReportData.shopBreakdown || [];
 
       let totalOrders = 0;
       let sumGrand = 0;
       let sumShop = 0;
-      let sumRider = 0;
-      let sumOurs = 0;
+      let sumDelivery = 0;
+      let sumProfit = 0;
 
+      // Also build riderBreakdown on the fly if backend hasn't returned it yet
+      const riderMap = {};
       for (const o of orders) {
         totalOrders++;
-        if (o.status === 'CANCELLED') continue;
-        const riderCut = Math.round((o.deliveryFee * pct) / 100);
-        const oursCut = o.deliveryFee - riderCut;
-        sumGrand += o.grandTotal;
-        sumShop += o.itemsTotal;
-        sumRider += riderCut;
-        sumOurs += oursCut;
+        const isCanc = o.status === 'CANCELLED';
+        const shopAmt = isCanc ? 0 : (o.itemsTotal || 0);
+        const delivAmt = isCanc ? 0 : (o.deliveryFee || 0);
+        const grandAmt = isCanc ? 0 : (o.grandTotal || 0);
+        const profitAmt = isCanc ? 0 : Math.max(0, grandAmt - shopAmt - delivAmt);
+
+        sumGrand += grandAmt;
+        sumShop += shopAmt;
+        sumDelivery += delivAmt;
+        sumProfit += profitAmt;
+
+        const rKey = (o.riderName && o.riderName !== 'Unassigned') ? o.riderName : 'Unassigned';
+        if (!riderMap[rKey]) {
+          riderMap[rKey] = {
+            riderName: rKey,
+            orderCount: 0,
+            deliveredCount: 0,
+            itemsTotal: 0,
+            deliveryFee: 0,
+            ourProfit: 0,
+            grandTotal: 0,
+          };
+        }
+        riderMap[rKey].orderCount += 1;
+        if (o.status === 'DELIVERED') riderMap[rKey].deliveredCount += 1;
+        riderMap[rKey].itemsTotal += shopAmt;
+        riderMap[rKey].deliveryFee += delivAmt;
+        riderMap[rKey].ourProfit += profitAmt;
+        riderMap[rKey].grandTotal += grandAmt;
       }
 
       document.getElementById('histKpiTotal').textContent = `₹${sumGrand.toLocaleString('en-IN')}`;
       document.getElementById('histKpiCount').textContent = `${totalOrders} orders`;
       document.getElementById('histKpiShop').textContent = `₹${sumShop.toLocaleString('en-IN')}`;
-      document.getElementById('histKpiRider').textContent = `₹${sumRider.toLocaleString('en-IN')}`;
-      document.getElementById('histKpiRiderNote').textContent = `${pct}% of delivery fees`;
-      document.getElementById('histKpiOurs').textContent = `₹${sumOurs.toLocaleString('en-IN')}`;
+      document.getElementById('histKpiRider').textContent = `₹${sumDelivery.toLocaleString('en-IN')}`;
+      document.getElementById('histKpiRiderNote').textContent = 'Original delivery fee from user';
+      document.getElementById('histKpiOurs').textContent = `₹${sumProfit.toLocaleString('en-IN')}`;
 
       const sumBody = document.getElementById('histShopSummaryBody');
-      sumBody.innerHTML = breakdown.length ? breakdown.map(b => {
-        const rCut = Math.round((b.deliveryFee * pct) / 100);
-        const oCut = b.deliveryFee - rCut;
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 px-2 font-extrabold text-slate-900">${b.shopName}</td>
-            <td class="py-2 px-2 text-right font-bold">${b.orderCount}</td>
-            <td class="py-2 px-2 text-right font-extrabold text-orange-700">₹${b.itemsTotal.toLocaleString('en-IN')}</td>
-            <td class="py-2 px-2 text-right font-semibold text-slate-600">₹${b.deliveryFee.toLocaleString('en-IN')}</td>
-            <td class="py-2 px-2 text-right font-extrabold text-blue-700">₹${rCut.toLocaleString('en-IN')}</td>
-            <td class="py-2 px-2 text-right font-extrabold text-emerald-700">₹${oCut.toLocaleString('en-IN')}</td>
-            <td class="py-2 px-2 text-right font-black text-slate-900">₹${b.grandTotal.toLocaleString('en-IN')}</td>
+      sumBody.innerHTML = breakdown.length ? breakdown.map(b => `
+          <tr onclick="openHistShopDetail('${b.shopId}')" class="hover:bg-orange-50/50 cursor-pointer">
+            <td class="py-2 px-1.5 font-extrabold text-slate-900">${b.shopName} <span class="text-[10px] text-orange-600 font-bold">▸</span></td>
+            <td class="py-2 px-1.5 text-right font-bold">${b.orderCount}</td>
+            <td class="py-2 px-1.5 text-right font-extrabold text-orange-700">₹${(b.itemsTotal || 0).toLocaleString('en-IN')}</td>
           </tr>
-        `;
-      }).join('') : '<tr><td colspan="7" class="py-6 text-center text-slate-400 font-semibold">No orders for selected date(s) & shop(s).</td></tr>';
+        `).join('') : '<tr><td colspan="3" class="py-6 text-center text-slate-400 font-semibold">No shop orders.</td></tr>';
+
+      const sumFoot = document.getElementById('histShopSummaryFoot');
+      if (sumFoot) {
+        sumFoot.innerHTML = breakdown.length ? `
+          <tr>
+            <td class="py-2.5 px-1.5 text-slate-900">TOTAL</td>
+            <td class="py-2.5 px-1.5 text-right">${totalOrders}</td>
+            <td class="py-2.5 px-1.5 text-right text-orange-700">₹${sumShop.toLocaleString('en-IN')}</td>
+          </tr>
+        ` : '';
+      }
+
+      const riderRows = (historyReportData.riderBreakdown && historyReportData.riderBreakdown.length)
+        ? historyReportData.riderBreakdown
+        : Object.values(riderMap).sort((a, b) => b.grandTotal - a.grandTotal);
+      let rTotalOrders = 0;
+      const riderBody = document.getElementById('histRiderSummaryBody');
+      if (riderBody) {
+        riderBody.innerHTML = riderRows.length ? riderRows.map(r => {
+          rTotalOrders += r.orderCount || 0;
+          return `
+            <tr onclick="openHistRiderDetail('${String(r.riderName).replace(/'/g, "\\'")}')" class="hover:bg-blue-50/50 cursor-pointer">
+              <td class="py-2 px-1.5 font-extrabold text-slate-900">🚴 ${r.riderName} <span class="text-[10px] text-blue-600 font-bold">▸</span></td>
+              <td class="py-2 px-1.5 text-right font-bold">${r.orderCount}</td>
+              <td class="py-2 px-1.5 text-right font-extrabold text-blue-700">₹${(r.deliveryFee || 0).toLocaleString('en-IN')}</td>
+              <td class="py-2 px-1.5 text-right font-black text-slate-900">₹${(r.grandTotal || 0).toLocaleString('en-IN')}</td>
+            </tr>
+          `;
+        }).join('') : '<tr><td colspan="4" class="py-6 text-center text-slate-400 font-semibold">No rider orders.</td></tr>';
+      }
+      const riderFoot = document.getElementById('histRiderSummaryFoot');
+      if (riderFoot) {
+        riderFoot.innerHTML = riderRows.length ? `
+          <tr>
+            <td class="py-2.5 px-1.5 text-slate-900">TOTAL</td>
+            <td class="py-2.5 px-1.5 text-right">${rTotalOrders}</td>
+            <td class="py-2.5 px-1.5 text-right text-blue-700">₹${sumDelivery.toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-1.5 text-right text-slate-900">₹${sumGrand.toLocaleString('en-IN')}</td>
+          </tr>
+        ` : '';
+      }
+
+      const profitBody = document.getElementById('histProfitSummaryBody');
+      if (profitBody) {
+        const profitRows = orders.filter(o => o.status !== 'CANCELLED');
+        profitBody.innerHTML = profitRows.length ? profitRows.map(o => {
+          const oProfit = Math.max(0, (o.grandTotal || 0) - (o.itemsTotal || 0) - (o.deliveryFee || 0));
+          return `
+            <tr onclick="openHistOrderProfitDetail('${o.orderNumber}')" class="hover:bg-emerald-50/50 cursor-pointer">
+              <td class="py-2 px-1.5 font-extrabold text-slate-900">${o.orderNumber} <span class="text-[10px] text-emerald-600 font-bold">▸</span></td>
+              <td class="py-2 px-1.5 text-slate-700 font-semibold">${o.shopName}</td>
+              <td class="py-2 px-1.5 text-right font-extrabold text-emerald-700">₹${oProfit.toLocaleString('en-IN')}</td>
+            </tr>
+          `;
+        }).join('') : '<tr><td colspan="3" class="py-6 text-center text-slate-400 font-semibold">No profit orders.</td></tr>';
+      }
+      const profitFoot = document.getElementById('histProfitSummaryFoot');
+      if (profitFoot) {
+        profitFoot.innerHTML = orders.length ? `
+          <tr>
+            <td colspan="2" class="py-2.5 px-1.5 text-slate-900">TOTAL OUR PROFIT</td>
+            <td class="py-2.5 px-1.5 text-right text-emerald-700">₹${sumProfit.toLocaleString('en-IN')}</td>
+          </tr>
+        ` : '';
+      }
 
       const ordBody = document.getElementById('histOrdersBody');
       ordBody.innerHTML = orders.length ? orders.map(o => {
         const isCanc = o.status === 'CANCELLED';
-        const rCut = isCanc ? 0 : Math.round((o.deliveryFee * pct) / 100);
-        const oCut = isCanc ? 0 : (o.deliveryFee - rCut);
+        const shopAmt = isCanc ? 0 : (o.itemsTotal || 0);
+        const delivAmt = isCanc ? 0 : (o.deliveryFee || 0);
+        const grandAmt = isCanc ? 0 : (o.grandTotal || 0);
+        const oProfit = isCanc ? 0 : Math.max(0, grandAmt - shopAmt - delivAmt);
         return `
           <tr class="hover:bg-slate-50 ${isCanc ? 'opacity-60' : ''}">
             <td class="py-2 px-2 text-slate-600 whitespace-nowrap">${new Date(o.createdAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td>
@@ -1867,24 +1999,102 @@
             <td class="py-2 px-2 font-semibold text-slate-700">${o.riderName}</td>
             <td class="py-2 px-2"><div class="font-semibold">${o.customerName}</div><div class="text-[10px] text-slate-400">${o.customerAddress}</div></td>
             <td class="py-2 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isCanc ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${o.status}</span></td>
-            <td class="py-2 px-2 text-right font-bold text-orange-700">₹${isCanc ? 0 : o.itemsTotal}</td>
-            <td class="py-2 px-2 text-right font-bold text-blue-700">₹${rCut}</td>
-            <td class="py-2 px-2 text-right font-bold text-emerald-700">₹${oCut}</td>
-            <td class="py-2 px-2 text-right font-black text-slate-900">₹${isCanc ? 0 : o.grandTotal}</td>
+            <td class="py-2 px-2 text-right font-bold text-orange-700">₹${shopAmt}</td>
+            <td class="py-2 px-2 text-right font-bold text-blue-700">₹${delivAmt}</td>
+            <td class="py-2 px-2 text-right font-bold text-emerald-700">₹${oProfit}</td>
+            <td class="py-2 px-2 text-right font-black text-slate-900">₹${grandAmt}</td>
           </tr>
         `;
       }).join('') : '<tr><td colspan="10" class="py-8 text-center text-slate-400 font-semibold">No order history records match this filter.</td></tr>';
+
+      const ordFoot = document.getElementById('histOrdersFoot');
+      if (ordFoot) {
+        ordFoot.innerHTML = orders.length ? `
+          <tr>
+            <td colspan="6" class="py-2.5 px-2 text-slate-900">TOTAL (${totalOrders} orders)</td>
+            <td class="py-2.5 px-2 text-right text-orange-700">₹${sumShop.toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-2 text-right text-blue-700">₹${sumDelivery.toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-2 text-right text-emerald-700">₹${sumProfit.toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-2 text-right text-slate-900">₹${sumGrand.toLocaleString('en-IN')}</td>
+          </tr>
+        ` : '';
+      }
+    }
+
+    function openHistShopDetail(shopId) {
+      const orders = (historyReportData.orders || []).filter(o => o.shopId === shopId);
+      const shopName = orders[0]?.shopName || shopId;
+      document.getElementById('histDetailTitle').textContent = `🏪 ${shopName} — Shop Payout Details`;
+      document.getElementById('histDetailSub').textContent = `${orders.length} order(s) • Product-wise Shop Price breakdown`;
+      document.getElementById('histDetailBody').innerHTML = orders.length ? orders.map(o => {
+        const itemsHtml = (o.items && o.items.length)
+          ? o.items.map(it => `<div class="flex justify-between text-[11px] py-0.5"><span>${it.qty}x ${it.name}</span><span class="font-bold text-orange-700">₹${it.shopTotal}</span></div>`).join('')
+          : `<div class="text-[11px] text-slate-600">${o.itemsSummary || 'Order'}</div>`;
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50">
+            <div class="flex justify-between font-extrabold text-slate-900 mb-1">
+              <span>${o.orderNumber} • ${new Date(o.createdAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</span>
+              <span class="text-orange-700">Shop Amt: ₹${o.status === 'CANCELLED' ? 0 : o.itemsTotal}</span>
+            </div>
+            ${itemsHtml}
+          </div>`;
+      }).join('') : '<div class="text-center text-slate-400 py-6">No orders found.</div>';
+      document.getElementById('histDetailModal').classList.remove('hidden');
+    }
+
+    function openHistRiderDetail(riderName) {
+      const orders = (historyReportData.orders || []).filter(o => (o.riderName || 'Unassigned') === riderName);
+      document.getElementById('histDetailTitle').textContent = `🚴 ${riderName} — Delivery Fee & Collections`;
+      document.getElementById('histDetailSub').textContent = `${orders.length} order(s) • Order ID, Time, Delivery Fee & Grand Total`;
+      document.getElementById('histDetailBody').innerHTML = orders.length ? `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead><tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+            <th class="py-1.5">Order ID</th><th class="py-1.5">Date & Time</th><th class="py-1.5">Status</th><th class="py-1.5 text-right">Delivery Fee</th><th class="py-1.5 text-right">Grand Total</th>
+          </tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${orders.map(o => `
+              <tr>
+                <td class="py-2 font-extrabold text-slate-900">${o.orderNumber}</td>
+                <td class="py-2 text-slate-600">${new Date(o.createdAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td>
+                <td class="py-2 font-bold">${o.status}</td>
+                <td class="py-2 text-right font-extrabold text-blue-700">₹${o.status === 'CANCELLED' ? 0 : o.deliveryFee}</td>
+                <td class="py-2 text-right font-black text-slate-900">₹${o.status === 'CANCELLED' ? 0 : o.grandTotal}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>` : '<div class="text-center text-slate-400 py-6">No orders found.</div>';
+      document.getElementById('histDetailModal').classList.remove('hidden');
+    }
+
+    function openHistOrderProfitDetail(orderNumber) {
+      const o = (historyReportData.orders || []).find(x => x.orderNumber === orderNumber);
+      if (!o) return;
+      const profit = Math.max(0, (o.grandTotal || 0) - (o.itemsTotal || 0) - (o.deliveryFee || 0));
+      document.getElementById('histDetailTitle').textContent = `💰 ${o.orderNumber} — Our Profit Details`;
+      document.getElementById('histDetailSub').textContent = `${o.shopName} • ${new Date(o.createdAt).toLocaleString()}`;
+      document.getElementById('histDetailBody').innerHTML = `
+        <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div><span class="text-slate-500">Grand Total (User Paid):</span> <b class="text-slate-900">₹${o.grandTotal}</b></div>
+          <div><span class="text-slate-500">Give to Shop:</span> <b class="text-orange-700">₹${o.itemsTotal}</b></div>
+          <div><span class="text-slate-500">Delivery Fee:</span> <b class="text-blue-700">₹${o.deliveryFee}</b></div>
+          <div><span class="text-slate-500">Our Profit:</span> <b class="text-emerald-700">₹${profit}</b></div>
+        </div>
+        <div class="p-3 rounded-xl border border-slate-200">
+          <div class="font-extrabold text-slate-700 mb-1">Items (${o.itemsSummary || 'Order'})</div>
+          ${(o.items || []).map(it => `<div class="flex justify-between py-0.5 text-[11px]"><span>${it.qty}x ${it.name}</span><span>Shop: ₹${it.shopTotal} • User: ₹${it.total}</span></div>`).join('')}
+        </div>`;
+      document.getElementById('histDetailModal').classList.remove('hidden');
     }
 
     function exportHistoryCsv() {
       const orders = historyReportData.orders || [];
       if (!orders.length) return showToast('No history rows to export', true);
-      const pct = Math.min(100, Math.max(0, Number(document.getElementById('riderSharePctInput').value || 80)));
-      const rows = [['Date', 'Order #', 'Shop', 'Rider', 'Customer', 'Status', 'Give Shop', 'Give Rider', 'Remaining Ours', 'Grand Total']];
+      const rows = [['Date', 'Order #', 'Shop', 'Rider', 'Customer', 'Status', 'Give Shop', 'Delivery Fee', 'Our Profit', 'Grand Total']];
       orders.forEach(o => {
         const isCanc = o.status === 'CANCELLED';
-        const rCut = isCanc ? 0 : Math.round((o.deliveryFee * pct) / 100);
-        const oCut = isCanc ? 0 : (o.deliveryFee - rCut);
+        const shopAmt = isCanc ? 0 : (o.itemsTotal || 0);
+        const delivAmt = isCanc ? 0 : (o.deliveryFee || 0);
+        const grandAmt = isCanc ? 0 : (o.grandTotal || 0);
+        const oProfit = isCanc ? 0 : Math.max(0, grandAmt - shopAmt - delivAmt);
         rows.push([
           `"${new Date(o.createdAt).toLocaleString()}"`,
           o.orderNumber,
@@ -1892,10 +2102,10 @@
           `"${o.riderName}"`,
           `"${o.customerName}"`,
           o.status,
-          isCanc ? 0 : o.itemsTotal,
-          rCut,
-          oCut,
-          isCanc ? 0 : o.grandTotal
+          shopAmt,
+          delivAmt,
+          oProfit,
+          grandAmt
         ]);
       });
       const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
@@ -1993,6 +2203,13 @@
             <td class="py-2 px-2 text-right font-bold text-emerald-700">₹${c.totalSpent.toLocaleString('en-IN')}</td>
           </tr>`).join('')
         : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No customer orders yet.</td></tr>';
+    }
+
+    // Auto-login on page refresh (runs after all let variables & functions are initialized)
+    if (sessionStorage.getItem('zippo_admin_auth') === 'true') {
+      loginGate.classList.add('hidden');
+      appShell.classList.remove('hidden');
+      initDashboard();
     }
   </script>
 </body>

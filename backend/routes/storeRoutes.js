@@ -16,11 +16,13 @@ const {
   verifyPickupPin,
   getRiderStorePool,
   claimStoreOrder,
+  markStoreOrderPickedByRider,
   completeStoreOrder,
   getCustomerOrders,
   getActiveUpiScanner,
   registerShopFcmToken,
   getRiderActiveStoreOrder,
+  getRiderCompletedStoreOrders,
   getStoreOrderById,
   cancelStoreOrder,
 } = require('../controllers/storeController');
@@ -54,7 +56,9 @@ router.post('/orders/:orderId/verify-pickup', verifyPickupPin);
 // 5. Rider Pool Operations for Store Orders
 router.get('/orders/rider/pool', getRiderStorePool);
 router.get('/orders/rider/:riderId/active', getRiderActiveStoreOrder);
+router.get('/orders/rider/:riderId/history', getRiderCompletedStoreOrders);
 router.post('/orders/:orderId/claim', claimStoreOrder);
+router.post('/orders/:orderId/rider-pickup', markStoreOrderPickedByRider);
 router.post('/orders/:orderId/complete', completeStoreOrder);
 
 module.exports = router;

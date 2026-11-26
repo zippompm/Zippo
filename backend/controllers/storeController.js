@@ -926,22 +926,60 @@ exports.claimStoreOrder = async (req, res) => {
 
     console.log(`[Rider Claim Atomic Lock]: Order ${lockedOrder.orderNumber} locked by Rider ${riderName || riderId}`);
 
-    // Notify Customer & Particular Shop that Rider accepted/is coming to pick up
+    // Notify Customer & Particular Shop (skip shop notification for common Meat/Stationery categories)
     notifyCustomerStore(lockedOrder, {
       title: `🛵 Rider Assigned (#${lockedOrder.orderNumber})`,
       body: `${lockedOrder.rider.name} accepted your order from ${lockedOrder.shopName}.`,
     });
-    notifyShopOwner(lockedOrder.shopId, {
-      title: `🛵 Rider Assigned for #${lockedOrder.orderNumber}`,
-      body: `${lockedOrder.rider.name} (${lockedOrder.rider.phone}) is coming to pick up. Verify PIN: ${lockedOrder.shopPickupPin}`,
-      orderId: lockedOrder._id,
-      orderNumber: lockedOrder.orderNumber,
-    });
+    if (!String(lockedOrder.shopId || '').startsWith('common-')) {
+      notifyShopOwner(lockedOrder.shopId, {
+        title: `🛵 Rider Assigned for #${lockedOrder.orderNumber}`,
+        body: `${lockedOrder.rider.name} (${lockedOrder.rider.phone}) is coming to pick up. Verify PIN: ${lockedOrder.shopPickupPin}`,
+        orderId: lockedOrder._id,
+        orderNumber: lockedOrder.orderNumber,
+      });
+    }
 
     return res.status(200).json({
       success: true,
       message: 'Order accepted successfully!',
       order: lockedOrder,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// 12b. Rider Direct Pickup for Common Categories (Fresh Meat & Stationery — no specific shop PIN needed)
+exports.markStoreOrderPickedByRider = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const order = await StoreOrder.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    if (!String(order.shopId || '').startsWith('common-')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Direct pickup is only for common Fresh Meat and Stationery orders.',
+      });
+    }
+
+    order.handover.isHandedOver = true;
+    order.handover.verifiedPin = 'RIDER_DIRECT_PICK';
+    order.handover.handoverTimestamp = new Date();
+    order.status = 'PICKED_UP';
+    await order.save();
+
+    notifyCustomerStore(order, {
+      title: `📦 Order #${order.orderNumber} Picked Up!`,
+      body: `${order.rider?.name || 'Rider'} picked up your ${order.shopName} items. Delivery PIN: ${order.customerDeliveryPin}`,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Order marked as Picked Up! Proceed to customer delivery.',
+      order,
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -998,6 +1036,42 @@ exports.completeStoreOrder = async (req, res) => {
       success: true,
       message: 'Order successfully delivered to customer!',
       order,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// 13b. Rider Completed Store Orders History
+exports.getRiderCompletedStoreOrders = async (req, res) => {
+  try {
+    const { riderId } = req.params;
+    const phone = (req.query.phone || '').toString().trim();
+    const orConds = [];
+    if (riderId && riderId.match(/^[0-9a-fA-F]{24}$/)) {
+      orConds.push({ 'rider.riderId': riderId });
+    }
+    if (phone) {
+      const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+      orConds.push({ 'rider.phone': phone });
+      if (cleanPhone) orConds.push({ 'rider.phone': { $regex: cleanPhone + '$' } });
+    }
+    if (orConds.length === 0) {
+      orConds.push({ 'rider.riderId': riderId });
+    }
+
+    const orders = await StoreOrder.find({
+      $or: orConds,
+      status: { $in: ['DELIVERED', 'CANCELLED'] },
+    })
+      .sort({ deliveredAt: -1, createdAt: -1 })
+      .limit(50)
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      count: orders.length,
+      orders,
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

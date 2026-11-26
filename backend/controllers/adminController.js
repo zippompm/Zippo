@@ -925,8 +925,34 @@ exports.getOrderHistoryReport = async (req, res) => {
 
     const historyRows = [];
     const shopBreakdownMap = {};
+    const riderBreakdownMap = {};
 
-    const addShopSummary = (shopId, shopName, itemsTotal, deliveryFee, grandTotal, isCancelled) => {
+    const addRiderSummary = (riderName, riderPhone, itemsTotal, deliveryFee, grandTotal, ourProfit, status) => {
+      const key = (riderName && riderName !== 'Unassigned') ? riderName : 'Unassigned';
+      if (!riderBreakdownMap[key]) {
+        riderBreakdownMap[key] = {
+          riderName: key,
+          riderPhone: riderPhone || '',
+          orderCount: 0,
+          deliveredCount: 0,
+          itemsTotal: 0,
+          deliveryFee: 0,
+          ourProfit: 0,
+          grandTotal: 0,
+        };
+      }
+      const rb = riderBreakdownMap[key];
+      rb.orderCount += 1;
+      if (status === 'DELIVERED') rb.deliveredCount += 1;
+      if (status !== 'CANCELLED') {
+        rb.itemsTotal += itemsTotal;
+        rb.deliveryFee += deliveryFee;
+        rb.ourProfit += ourProfit;
+        rb.grandTotal += grandTotal;
+      }
+    };
+
+    const addShopSummary = (shopId, shopName, itemsTotal, deliveryFee, grandTotal, productMarkup, isCancelled) => {
       if (!shopBreakdownMap[shopId]) {
         shopBreakdownMap[shopId] = {
           shopId,
@@ -935,6 +961,7 @@ exports.getOrderHistoryReport = async (req, res) => {
           deliveredCount: 0,
           itemsTotal: 0,
           deliveryFee: 0,
+          productMarkup: 0,
           grandTotal: 0,
         };
       }
@@ -943,18 +970,22 @@ exports.getOrderHistoryReport = async (req, res) => {
       if (!isCancelled) {
         b.itemsTotal += itemsTotal;
         b.deliveryFee += deliveryFee;
+        b.productMarkup += productMarkup;
         b.grandTotal += grandTotal;
       }
     };
 
     for (const so of storeOrders) {
       const itemsTotal = so.pricing?.shopItemsTotal ?? so.pricing?.itemsTotal ?? 0;
+      const userItemsTotal = so.pricing?.itemsTotal ?? itemsTotal;
       const deliveryFee = so.pricing?.totalDeliveryFee || 0;
-      const grandTotal = so.pricing?.grandTotal || (itemsTotal + deliveryFee);
+      const grandTotal = so.pricing?.grandTotal || (userItemsTotal + deliveryFee);
+      const productMarkup = Math.max(0, grandTotal - deliveryFee - itemsTotal);
       const isCancelled = so.status === 'CANCELLED';
 
-      addShopSummary(so.shopId, so.shopName, itemsTotal, deliveryFee, grandTotal, isCancelled);
+      addShopSummary(so.shopId, so.shopName, itemsTotal, deliveryFee, grandTotal, productMarkup, isCancelled);
       if (so.status === 'DELIVERED') shopBreakdownMap[so.shopId].deliveredCount += 1;
+      addRiderSummary(so.rider?.name || 'Unassigned', so.rider?.phone || '', itemsTotal, deliveryFee, grandTotal, productMarkup, so.status);
 
       historyRows.push({
         id: so._id,
@@ -969,9 +1000,18 @@ exports.getOrderHistoryReport = async (req, res) => {
         riderPhone: so.rider?.phone || '',
         status: so.status,
         paymentMethod: so.paymentMethod || 'Cash on Delivery',
+        items: (so.items || []).map((i) => ({
+          name: i.name,
+          qty: i.qty || 1,
+          shopPrice: i.shopPrice ?? i.price ?? 0,
+          shopTotal: i.shopTotal ?? ((i.shopPrice ?? i.price ?? 0) * (i.qty || 1)),
+          price: i.price || 0,
+          total: i.total || ((i.price || 0) * (i.qty || 1)),
+        })),
         itemsSummary: (so.items || []).map((i) => `${i.qty}x ${i.name}`).join(', '),
         itemsTotal,
         deliveryFee,
+        productMarkup,
         grandTotal,
         createdAt: so.createdAt,
       });
@@ -984,8 +1024,9 @@ exports.getOrderHistoryReport = async (req, res) => {
       const isCancelled = lo.status === 'CANCELLED';
       const sName = lo.shopName || (lo.orderType === 'PICKUP_DROP' ? 'Pick & Deliver' : 'Custom Buy');
 
-      addShopSummary('__PICKUP__', 'Pick & Deliver / Custom', itemsTotal, deliveryFee, grandTotal, isCancelled);
+      addShopSummary('__PICKUP__', 'Pick & Deliver / Custom', itemsTotal, deliveryFee, grandTotal, 0, isCancelled);
       if (lo.status === 'DELIVERED') shopBreakdownMap['__PICKUP__'].deliveredCount += 1;
+      addRiderSummary(lo.assignedRider ? lo.assignedRider.name : 'Unassigned', lo.assignedRider ? lo.assignedRider.phone : '', itemsTotal, deliveryFee, grandTotal, 0, lo.status);
 
       historyRows.push({
         id: lo._id,
@@ -1015,6 +1056,7 @@ exports.getOrderHistoryReport = async (req, res) => {
       count: historyRows.length,
       orders: historyRows,
       shopBreakdown: Object.values(shopBreakdownMap).sort((a, b) => b.grandTotal - a.grandTotal),
+      riderBreakdown: Object.values(riderBreakdownMap).sort((a, b) => b.grandTotal - a.grandTotal),
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

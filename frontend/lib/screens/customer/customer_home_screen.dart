@@ -1742,12 +1742,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   Future<void> _syncRiderCompletedTrips() async {
     if (_loggedInRider == null) return;
     try {
-      final history = await _apiService.getAdminRiderHistory(
-        riderId: _loggedInRider!.id,
-        status: 'DELIVERED',
-      );
+      final results = await Future.wait([
+        _apiService.getAdminRiderHistory(
+          riderId: _loggedInRider!.id,
+          status: 'DELIVERED',
+        ),
+        _apiService.getRiderStoreHistory(_loggedInRider!.id, phone: _loggedInRider!.phone),
+      ]);
+      final history = results[0] as List<OrderModel>;
+      final storeHistory = results[1] as List<Map<String, dynamic>>;
+
       if (mounted) {
         final List<Map<String, dynamic>> trips = history.map((o) => {
+          'isStoreOrder': false,
           'orderNumber': o.orderNumber,
           'fare': o.fare,
           'items': o.itemsList.isNotEmpty ? o.itemsList.join(', ') : (o.category.isNotEmpty ? o.category : 'General Items'),
@@ -1773,6 +1780,53 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           'reason': o.cancellationReason ?? '',
           'deliveryPin': o.deliveryPin,
         }).toList();
+
+        for (final so in storeHistory) {
+          final soItems = (so['items'] as List?) ?? [];
+          final itemStrings = soItems
+              .map((i) => '${i['qty']}x ${_stripTamil(i['name']?.toString() ?? '')}')
+              .toList();
+          final shopName = _stripTamil(so['shopName']?.toString() ?? 'Partner Shop');
+          final dropAddr = _stripTamil(so['customer']?['address']?.toString() ?? 'Melapalayam');
+          final grandTotal = (so['pricing']?['grandTotal'] as num?)?.toInt() ?? 0;
+          final status = (so['status'] ?? 'DELIVERED').toString();
+
+          trips.add({
+            'isStoreOrder': true,
+            'rawStoreOrder': so,
+            'orderNumber': so['orderNumber']?.toString() ?? '',
+            'fare': grandTotal,
+            'items': itemStrings.isNotEmpty ? itemStrings.join(', ') : 'Store Order',
+            'itemsList': itemStrings,
+            'category': 'Buy For Me',
+            'orderType': 'STORE',
+            'shopName': shopName,
+            'pickup': shopName,
+            'pickupAddress': shopName,
+            'pickupPhone': '',
+            'drop': dropAddr,
+            'dropAddress': dropAddr,
+            'dropPhone': so['customer']?['phone']?.toString() ?? '',
+            'customerName': so['customer']?['name']?.toString() ?? 'Customer',
+            'customerPhone': so['customer']?['phone']?.toString() ?? '',
+            'riderName': so['rider']?['name']?.toString() ?? (_loggedInRider?.name ?? ''),
+            'riderPhone': so['rider']?['phone']?.toString() ?? (_loggedInRider?.phone ?? ''),
+            'completedAt': (so['deliveredAt'] ?? so['createdAt'] ?? DateTime.now().toIso8601String()).toString(),
+            'createdAt': (so['createdAt'] ?? DateTime.now().toIso8601String()).toString(),
+            'paymentMode': so['paymentMethod']?.toString() ?? 'Cash on Delivery',
+            'status': status,
+            'isCancelled': status.toUpperCase() == 'CANCELLED',
+            'reason': '',
+            'deliveryPin': so['customerDeliveryPin']?.toString() ?? '',
+          });
+        }
+
+        trips.sort((a, b) {
+          final da = DateTime.tryParse(a['completedAt']?.toString() ?? '') ?? DateTime(2000);
+          final db = DateTime.tryParse(b['completedAt']?.toString() ?? '') ?? DateTime(2000);
+          return db.compareTo(da);
+        });
+
         setState(() => _riderCompletedTrips = trips);
         await PreferencesService.setRiderCompletedTrips(
           trips.map((t) => jsonEncode(t)).toList(),
@@ -12183,6 +12237,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         tooltip: 'Refresh Pool',
                         onPressed: () {
                           _fetchRiderPool();
+                _syncRiderCompletedTrips();
                           _fetchRiderActiveOrder();
                           if (_loggedInRider != null) {
                             _apiService.getRiderProfile(_loggedInRider!.id).then((r) {
@@ -12699,6 +12754,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       ),
                     );
                     _fetchRiderPool();
+                _syncRiderCompletedTrips();
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
@@ -12942,7 +12998,35 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               const SizedBox(height: 12),
             ],
 
-            if (!isPicked)
+            if (!isPicked && (so['shopId']?.toString() ?? '').startsWith('common-'))
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF59E0B),
+                    foregroundColor: const Color(0xFF0F172A),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  icon: const Icon(Icons.shopping_bag_rounded, size: 16),
+                  label: const Text('Mark Item Picked (Any Shop) →', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                  onPressed: () async {
+                    final res = await _apiService.markStoreOrderPickedByRider(so['_id'].toString());
+                    if (!mounted) return;
+                    if (res['success'] == true) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('📦 Item Picked! Proceed to Customer Delivery.'), backgroundColor: Color(0xFF16A34A)),
+                      );
+                      _fetchRiderPool();
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
+                      );
+                    }
+                  },
+                ),
+              )
+            else if (!isPicked)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
@@ -13152,7 +13236,37 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('✅ Store order delivered (PIN Bypassed)!'), backgroundColor: Color(0xFF16A34A)),
                 );
+                if (res['order'] is Map) {
+                  final so = Map<String, dynamic>.from(res['order'] as Map);
+                  final soItems = (so['items'] as List?) ?? [];
+                  final itemStrings = soItems.map((i) => '${i['qty']}x ${_stripTamil(i['name']?.toString() ?? '')}').toList();
+                  setState(() {
+                    _riderCompletedTrips.insert(0, {
+                      'isStoreOrder': true,
+                      'rawStoreOrder': so,
+                      'orderNumber': so['orderNumber']?.toString() ?? '',
+                      'fare': (so['pricing']?['grandTotal'] as num?)?.toInt() ?? 0,
+                      'items': itemStrings.join(', '),
+                      'itemsList': itemStrings,
+                      'category': 'Buy For Me',
+                      'orderType': 'STORE',
+                      'shopName': _stripTamil(so['shopName']?.toString() ?? ''),
+                      'pickup': _stripTamil(so['shopName']?.toString() ?? ''),
+                      'pickupAddress': _stripTamil(so['shopName']?.toString() ?? ''),
+                      'drop': _stripTamil(so['customer']?['address']?.toString() ?? ''),
+                      'dropAddress': _stripTamil(so['customer']?['address']?.toString() ?? ''),
+                      'customerName': so['customer']?['name']?.toString() ?? 'Customer',
+                      'customerPhone': so['customer']?['phone']?.toString() ?? '',
+                      'completedAt': DateTime.now().toIso8601String(),
+                      'createdAt': (so['createdAt'] ?? DateTime.now().toIso8601String()).toString(),
+                      'paymentMode': so['paymentMethod']?.toString() ?? 'Cash on Delivery',
+                      'status': 'DELIVERED',
+                      'isCancelled': false,
+                    });
+                  });
+                }
                 _fetchRiderPool();
+                _syncRiderCompletedTrips();
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
@@ -13171,7 +13285,37 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('✅ Store order delivered!'), backgroundColor: Color(0xFF16A34A)),
                 );
+                if (res['order'] is Map) {
+                  final so = Map<String, dynamic>.from(res['order'] as Map);
+                  final soItems = (so['items'] as List?) ?? [];
+                  final itemStrings = soItems.map((i) => '${i['qty']}x ${_stripTamil(i['name']?.toString() ?? '')}').toList();
+                  setState(() {
+                    _riderCompletedTrips.insert(0, {
+                      'isStoreOrder': true,
+                      'rawStoreOrder': so,
+                      'orderNumber': so['orderNumber']?.toString() ?? '',
+                      'fare': (so['pricing']?['grandTotal'] as num?)?.toInt() ?? 0,
+                      'items': itemStrings.join(', '),
+                      'itemsList': itemStrings,
+                      'category': 'Buy For Me',
+                      'orderType': 'STORE',
+                      'shopName': _stripTamil(so['shopName']?.toString() ?? ''),
+                      'pickup': _stripTamil(so['shopName']?.toString() ?? ''),
+                      'pickupAddress': _stripTamil(so['shopName']?.toString() ?? ''),
+                      'drop': _stripTamil(so['customer']?['address']?.toString() ?? ''),
+                      'dropAddress': _stripTamil(so['customer']?['address']?.toString() ?? ''),
+                      'customerName': so['customer']?['name']?.toString() ?? 'Customer',
+                      'customerPhone': so['customer']?['phone']?.toString() ?? '',
+                      'completedAt': DateTime.now().toIso8601String(),
+                      'createdAt': (so['createdAt'] ?? DateTime.now().toIso8601String()).toString(),
+                      'paymentMode': so['paymentMethod']?.toString() ?? 'Cash on Delivery',
+                      'status': 'DELIVERED',
+                      'isCancelled': false,
+                    });
+                  });
+                }
                 _fetchRiderPool();
+                _syncRiderCompletedTrips();
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
@@ -13791,7 +13935,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
           ...entry.value.map(
             (trip) => InkWell(
-              onTap: () => _showOrderFullDetailsModal(trip: trip),
+              onTap: () {
+                if (trip['isStoreOrder'] == true && trip['rawStoreOrder'] is Map) {
+                  _showStoreOrderFullDetailsSheet(Map<String, dynamic>.from(trip['rawStoreOrder'] as Map));
+                } else {
+                  _showOrderFullDetailsModal(trip: trip);
+                }
+              },
               borderRadius: BorderRadius.circular(24),
               child: Container(
                 margin: const EdgeInsets.only(bottom: 10),
