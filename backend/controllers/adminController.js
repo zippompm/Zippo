@@ -321,6 +321,12 @@ exports.getAdminAnalytics = async (req, res) => {
   try {
     const range = (req.query.range || 'all').toLowerCase();
     const { startDate: qStart, endDate: qEnd } = req.query;
+    const cacheKey = `admin_analytics_${range}_${qStart || ''}_${qEnd || ''}`;
+    const cached = cacheManager.get(cacheKey);
+    if (cached) {
+      res.set('X-Cache', 'HIT');
+      return res.status(200).json(cached);
+    }
     const now = new Date();
     let startDate = null;
     let endDate = null;
@@ -653,7 +659,7 @@ exports.getAdminAnalytics = async (req, res) => {
       dailyTrend: [],
     };
 
-    return res.status(200).json({
+    const payload = {
       success: true,
       range,
       generatedAt: new Date().toISOString(),
@@ -683,7 +689,9 @@ exports.getAdminAnalytics = async (req, res) => {
       customerAnalytics,
       appSettings,
       profitPreview,
-    });
+    };
+    cacheManager.set(cacheKey, payload, 15);
+    return res.status(200).json(payload);
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

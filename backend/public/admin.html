@@ -844,22 +844,29 @@
       renderOrdersTable();
     }
 
-    // Load from /api/admin/analytics, with automatic fallback to existing /store/shops, /admin/dashboard, /admin/riders, /admin/live-orders
+    // Load from /api/admin/analytics immediately (fast), and fetch /store/shops in background
     async function loadAnalytics() {
       const base = getApiBase();
       const analyticsUrl = overviewSelectedDate
         ? `${base}/admin/analytics?startDate=${overviewSelectedDate}&endDate=${overviewSelectedDate}`
         : `${base}/admin/analytics?range=${currentRange}`;
+      document.getElementById('lastUpdatedText').textContent = 'Refreshing Melapalayam operations...';
+
+      // Background fetch for full shop details (used by Edit Shop / Products modals)
+      fetch(`${base}/store/shops`)
+        .then(r => r.json())
+        .then(d => { if (d && Array.isArray(d.shops)) rawShopsCache = d.shops; })
+        .catch(() => {});
+
       try {
-        const [shopsRes, analyticsRes] = await Promise.all([
-          fetch(`${base}/store/shops`).then(r => r.json()).catch(() => ({ shops: [] })),
-          fetch(analyticsUrl).catch(() => null),
-        ]);
-        rawShopsCache = shopsRes.shops || [];
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 15000);
+        const analyticsRes = await fetch(analyticsUrl, { signal: ctrl.signal }).catch(() => null);
+        clearTimeout(tid);
 
         if (analyticsRes && analyticsRes.ok) {
           const data = await analyticsRes.json();
-          if (data.success) {
+          if (data && data.success) {
             analyticsData = data;
             renderAll();
             return;
@@ -867,16 +874,19 @@
         }
 
         // Fallback using existing endpoints if /analytics is not yet deployed on Render
-        const [dashData, liveData, ridersData, histData] = await Promise.all([
+        const [shopsRes, dashData, liveData, ridersData, histData] = await Promise.all([
+          fetch(`${base}/store/shops`).then(r => r.json()).catch(() => ({ shops: [] })),
           fetch(`${base}/admin/dashboard`).then(r => r.json()).catch(() => ({})),
           fetch(`${base}/admin/live-orders`).then(r => r.json()).catch(() => ({ orders: [] })),
           fetch(`${base}/admin/riders`).then(r => r.json()).catch(() => ({ riders: [] })),
           fetch(`${base}/admin/rider-history`).then(r => r.json()).catch(() => ({ orders: [] })),
         ]);
+        rawShopsCache = shopsRes.shops || rawShopsCache;
         analyticsData = buildFallbackAnalytics(rawShopsCache, dashData, liveData, ridersData, histData);
         renderAll();
       } catch (err) {
         console.error('Failed to load analytics:', err);
+        document.getElementById('lastUpdatedText').textContent = 'Could not connect to ' + base + ' — click ↻ Refresh';
         showToast('Error loading data: ' + err.message, true);
       }
     }
@@ -995,13 +1005,13 @@
       document.getElementById('profitExpVal').textContent = `₹${pp.totalExpenses.toLocaleString('en-IN')}`;
       document.getElementById('profitNetVal').textContent = `₹${pp.netProfit.toLocaleString('en-IN')}`;
 
-      renderCharts();
+      try { renderCharts(); } catch (e) { console.warn('Chart render skipped:', e); }
       renderSpotlightLists();
       renderOrdersTable();
       renderShopsTable();
       renderRidersGrid();
       renderRainModeButton();
-      renderAnalysisSection();
+      try { renderAnalysisSection(); } catch (e) { console.warn('Analysis render skipped:', e); }
     }
 
     function renderRainModeButton() {
