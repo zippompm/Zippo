@@ -1963,9 +1963,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   int get _todayOrdersCount {
     final now = DateTime.now();
     return _riderCompletedTrips.where((t) {
-      final dtStr = t['completedAt'] as String?;
+      final dtStr = (t['completedAt'] ?? t['createdAt']) as String?;
       if (dtStr == null) return false;
-      final dt = DateTime.tryParse(dtStr);
+      final dt = DateTime.tryParse(dtStr)?.toLocal();
       if (dt == null) return false;
       return dt.year == now.year && dt.month == now.month && dt.day == now.day;
     }).length;
@@ -1977,11 +1977,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     for (final t in _riderCompletedTrips) {
       final dtStr = (t['completedAt'] ?? t['createdAt']) as String?;
       if (dtStr == null) continue;
-      final dt = DateTime.tryParse(dtStr);
+      final dt = DateTime.tryParse(dtStr)?.toLocal();
       if (dt == null) continue;
       if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
         final mode = (t['paymentMode'] ?? 'Cash').toString().toUpperCase();
-        if (mode == 'CASH') {
+        if (mode.contains('CASH')) {
           total += ((t['fare'] ?? 0) as num).toInt();
         }
       }
@@ -1995,11 +1995,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     for (final t in _riderCompletedTrips) {
       final dtStr = (t['completedAt'] ?? t['createdAt']) as String?;
       if (dtStr == null) continue;
-      final dt = DateTime.tryParse(dtStr);
+      final dt = DateTime.tryParse(dtStr)?.toLocal();
       if (dt == null) continue;
       if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
         final mode = (t['paymentMode'] ?? '').toString().toUpperCase();
-        if (mode == 'UPI') {
+        if (mode.contains('UPI')) {
           total += ((t['fare'] ?? 0) as num).toInt();
         }
       }
@@ -2015,7 +2015,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       final dateStr = (trip['completedAt'] ?? trip['createdAt']) as String?;
       DateTime dt = DateTime.now();
       if (dateStr != null) {
-        dt = DateTime.tryParse(dateStr) ?? DateTime.now();
+        dt = DateTime.tryParse(dateStr)?.toLocal() ?? DateTime.now();
       }
 
       String dateHeader;
@@ -7776,17 +7776,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final istHour = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)).hour;
     List<String> order;
     if (istHour >= 5 && istHour < 10) {
-      order = ['Fresh Meat', 'Grocery', 'Rice Shop', 'Bakery', 'Juice Shop', 'Hotel', 'Stationary', 'Stationery'];
+      order = ['Fresh Meat', 'Grocery', 'Rice Shop', 'Bakery', 'Cafe', 'Juice Shop', 'Hotel', 'Stationary', 'Stationery'];
     } else if (istHour == 10) {
-      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Hotel', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
+      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Cafe', 'Hotel', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
     } else if (istHour >= 11 && istHour < 14) {
-      order = ['Hotel', 'Bakery', 'Juice Shop', 'Fresh Meat', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
+      order = ['Hotel', 'Bakery', 'Juice Shop', 'Cafe', 'Fresh Meat', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
     } else if (istHour >= 14 && istHour < 18) {
-      order = ['Juice Shop', 'Bakery', 'Hotel', 'Grocery', 'Rice Shop', 'Fresh Meat', 'Stationary', 'Stationery'];
+      order = ['Juice Shop', 'Bakery', 'Cafe', 'Hotel', 'Grocery', 'Rice Shop', 'Fresh Meat', 'Stationary', 'Stationery'];
     } else if (istHour >= 18 || istHour == 0) {
-      order = ['Hotel', 'Bakery', 'Juice Shop', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery', 'Fresh Meat'];
+      order = ['Hotel', 'Bakery', 'Juice Shop', 'Cafe', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery', 'Fresh Meat'];
     } else {
-      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Hotel', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
+      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Cafe', 'Hotel', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
     }
     final idx = order.indexOf(category);
     return idx == -1 ? 99 : idx;

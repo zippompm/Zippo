@@ -3,6 +3,8 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const compression = require('compression');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const connectDB = require('./config/db');
 
 // Connect to MongoDB Atlas
@@ -10,10 +12,64 @@ connectDB();
 
 const app = express();
 
+// Trust Render / reverse-proxy headers so rate limiting tracks real client IPs
+app.set('trust proxy', 1);
+
+// Security headers (CSP disabled so inline scripts in admin.html/store.html & Cloudinary CDN work cleanly)
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+  })
+);
+
 // Middlewares
 app.use(compression());
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
+
+// Rate Limiters (tuned for Render Free 512 MB + multi-user shared mobile IPs + polling)
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 180, // 180 req/min per IP (supports active Rider/Shop/Admin polling & shared Wi-Fi/CGNAT)
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path === '/health', // Never block UptimeRobot keep-alive pings
+  message: {
+    success: false,
+    message: 'Too many requests. Please wait a moment and try again.',
+  },
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 25, // Brute-force protection on login endpoints
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many login attempts. Please try again after 15 minutes.',
+  },
+});
+
+const writeLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 20, // Prevent order/upload spam while allowing normal bursts
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many submissions in a short time. Please wait a moment.',
+  },
+});
+
+app.use('/api', apiLimiter);
+app.use('/api/riders/login', authLimiter);
+app.use('/api/store/auth/login', authLimiter);
+app.use('/api/admin/login', authLimiter);
+app.post('/api/store/orders', writeLimiter);
+app.post('/api/orders', writeLimiter);
+app.post('/api/store/upload', writeLimiter);
 
 // Routes
 const orderRoutes = require('./routes/orderRoutes');

@@ -204,4 +204,11 @@ const storeOrderSchema = new mongoose.Schema(
   }
 );
 
+// Compound indexes for high-speed pool, customer, shop, and rider queries
+storeOrderSchema.index({ status: 1, createdAt: -1 });
+storeOrderSchema.index({ 'customer.phone': 1, createdAt: -1 });
+storeOrderSchema.index({ 'rider.riderId': 1, status: 1, deliveredAt: -1 });
+storeOrderSchema.index({ 'rider.phone': 1, status: 1, deliveredAt: -1 });
+storeOrderSchema.index({ shopId: 1, status: 1, createdAt: -1 });
+
 module.exports = mongoose.model('StoreOrder', storeOrderSchema);

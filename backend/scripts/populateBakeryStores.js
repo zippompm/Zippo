@@ -735,6 +735,38 @@ async function updateBakeryStores() {
   );
   console.log(`✓ bakery-mohideen successfully updated with ${mohideen.products.length} products!`);
 
+  // 3. Replace Al-Madina Bakery with Chennai Hot Puffs (all 60 bakery items)
+  await StoreShop.deleteOne({ shopId: 'bakery-almadina' });
+  console.log(`\n[MongoDB] Upserting Chennai Hot Puffs (bakery-chennai) with all ${bakeryProducts.length} items...`);
+  const chennai = await StoreShop.findOneAndUpdate(
+    { shopId: 'bakery-chennai' },
+    {
+      $set: {
+        name: 'Chennai Hot Puffs (சென்னை ஹாட் பஃப்ஸ்)',
+        username: 'chennaihotpuffs',
+        password: 'zippo123',
+        category: 'Bakery',
+        badge: 'CH',
+        area: 'High Ground Road',
+        landmark: 'High Ground Road, Melapalayam',
+        phone: '+91 98421 11206',
+        openTime: '07:00',
+        closeTime: '22:30',
+        hours: '07:00 AM – 10:30 PM',
+        distanceKm: 1.6,
+        deliveryTime: '15 mins',
+        baseFee: 30,
+        rating: '4.7',
+        fallbackColor: '#D97706',
+        coverUrl: getUrl('assets/Bakery/Puffs_and_Savories/egg_puff.jpg') || getUrl('assets/Bakery/Halwa/tirunelveli_ghee_halwa.jpg'),
+        subCategories: bakerySubCategories,
+        products: bakeryProducts.map(p => ({ ...p, id: p.id.replace('bak-', 'chp-') })),
+      },
+    },
+    { upsert: true, new: true }
+  );
+  console.log(`✓ bakery-chennai successfully updated with ${chennai.products.length} products!`);
+
   // Clear in-memory cache
   const cacheManager = require('../utils/cacheManager');
   cacheManager.flush();

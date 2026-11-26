@@ -755,30 +755,7 @@ class ApiService {
       }
     } catch (_) {}
 
-    // Fallback: Verified Melapalayam Fleet (Only MS Mani is online baseline)
-    final sampleFleet = [
-      {'id': 'r_muthu', 'name': 'muthu', 'phone': '9025484985', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_vishnu', 'name': 'vishnu', 'phone': '6369022498', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_ragu', 'name': 'ragu', 'phone': '8807356221', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_alwa', 'name': 'Alwa', 'phone': '9994831788', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_psraja', 'name': 'P S Raja', 'phone': '9344191990', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_doss', 'name': 'Doss', 'phone': '9787500702', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_karthick', 'name': 'karthick', 'phone': '9843391905', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_rohit', 'name': 'rohit', 'phone': '9790360616', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_saravana', 'name': 'saravana', 'phone': '7010710215', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_parthi', 'name': 'Parthi', 'phone': '7540075106', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': '6ae34ea6ed8921437ffd42da', 'name': 'V Mani', 'phone': '7639483476', 'isOnline': false, 'totalDeliveries': 3, 'totalEarnings': 105},
-      {'id': '6ae34ea6ed8921437ffd42db', 'name': 'MS Mani', 'phone': '6379329930', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_sudalai', 'name': 'Sudalai', 'phone': '9363302266', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_hari', 'name': 'Hari', 'phone': '9344590818', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_mathan', 'name': 'Mathan', 'phone': '9791766183', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_raja', 'name': 'RAJA', 'phone': '7695807394', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_vishnu_g', 'name': 'Vishnu G', 'phone': '7200146003', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_mariyappan', 'name': 'Mariyappan', 'phone': '6369142659', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-      {'id': 'r_iyyappan', 'name': 'Iyyappan', 'phone': '9894230546', 'isOnline': false, 'totalDeliveries': 0, 'totalEarnings': 0},
-    ];
-
-    return sampleFleet.map((f) => RiderModel.fromJson(f)).toList();
+    return [];
   }
 
   // Quick Action: Admin Order Milestone Simulator / Manual Override
@@ -1147,9 +1124,10 @@ class ApiService {
 
   Future<List<Map<String, dynamic>>> getRiderStoreHistory(String riderId, {String? phone}) async {
     try {
+      final safeId = riderId.trim().isNotEmpty ? riderId.trim() : 'by-phone';
       final qp = (phone != null && phone.isNotEmpty) ? '?phone=${Uri.encodeComponent(phone)}' : '';
       final response = await http
-          .get(Uri.parse('$baseUrl/store/orders/rider/$riderId/history$qp'), headers: _headers)
+          .get(Uri.parse('$baseUrl/store/orders/rider/$safeId/history$qp'), headers: _headers)
           .timeout(const Duration(seconds: 8));
       final data = _safeJsonDecode(response.body);
       if (response.statusCode == 200 && data != null && data['orders'] is List) {

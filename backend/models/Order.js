@@ -160,4 +160,9 @@ orderSchema.pre('validate', async function () {
   }
 });
 
+// Compound indexes for fast Rider Pool, Customer history, and Admin queries
+orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ customerPhone: 1, createdAt: -1 });
+orderSchema.index({ assignedRider: 1, status: 1, completedAt: -1 });
+
 module.exports = mongoose.model('Order', orderSchema);

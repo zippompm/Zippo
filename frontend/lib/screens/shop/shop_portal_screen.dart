@@ -617,7 +617,6 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
   bool _showFullDetails = false;
   bool _isPortalHeaderCollapsed = false;
 
-  // Mock active live orders for shop testing
   List<Map<String, dynamic>> _liveOrders = [];
   List<Map<String, dynamic>> _handoverHistory = [];
   final Set<String> _expandedHistoryOrderIds = {};
@@ -651,7 +650,6 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
     _shop = widget.shop;
     _tabController = TabController(length: 3, vsync: this);
 
-    // Seed mock live order for testing PIN verification
     _liveOrders = [];
     _handoverHistory = [];
     // Fetch real live orders & handover history from backend, and register Shop FCM token
