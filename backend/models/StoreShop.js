@@ -127,6 +127,20 @@ const storeShopSchema = new mongoose.Schema(
       default: 999,
       index: true,
     },
+    subscriptionPlan: {
+      type: String,
+      enum: ['NONE', 'STANDARD', 'VIP'],
+      default: 'NONE',
+      index: true,
+    },
+    subscriptionStartDate: {
+      type: Date,
+      default: null,
+    },
+    subscriptionExpiresAt: {
+      type: Date,
+      default: null,
+    },
     distanceKm: {
       type: Number,
       default: 1.5,

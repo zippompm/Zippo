@@ -25,6 +25,7 @@ const {
   getRiderCompletedStoreOrders,
   getStoreOrderById,
   cancelStoreOrder,
+  getShopAnalytics,
 } = require('../controllers/storeController');
 
 // 1. Shop Owner Authentication
@@ -33,6 +34,7 @@ router.post('/auth/login', shopLogin);
 // 2. Shop Directory & Catalog Operations
 router.get('/shops', getShops);
 router.get('/shops/:shopId', getShopById);
+router.get('/shops/:shopId/analytics', getShopAnalytics);
 router.patch('/shops/:shopId/timing', updateShopTiming);
 router.patch('/shops/:shopId/products/:productId', updateProduct);
 router.patch('/shops/:shopId/products/:productId/stock', updateProductStock);

@@ -354,8 +354,24 @@ exports.getAdminAnalytics = async (req, res) => {
       if (endDate) dateQuery.createdAt.$lte = endDate;
     }
 
+    // Auto-expire 1-month shop subscriptions before loading analytics
+    await StoreShop.updateMany(
+      {
+        subscriptionPlan: { $in: ['STANDARD', 'VIP'] },
+        subscriptionExpiresAt: { $ne: null, $lte: new Date() },
+      },
+      {
+        $set: {
+          subscriptionPlan: 'NONE',
+          priority: 999,
+          subscriptionStartDate: null,
+          subscriptionExpiresAt: null,
+        },
+      }
+    ).catch(() => {});
+
     const [shops, storeOrders, legacyOrders, riders] = await Promise.all([
-      StoreShop.find({}).select('shopId name category area openTime closeTime isManuallyClosed priority').lean(),
+      StoreShop.find({}).select('shopId name category area openTime closeTime isManuallyClosed priority subscriptionPlan subscriptionStartDate subscriptionExpiresAt').lean(),
       StoreOrder.find(dateQuery).sort({ createdAt: -1 }).lean(),
       Order.find(dateQuery).populate('assignedRider', 'name phone isOnline').sort({ createdAt: -1 }).lean(),
       Rider.find({}).select('name phone isOnline isTemporarilyStopped totalDeliveries todayOrders totalEarnings').sort({ isOnline: -1, totalDeliveries: -1 }).lean(),
@@ -373,6 +389,8 @@ exports.getAdminAnalytics = async (req, res) => {
         area: s.area || 'Melapalayam',
         isManuallyClosed: !!s.isManuallyClosed,
         priority: s.priority ?? 999,
+        subscriptionPlan: s.subscriptionPlan || 'NONE',
+        subscriptionExpiresAt: s.subscriptionExpiresAt || null,
         orderCount: 0,
         deliveredCount: 0,
         cancelledCount: 0,
@@ -701,13 +719,46 @@ exports.getAdminAnalytics = async (req, res) => {
 exports.updateShopDetailsAdmin = async (req, res) => {
   try {
     const { shopId } = req.params;
-    const allowed = ['name', 'category', 'area', 'phone', 'openTime', 'closeTime', 'distanceKm', 'rating', 'badge', 'password', 'isManuallyClosed', 'priority'];
+    const allowed = [
+      'name',
+      'category',
+      'area',
+      'phone',
+      'openTime',
+      'closeTime',
+      'distanceKm',
+      'rating',
+      'badge',
+      'password',
+      'isManuallyClosed',
+      'priority',
+      'subscriptionPlan',
+      'subscriptionExpiresAt',
+    ];
     const updates = {};
     for (const key of allowed) {
       if (req.body[key] !== undefined) {
         if (key === 'priority') updates[key] = Number(req.body[key]);
         else if (key === 'isManuallyClosed') updates[key] = Boolean(req.body[key]);
-        else updates[key] = req.body[key];
+        else if (key === 'subscriptionExpiresAt') {
+          updates[key] = req.body[key] ? new Date(req.body[key]) : null;
+        } else updates[key] = req.body[key];
+      }
+    }
+
+    if (updates.subscriptionPlan === 'NONE') {
+      updates.subscriptionStartDate = null;
+      updates.subscriptionExpiresAt = null;
+      if (updates.priority === undefined) updates.priority = 999;
+    } else if (updates.subscriptionPlan === 'STANDARD' || updates.subscriptionPlan === 'VIP') {
+      updates.subscriptionStartDate = new Date();
+      if (!updates.subscriptionExpiresAt) {
+        const exp = new Date();
+        exp.setDate(exp.getDate() + 30);
+        updates.subscriptionExpiresAt = exp;
+      }
+      if (updates.priority === undefined || updates.priority >= 999) {
+        updates.priority = updates.subscriptionPlan === 'VIP' ? 1 : 5;
       }
     }
     const shop = await StoreShop.findOneAndUpdate({ shopId }, { $set: updates }, { new: true });

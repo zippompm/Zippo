@@ -1096,6 +1096,19 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> getShopAnalytics(String shopId) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/store/shops/$shopId/analytics'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return data;
+      }
+    } catch (_) {}
+    return {'success': false};
+  }
+
   Future<Map<String, dynamic>> getShopOrders(String shopId) async {
     try {
       final response = await http

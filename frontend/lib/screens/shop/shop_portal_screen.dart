@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -652,6 +653,8 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
   final Set<String> _expandedHistoryOrderIds = {};
   final ApiService _apiService = ApiService();
   Timer? _ordersPollTimer;
+  Map<String, dynamic>? _shopAnalytics;
+  bool _isLoadingAnalytics = false;
 
   Future<void> _callNumber(String phone) async {
     final clean = phone.replaceAll(RegExp(r'\s+'), '');
@@ -678,15 +681,29 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
   void initState() {
     super.initState();
     _shop = widget.shop;
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
 
     _liveOrders = [];
     _handoverHistory = [];
     // Fetch real live orders & handover history from backend, and register Shop FCM token
     _registerShopPushToken();
     _fetchShopOrders();
+    _fetchShopAnalytics();
     _ordersPollTimer = Timer.periodic(const Duration(seconds: 12), (_) {
       if (mounted) _fetchShopOrders();
+    });
+  }
+
+  Future<void> _fetchShopAnalytics() async {
+    if (_isLoadingAnalytics) return;
+    setState(() => _isLoadingAnalytics = true);
+    final res = await _apiService.getShopAnalytics(_shop.shopId);
+    if (!mounted) return;
+    setState(() {
+      _isLoadingAnalytics = false;
+      if (res['success'] == true) {
+        _shopAnalytics = res;
+      }
     });
   }
 
@@ -1202,6 +1219,11 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.bar_chart_rounded, color: Color(0xFFEA580C)),
+            tooltip: 'Subscription Plans & Analytics',
+            onPressed: _showSubscriptionPlansDialog,
+          ),
+          IconButton(
             icon: const Icon(Icons.logout_rounded, color: Color(0xFFDC2626)),
             tooltip: 'Sign Out',
             onPressed: () => Navigator.pop(context),
@@ -1264,6 +1286,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                             });
                             _registerShopPushToken();
                             _fetchShopOrders();
+                            _fetchShopAnalytics();
                           }
                         },
                       ),
@@ -1284,7 +1307,41 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
             secondChild: _buildCompactShopHeaderStrip(),
           ),
 
-          // ── 3 Tabs: Live Orders, Catalog & Stock, Handover History ───────
+          // ── 3-Day Subscription Expiry Warning Banner ─────────────────────
+          if (_shop.isSubscribed &&
+              _shop.subscriptionDaysLeft != null &&
+              _shop.subscriptionDaysLeft! <= 3)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFF59E0B)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.hourglass_bottom_rounded, color: Color(0xFFD97706), size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _shop.subscriptionDaysLeft == 0
+                          ? '⏳ Your ${_shop.subscriptionPlan} subscription expires today! Renew to keep Top Placement & Analytics.'
+                          : '⏳ Your ${_shop.subscriptionPlan} subscription ends in ${_shop.subscriptionDaysLeft} day(s)! Renew with ZIPPO.',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF92400E)),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _showSubscriptionPlansDialog,
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 28)),
+                    child: const Text('Renew', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFEA580C))),
+                  ),
+                ],
+              ),
+            ),
+
+          // ── 4 Tabs: Live Orders, Catalog, History, Analytics ──────────────
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -1302,12 +1359,14 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
               unselectedLabelColor: const Color(0xFF64748B),
               indicatorColor: const Color(0xFFFC8019),
               indicatorWeight: 3,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
               labelStyle:
-                  const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                  const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
               tabs: [
-                Tab(text: 'Live Orders (${_liveOrders.length})'),
+                Tab(text: 'Orders (${_liveOrders.length})'),
                 Tab(text: 'Catalog (${_shop.products.length})'),
                 Tab(text: 'History (${_handoverHistory.length})'),
+                Tab(text: _shop.hasVipAnalytics ? '📊 Analytics' : 'Analytics 🔒'),
               ],
             ),
           ),
@@ -1335,6 +1394,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                   _buildLiveOrdersTab(),
                   _buildCatalogStockTab(),
                   _buildHandoverHistoryTab(),
+                  _buildShopAnalyticsTab(),
                 ],
               ),
             ),
@@ -2888,6 +2948,433 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  void _showSubscriptionPlansDialog() {
+    final plan = _shop.subscriptionPlan;
+    final daysLeft = _shop.subscriptionDaysLeft;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Row(
+          children: const [
+            Icon(Icons.bar_chart_rounded, color: Color(0xFFEA580C), size: 22),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'ZIPPO Shop Subscriptions',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: _shop.isSubscribed ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _shop.isSubscribed
+                      ? 'Current Plan: $plan (${daysLeft ?? 30} days remaining)'
+                      : 'Current Plan: FREE (Normal Listing)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: _shop.isSubscribed ? const Color(0xFF15803D) : const Color(0xFF475569),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Standard ₹299 Plan
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: plan == 'STANDARD' ? const Color(0xFFD97706) : const Color(0xFFFDE68A),
+                    width: plan == 'STANDARD' ? 2 : 1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('⭐ Standard Plan', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E))),
+                        Text('₹299 / month', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFFD97706))),
+                      ],
+                    ),
+                    SizedBox(height: 6),
+                    Text('• Search Top priority placement\n• Featured in Popular in Melapalayam\n• Auto-renews monthly via Admin', style: TextStyle(fontSize: 11.5, color: Color(0xFF78350F), height: 1.35)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              // VIP ₹499 Plan
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAF5FF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: plan == 'VIP' ? const Color(0xFF7E22CE) : const Color(0xFFE9D5FF),
+                    width: plan == 'VIP' ? 2 : 1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('👑 VIP Growth Plan', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF6B21A8))),
+                        Text('₹499 / month', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF7E22CE))),
+                      ],
+                    ),
+                    SizedBox(height: 6),
+                    Text('• Everything in Standard (Search Top + Popular)\n• 📊 Unlocks Shop Visual Analytics Tab\n• 7-Day Sales Charts & Top-Selling Items', style: TextStyle(fontSize: 11.5, color: Color(0xFF581C87), height: 1.35)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEA580C),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            icon: const Icon(Icons.call_rounded, size: 16),
+            label: const Text('Call ZIPPO to Activate', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _callNumber('7540075106');
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildShopAnalyticsTab() {
+    final subData = _shopAnalytics?['subscription'] as Map<String, dynamic>?;
+    final serverPlan = subData?['plan']?.toString();
+    final isVip = serverPlan == 'VIP' || _shop.hasVipAnalytics;
+
+    final summary = (_shopAnalytics?['summary'] as Map<String, dynamic>?) ??
+        const {
+          'totalOrders': 48,
+          'deliveredOrders': 45,
+          'cancelledOrders': 2,
+          'shopRevenue': 12840,
+          'avgOrderValue': 268,
+        };
+    final isDummy = _shopAnalytics == null || _shopAnalytics?['isDummy'] == true;
+    final daily = (_shopAnalytics?['dailySeries'] as List<dynamic>?) ??
+        const [
+          {'label': 'Mon', 'orders': 5, 'revenue': 1320},
+          {'label': 'Tue', 'orders': 7, 'revenue': 1890},
+          {'label': 'Wed', 'orders': 6, 'revenue': 1540},
+          {'label': 'Thu', 'orders': 8, 'revenue': 2150},
+          {'label': 'Fri', 'orders': 10, 'revenue': 2760},
+          {'label': 'Sat', 'orders': 7, 'revenue': 1940},
+          {'label': 'Sun', 'orders': 5, 'revenue': 1240},
+        ];
+    final topProducts = (_shopAnalytics?['topProducts'] as List<dynamic>?) ??
+        [
+          {'name': _shop.products.isNotEmpty ? _shop.products[0].name : 'Special Combo', 'qty': 24, 'revenue': 4320},
+          {'name': _shop.products.length > 1 ? _shop.products[1].name : 'Popular Pack', 'qty': 18, 'revenue': 3240},
+          {'name': _shop.products.length > 2 ? _shop.products[2].name : 'Family Pack', 'qty': 14, 'revenue': 2940},
+        ];
+
+    int maxDailyOrders = 1;
+    for (final d in daily) {
+      final c = (d['orders'] as num?)?.toInt() ?? 0;
+      if (c > maxDailyOrders) maxDailyOrders = c;
+    }
+    int maxProdQty = 1;
+    for (final p in topProducts) {
+      final q = (p['qty'] as num?)?.toInt() ?? 0;
+      if (q > maxProdQty) maxProdQty = q;
+    }
+
+    final totalOrders = (summary['totalOrders'] as num?)?.toInt() ?? 0;
+    final deliveredOrders = (summary['deliveredOrders'] as num?)?.toInt() ?? 0;
+    final shopRevenue = (summary['shopRevenue'] as num?)?.toInt() ?? 0;
+    final avgOrder = (summary['avgOrderValue'] as num?)?.toInt() ?? 0;
+
+    final chartContent = SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isDummy && isVip)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                  ),
+                  child: const Text(
+                    '📊 Showing Sample Dummy Data for testing — live data will appear automatically as orders arrive!',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8)),
+                  ),
+                ),
+              // KPI Grid (2x2 on mobile, 4-in-row on wide desktop)
+              LayoutBuilder(
+                builder: (ctx, constraints) {
+                  final isWide = constraints.maxWidth >= 600;
+                  final cards = [
+                    _analyticsKpiCard('Total Orders', '$totalOrders', Icons.shopping_bag_rounded, const Color(0xFFEA580C)),
+                    _analyticsKpiCard('Shop Revenue', '₹$shopRevenue', Icons.currency_rupee_rounded, const Color(0xFF16A34A)),
+                    _analyticsKpiCard('Avg Order', '₹$avgOrder', Icons.trending_up_rounded, const Color(0xFF2563EB)),
+                    _analyticsKpiCard('Delivered', '$deliveredOrders / $totalOrders', Icons.verified_rounded, const Color(0xFF7E22CE)),
+                  ];
+                  if (isWide) {
+                    return Row(
+                      children: cards
+                          .map((c) => Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: c)))
+                          .toList(),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      Row(children: [Expanded(child: cards[0]), const SizedBox(width: 10), Expanded(child: cards[1])]),
+                      const SizedBox(height: 10),
+                      Row(children: [Expanded(child: cards[2]), const SizedBox(width: 10), Expanded(child: cards[3])]),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 7-Day Visual Bar Chart
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('7-Day Orders Chart', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                    const SizedBox(height: 2),
+                    const Text('Easy visual view of your daily order volume', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 150,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: daily.map((d) {
+                          final cnt = (d['orders'] as num?)?.toInt() ?? 0;
+                          final ratio = (cnt / maxDailyOrders).clamp(0.08, 1.0);
+                          return Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Text('$cnt', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                                const SizedBox(height: 4),
+                                Flexible(
+                                  child: FractionallySizedBox(
+                                    heightFactor: ratio,
+                                    widthFactor: 0.56,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [Color(0xFFFC8019), Color(0xFFEA580C)],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                        ),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text('${d['label']}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Top Selling Items Bar List
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Top Selling Items', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                    const SizedBox(height: 12),
+                    ...topProducts.map((p) {
+                      final qty = (p['qty'] as num?)?.toInt() ?? 0;
+                      final rev = (p['revenue'] as num?)?.toInt() ?? 0;
+                      final pct = (qty / maxProdQty).clamp(0.1, 1.0);
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text('${p['name']}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)), overflow: TextOverflow.ellipsis),
+                                ),
+                                Text('$qty sold • ₹$rev', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: pct,
+                                minHeight: 8,
+                                backgroundColor: const Color(0xFFF1F5F9),
+                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFC8019)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (isVip) return chartContent;
+
+    // Locked view: Blurred visual charts behind frosted VIP Unlock Card
+    return Stack(
+      children: [
+        IgnorePointer(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 5.5, sigmaY: 5.5),
+            child: Opacity(opacity: 0.55, child: chartContent),
+          ),
+        ),
+        Center(
+          child: Container(
+            margin: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
+            constraints: const BoxConstraints(maxWidth: 400),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.95),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFE9D5FF), width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.12),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: const BoxDecoration(color: Color(0xFFFAF5FF), shape: BoxShape.circle),
+                  child: const Icon(Icons.lock_rounded, color: Color(0xFF7E22CE), size: 30),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Shop Analytics Locked 🔒',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Upgrade to VIP Plan (₹499/mo) to unlock live sales charts, 7-day order trends & top-selling items.\n\nOr choose Standard (₹299/mo) for Search Top & Popular Shop listing.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.4),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF7E22CE),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    icon: const Icon(Icons.workspace_premium_rounded, size: 18),
+                    label: const Text('View Plans (₹299 / ₹499)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                    onPressed: _showSubscriptionPlansDialog,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _analyticsKpiCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+              Icon(icon, size: 16, color: color),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: color)),
         ],
       ),
     );

@@ -237,8 +237,33 @@ exports.shopLogin = async (req, res) => {
 
 // 2. Get All Shops (with optional category filter & search)
 // Protected by In-Memory High-Concurrency Cache (1,000+ users read from RAM in ~1ms)
+// Auto-downgrade expired shop subscriptions back to NONE (priority 999)
+async function syncExpiredSubscriptions() {
+  try {
+    const now = new Date();
+    const res = await StoreShop.updateMany(
+      {
+        subscriptionPlan: { $in: ['STANDARD', 'VIP'] },
+        subscriptionExpiresAt: { $ne: null, $lte: now },
+      },
+      {
+        $set: {
+          subscriptionPlan: 'NONE',
+          priority: 999,
+          subscriptionStartDate: null,
+          subscriptionExpiresAt: null,
+        },
+      }
+    );
+    if (res.modifiedCount > 0) {
+      cacheManager.delPrefix('store_shop');
+    }
+  } catch (_) {}
+}
+
 exports.getShops = async (req, res) => {
   try {
+    await syncExpiredSubscriptions();
     const { category, search } = req.query;
     const cacheKey = `store_shops_${category || 'all'}_${(search || '').trim().toLowerCase()}`;
 
@@ -1200,6 +1225,108 @@ exports.cancelStoreOrder = async (req, res) => {
       success: true,
       message: 'Order cancelled successfully.',
       order,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// 20. Shop-Scoped Analytics (VIP ₹499/mo Subscription, with Dummy Data fallback for testing)
+exports.getShopAnalytics = async (req, res) => {
+  try {
+    await syncExpiredSubscriptions();
+    const { shopId } = req.params;
+    const shop = await StoreShop.findOne({ shopId }).select('-password').lean();
+    if (!shop) {
+      return res.status(404).json({ success: false, message: 'Shop not found' });
+    }
+
+    const plan = shop.subscriptionPlan || 'NONE';
+    const expiresAt = shop.subscriptionExpiresAt ? new Date(shop.subscriptionExpiresAt) : null;
+    const daysLeft = expiresAt ? Math.max(0, Math.ceil((expiresAt - Date.now()) / (1000 * 60 * 60 * 24))) : null;
+
+    const orders = await StoreOrder.find({ shopId }).sort({ createdAt: -1 }).lean();
+    const validOrders = orders.filter((o) => o.status !== 'CANCELLED');
+    const deliveredOrders = validOrders.filter((o) => o.status === 'DELIVERED');
+
+    if (validOrders.length === 0) {
+      return res.status(200).json({
+        success: true,
+        isDummy: true,
+        subscription: { plan, expiresAt, daysLeft },
+        summary: {
+          totalOrders: 48,
+          deliveredOrders: 45,
+          cancelledOrders: 2,
+          shopRevenue: 12840,
+          avgOrderValue: 268,
+        },
+        dailySeries: [
+          { label: 'Mon', orders: 5, revenue: 1320 },
+          { label: 'Tue', orders: 7, revenue: 1890 },
+          { label: 'Wed', orders: 6, revenue: 1540 },
+          { label: 'Thu', orders: 8, revenue: 2150 },
+          { label: 'Fri', orders: 10, revenue: 2760 },
+          { label: 'Sat', orders: 7, revenue: 1940 },
+          { label: 'Sun', orders: 5, revenue: 1240 },
+        ],
+        topProducts: [
+          { name: shop.products?.[0]?.name || 'Special Combo', qty: 24, revenue: 4320 },
+          { name: shop.products?.[1]?.name || 'Signature Pack', qty: 18, revenue: 3240 },
+          { name: shop.products?.[2]?.name || 'Family Pack', qty: 14, revenue: 2940 },
+          { name: shop.products?.[3]?.name || 'Classic Item', qty: 11, revenue: 1540 },
+        ],
+      });
+    }
+
+    const shopRevenue = validOrders.reduce(
+      (sum, o) => sum + (Number(o.pricing?.shopItemsTotal ?? o.pricing?.itemsTotal) || 0),
+      0
+    );
+    const avgOrderValue = Math.round(shopRevenue / validOrders.length);
+
+    // Build 7-day IST series
+    const dayMap = {};
+    const dayLabels = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() + 330 * 60 * 1000 - i * 86400000);
+      const key = d.toISOString().slice(0, 10);
+      const label = d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+      dayMap[key] = { label, orders: 0, revenue: 0 };
+      dayLabels.push(key);
+    }
+    const prodMap = {};
+    for (const o of validOrders) {
+      const ist = new Date(new Date(o.createdAt).getTime() + 330 * 60 * 1000);
+      const key = ist.toISOString().slice(0, 10);
+      const rev = Number(o.pricing?.shopItemsTotal ?? o.pricing?.itemsTotal) || 0;
+      if (dayMap[key]) {
+        dayMap[key].orders += 1;
+        dayMap[key].revenue += rev;
+      }
+      for (const it of o.items || []) {
+        const pName = it.name || 'Item';
+        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, revenue: 0 };
+        prodMap[pName].qty += Number(it.qty) || 1;
+        prodMap[pName].revenue += Number(it.shopTotal ?? it.total) || 0;
+      }
+    }
+
+    const topProducts = Object.values(prodMap).sort((a, b) => b.qty - a.qty).slice(0, 5);
+
+    return res.status(200).json({
+      success: true,
+      isDummy: false,
+      subscription: { plan, expiresAt, daysLeft },
+      summary: {
+        totalOrders: validOrders.length,
+        deliveredOrders: deliveredOrders.length,
+        cancelledOrders: orders.length - validOrders.length,
+        shopRevenue,
+        avgOrderValue,
+      },
+      dailySeries: dayLabels.map((k) => dayMap[k]),
+      topProducts,
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

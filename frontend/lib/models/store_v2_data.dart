@@ -67,6 +67,8 @@ class StoreShopItem {
   final List<StoreProduct> products;
   bool isManuallyClosed;
   final int priority;
+  final String subscriptionPlan; // 'NONE', 'STANDARD', 'VIP'
+  final DateTime? subscriptionExpiresAt;
 
   StoreShopItem({
     required this.shopId,
@@ -85,7 +87,17 @@ class StoreShopItem {
     required this.products,
     this.isManuallyClosed = false,
     this.priority = 999,
+    this.subscriptionPlan = 'NONE',
+    this.subscriptionExpiresAt,
   });
+
+  bool get isSubscribed => subscriptionPlan == 'STANDARD' || subscriptionPlan == 'VIP';
+  bool get hasVipAnalytics => subscriptionPlan == 'VIP';
+  int? get subscriptionDaysLeft {
+    if (subscriptionExpiresAt == null || !isSubscribed) return null;
+    final diff = subscriptionExpiresAt!.difference(DateTime.now());
+    return diff.isNegative ? 0 : (diff.inHours / 24).ceil();
+  }
 
   StoreShopItem copyWith({
     String? shopId,
@@ -104,6 +116,8 @@ class StoreShopItem {
     List<StoreProduct>? products,
     bool? isManuallyClosed,
     int? priority,
+    String? subscriptionPlan,
+    DateTime? subscriptionExpiresAt,
   }) {
     return StoreShopItem(
       shopId: shopId ?? this.shopId,
@@ -122,6 +136,8 @@ class StoreShopItem {
       products: products ?? this.products,
       isManuallyClosed: isManuallyClosed ?? this.isManuallyClosed,
       priority: priority ?? this.priority,
+      subscriptionPlan: subscriptionPlan ?? this.subscriptionPlan,
+      subscriptionExpiresAt: subscriptionExpiresAt ?? this.subscriptionExpiresAt,
     );
   }
 
@@ -174,6 +190,10 @@ class StoreShopItem {
       products: (json['products'] as List<dynamic>?)?.map((p) => StoreProduct.fromJson(p as Map<String, dynamic>)).toList() ?? [],
       isManuallyClosed: json['isManuallyClosed'] == true,
       priority: (json['priority'] as num?)?.toInt() ?? 999,
+      subscriptionPlan: json['subscriptionPlan']?.toString() ?? 'NONE',
+      subscriptionExpiresAt: json['subscriptionExpiresAt'] != null
+          ? DateTime.tryParse(json['subscriptionExpiresAt'].toString())
+          : null,
     );
   }
 }
