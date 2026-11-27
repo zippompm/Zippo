@@ -67,8 +67,10 @@ class StoreShopItem {
   final List<StoreProduct> products;
   bool isManuallyClosed;
   final int priority;
-  final String subscriptionPlan; // 'NONE', 'STANDARD', 'VIP'
+  final String subscriptionPlan; // 'NONE', 'TOP_PRIORITY', 'ANALYTICS', 'VIP'
   final DateTime? subscriptionExpiresAt;
+  final int offerPushQuota;
+  final int offerPushUsed;
 
   StoreShopItem({
     required this.shopId,
@@ -89,10 +91,20 @@ class StoreShopItem {
     this.priority = 999,
     this.subscriptionPlan = 'NONE',
     this.subscriptionExpiresAt,
+    this.offerPushQuota = 0,
+    this.offerPushUsed = 0,
   });
 
-  bool get isSubscribed => subscriptionPlan == 'STANDARD' || subscriptionPlan == 'VIP';
-  bool get hasVipAnalytics => subscriptionPlan == 'VIP';
+  bool get isSubscribed =>
+      subscriptionPlan == 'TOP_PRIORITY' ||
+      subscriptionPlan == 'STANDARD' ||
+      subscriptionPlan == 'ANALYTICS' ||
+      subscriptionPlan == 'VIP';
+  bool get hasTopPriority =>
+      subscriptionPlan == 'TOP_PRIORITY' ||
+      subscriptionPlan == 'STANDARD' ||
+      subscriptionPlan == 'VIP';
+  bool get hasVipAnalytics => subscriptionPlan == 'ANALYTICS' || subscriptionPlan == 'VIP';
   int? get subscriptionDaysLeft {
     if (subscriptionExpiresAt == null || !isSubscribed) return null;
     final diff = subscriptionExpiresAt!.difference(DateTime.now());
@@ -194,6 +206,8 @@ class StoreShopItem {
       subscriptionExpiresAt: json['subscriptionExpiresAt'] != null
           ? DateTime.tryParse(json['subscriptionExpiresAt'].toString())
           : null,
+      offerPushQuota: (json['offerPushQuota'] as num?)?.toInt() ?? 0,
+      offerPushUsed: (json['offerPushUsed'] as num?)?.toInt() ?? 0,
     );
   }
 }

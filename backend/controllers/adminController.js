@@ -357,7 +357,7 @@ exports.getAdminAnalytics = async (req, res) => {
     // Auto-expire 1-month shop subscriptions before loading analytics
     await StoreShop.updateMany(
       {
-        subscriptionPlan: { $in: ['STANDARD', 'VIP'] },
+        subscriptionPlan: { $in: ['STANDARD', 'TOP_PRIORITY', 'ANALYTICS', 'VIP'] },
         subscriptionExpiresAt: { $ne: null, $lte: new Date() },
       },
       {
@@ -366,12 +366,14 @@ exports.getAdminAnalytics = async (req, res) => {
           priority: 999,
           subscriptionStartDate: null,
           subscriptionExpiresAt: null,
+          offerPushQuota: 0,
+          offerPushUsed: 0,
         },
       }
     ).catch(() => {});
 
     const [shops, storeOrders, legacyOrders, riders] = await Promise.all([
-      StoreShop.find({}).select('shopId name category area openTime closeTime isManuallyClosed priority subscriptionPlan subscriptionStartDate subscriptionExpiresAt').lean(),
+      StoreShop.find({}).select('shopId name category area openTime closeTime isManuallyClosed priority subscriptionPlan subscriptionStartDate subscriptionExpiresAt offerPushQuota offerPushUsed').lean(),
       StoreOrder.find(dateQuery).sort({ createdAt: -1 }).lean(),
       Order.find(dateQuery).populate('assignedRider', 'name phone isOnline').sort({ createdAt: -1 }).lean(),
       Rider.find({}).select('name phone isOnline isTemporarilyStopped totalDeliveries todayOrders totalEarnings').sort({ isOnline: -1, totalDeliveries: -1 }).lean(),
@@ -391,6 +393,8 @@ exports.getAdminAnalytics = async (req, res) => {
         priority: s.priority ?? 999,
         subscriptionPlan: s.subscriptionPlan || 'NONE',
         subscriptionExpiresAt: s.subscriptionExpiresAt || null,
+        offerPushQuota: s.offerPushQuota || 0,
+        offerPushUsed: s.offerPushUsed || 0,
         orderCount: 0,
         deliveredCount: 0,
         cancelledCount: 0,
@@ -734,31 +738,53 @@ exports.updateShopDetailsAdmin = async (req, res) => {
       'priority',
       'subscriptionPlan',
       'subscriptionExpiresAt',
+      'offerPushQuota',
+      'offerPushUsed',
     ];
     const updates = {};
     for (const key of allowed) {
       if (req.body[key] !== undefined) {
-        if (key === 'priority') updates[key] = Number(req.body[key]);
-        else if (key === 'isManuallyClosed') updates[key] = Boolean(req.body[key]);
-        else if (key === 'subscriptionExpiresAt') {
+        if (key === 'priority' || key === 'offerPushQuota' || key === 'offerPushUsed') {
+          updates[key] = Number(req.body[key]);
+        } else if (key === 'isManuallyClosed') {
+          updates[key] = Boolean(req.body[key]);
+        } else if (key === 'subscriptionExpiresAt') {
           updates[key] = req.body[key] ? new Date(req.body[key]) : null;
-        } else updates[key] = req.body[key];
+        } else {
+          updates[key] = req.body[key];
+        }
       }
     }
 
     if (updates.subscriptionPlan === 'NONE') {
       updates.subscriptionStartDate = null;
       updates.subscriptionExpiresAt = null;
+      updates.offerPushQuota = 0;
+      updates.offerPushUsed = 0;
       if (updates.priority === undefined) updates.priority = 999;
-    } else if (updates.subscriptionPlan === 'STANDARD' || updates.subscriptionPlan === 'VIP') {
+    } else if (
+      updates.subscriptionPlan === 'TOP_PRIORITY' ||
+      updates.subscriptionPlan === 'STANDARD' ||
+      updates.subscriptionPlan === 'ANALYTICS' ||
+      updates.subscriptionPlan === 'VIP'
+    ) {
       updates.subscriptionStartDate = new Date();
       if (!updates.subscriptionExpiresAt) {
         const exp = new Date();
         exp.setDate(exp.getDate() + 30);
         updates.subscriptionExpiresAt = exp;
       }
-      if (updates.priority === undefined || updates.priority >= 999) {
-        updates.priority = updates.subscriptionPlan === 'VIP' ? 1 : 5;
+      if (updates.subscriptionPlan === 'ANALYTICS') {
+        if (updates.priority === undefined) updates.priority = 999;
+        updates.offerPushQuota = 0;
+        updates.offerPushUsed = 0;
+      } else {
+        // TOP_PRIORITY (₹299) or VIP (₹499): Search Top + Popular List + 3 Offer Pushes/month
+        if (updates.offerPushQuota === undefined) updates.offerPushQuota = 3;
+        if (updates.offerPushUsed === undefined) updates.offerPushUsed = 0;
+        if (updates.priority === undefined || updates.priority >= 999) {
+          updates.priority = updates.subscriptionPlan === 'VIP' ? 1 : 5;
+        }
       }
     }
     const shop = await StoreShop.findOneAndUpdate({ shopId }, { $set: updates }, { new: true });

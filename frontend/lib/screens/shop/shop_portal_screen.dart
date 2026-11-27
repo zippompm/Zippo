@@ -2997,15 +2997,15 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              // Standard ₹299 Plan
+              // Top Priority ₹299 Plan
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFFBEB),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: plan == 'STANDARD' ? const Color(0xFFD97706) : const Color(0xFFFDE68A),
-                    width: plan == 'STANDARD' ? 2 : 1,
+                    color: (plan == 'TOP_PRIORITY' || plan == 'STANDARD') ? const Color(0xFFD97706) : const Color(0xFFFDE68A),
+                    width: (plan == 'TOP_PRIORITY' || plan == 'STANDARD') ? 2 : 1,
                   ),
                 ),
                 child: Column(
@@ -3014,17 +3014,50 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('⭐ Standard Plan', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF92400E))),
-                        Text('₹299 / month', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFFD97706))),
+                        Text('⭐ Top Priority Plan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF92400E))),
+                        Text('₹299 / month', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFD97706))),
                       ],
                     ),
                     SizedBox(height: 6),
-                    Text('• Search Top priority placement\n• Featured in Popular in Melapalayam\n• Auto-renews monthly via Admin', style: TextStyle(fontSize: 11.5, color: Color(0xFF78350F), height: 1.35)),
+                    Text(
+                      '• Top search ranking in your category\n• Added to Popular in Melapalayam list\n• 3 Offer Push Notifications / month to all users',
+                      style: TextStyle(fontSize: 11.5, color: Color(0xFF78350F), height: 1.35),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 10),
-              // VIP ₹499 Plan
+              // Analytics Only ₹299 Plan
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: plan == 'ANALYTICS' ? const Color(0xFF2563EB) : const Color(0xFFBFDBFE),
+                    width: plan == 'ANALYTICS' ? 2 : 1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('📊 Analytics Only Plan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF1E40AF))),
+                        Text('₹299 / month', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF2563EB))),
+                      ],
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      '• 7-Day Visual Sales & Orders Charts\n• Top-Selling Items breakdown\n• Category Market Share (Your Shop % vs Category 100%)',
+                      style: TextStyle(fontSize: 11.5, color: Color(0xFF1E3A8A), height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              // VIP Combo ₹499 Plan
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -3041,12 +3074,15 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('👑 VIP Growth Plan', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF6B21A8))),
-                        Text('₹499 / month', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF7E22CE))),
+                        Text('👑 VIP Combo Plan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF6B21A8))),
+                        Text('₹499 / month', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF7E22CE))),
                       ],
                     ),
                     SizedBox(height: 6),
-                    Text('• Everything in Standard (Search Top + Popular)\n• 📊 Unlocks Shop Visual Analytics Tab\n• 7-Day Sales Charts & Top-Selling Items', style: TextStyle(fontSize: 11.5, color: Color(0xFF581C87), height: 1.35)),
+                    Text(
+                      '• Full Top Priority (Search Top + Popular + 3 Offer Pushes)\n• Full Shop Visual Analytics + Category Market Share\n• Best value combo (Save ₹99/mo!)',
+                      style: TextStyle(fontSize: 11.5, color: Color(0xFF581C87), height: 1.35),
+                    ),
                   ],
                 ),
               ),
@@ -3079,7 +3115,17 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
   Widget _buildShopAnalyticsTab() {
     final subData = _shopAnalytics?['subscription'] as Map<String, dynamic>?;
     final serverPlan = subData?['plan']?.toString();
-    final isVip = serverPlan == 'VIP' || _shop.hasVipAnalytics;
+    final isVip = serverPlan == 'VIP' || serverPlan == 'ANALYTICS' || _shop.hasVipAnalytics;
+
+    final marketShare = (_shopAnalytics?['categoryMarketShare'] as Map<String, dynamic>?) ??
+        {
+          'category': _shop.category,
+          'yourSharePct': 30,
+          'otherSharePct': 70,
+        };
+    final shareCat = marketShare['category']?.toString() ?? _shop.category;
+    final yourPct = ((marketShare['yourSharePct'] as num?)?.toInt() ?? 30).clamp(0, 100);
+    final otherPct = (100 - yourPct).clamp(0, 100);
 
     final summary = (_shopAnalytics?['summary'] as Map<String, dynamic>?) ??
         const {
@@ -3231,6 +3277,81 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
               ),
               const SizedBox(height: 16),
 
+              // Anonymous Category Market Share Card (Your Shop % vs Other Category Stores %)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '$shareCat Category Market Share',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                        ),
+                        const Text(
+                          '100% Total',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF64748B)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Out of all $shareCat orders on ZIPPO, your shop captured $yourPct% and remaining $otherPct% went to other stores in this category.',
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), height: 1.35),
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: SizedBox(
+                        height: 14,
+                        child: Row(
+                          children: [
+                            if (yourPct > 0)
+                              Expanded(
+                                flex: yourPct,
+                                child: Container(color: const Color(0xFFEA580C)),
+                              ),
+                            if (otherPct > 0)
+                              Expanded(
+                                flex: otherPct,
+                                child: Container(color: const Color(0xFFCBD5E1)),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(width: 10, height: 10, decoration: const BoxDecoration(color: Color(0xFFEA580C), shape: BoxShape.circle)),
+                            const SizedBox(width: 6),
+                            Text('Your Shop: $yourPct%', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Container(width: 10, height: 10, decoration: const BoxDecoration(color: Color(0xFFCBD5E1), shape: BoxShape.circle)),
+                            const SizedBox(width: 6),
+                            Text('Other Stores: $otherPct%', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
               // Top Selling Items Bar List
               Container(
                 padding: const EdgeInsets.all(16),
@@ -3297,57 +3418,59 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
           ),
         ),
         Center(
-          child: Container(
-            margin: const EdgeInsets.all(24),
-            padding: const EdgeInsets.all(20),
-            constraints: const BoxConstraints(maxWidth: 400),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.95),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFE9D5FF), width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.12),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: const BoxDecoration(color: Color(0xFFFAF5FF), shape: BoxShape.circle),
-                  child: const Icon(Icons.lock_rounded, color: Color(0xFF7E22CE), size: 30),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Shop Analytics Locked 🔒',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Upgrade to VIP Plan (₹499/mo) to unlock live sales charts, 7-day order trends & top-selling items.\n\nOr choose Standard (₹299/mo) for Search Top & Popular Shop listing.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.4),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF7E22CE),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    icon: const Icon(Icons.workspace_premium_rounded, size: 18),
-                    label: const Text('View Plans (₹299 / ₹499)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
-                    onPressed: _showSubscriptionPlansDialog,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              constraints: const BoxConstraints(maxWidth: 400),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.95),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: const Color(0xFFE9D5FF), width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.12),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
                   ),
-                ),
-              ],
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: const BoxDecoration(color: Color(0xFFFAF5FF), shape: BoxShape.circle),
+                    child: const Icon(Icons.lock_rounded, color: Color(0xFF7E22CE), size: 26),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Shop Analytics Locked 🔒',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Unlock Analytics Only (₹299/mo) or VIP Combo (₹499/mo) to view 7-day sales charts, top items & category market share.\n\nOr choose Top Priority (₹299/mo) for Search Top, Popular List & 3 Offer Push alerts.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11.5, color: Color(0xFF475569), height: 1.35),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF7E22CE),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: const Icon(Icons.workspace_premium_rounded, size: 18),
+                      label: const Text('View Plans (₹299 / ₹499)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                      onPressed: _showSubscriptionPlansDialog,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

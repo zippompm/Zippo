@@ -243,7 +243,7 @@ async function syncExpiredSubscriptions() {
     const now = new Date();
     const res = await StoreShop.updateMany(
       {
-        subscriptionPlan: { $in: ['STANDARD', 'VIP'] },
+        subscriptionPlan: { $in: ['STANDARD', 'TOP_PRIORITY', 'ANALYTICS', 'VIP'] },
         subscriptionExpiresAt: { $ne: null, $lte: now },
       },
       {
@@ -252,6 +252,8 @@ async function syncExpiredSubscriptions() {
           priority: 999,
           subscriptionStartDate: null,
           subscriptionExpiresAt: null,
+          offerPushQuota: 0,
+          offerPushUsed: 0,
         },
       }
     );
@@ -1245,7 +1247,14 @@ exports.getShopAnalytics = async (req, res) => {
     const expiresAt = shop.subscriptionExpiresAt ? new Date(shop.subscriptionExpiresAt) : null;
     const daysLeft = expiresAt ? Math.max(0, Math.ceil((expiresAt - Date.now()) / (1000 * 60 * 60 * 24))) : null;
 
-    const orders = await StoreOrder.find({ shopId }).sort({ createdAt: -1 }).lean();
+    // Category-wide orders for anonymous Market Share % (never exposes other shop names)
+    const sameCategoryShops = await StoreShop.find({ category: shop.category }).select('shopId').lean();
+    const sameCategoryIds = sameCategoryShops.map((s) => s.shopId);
+
+    const [orders, categoryOrdersCount] = await Promise.all([
+      StoreOrder.find({ shopId }).sort({ createdAt: -1 }).lean(),
+      StoreOrder.countDocuments({ shopId: { $in: sameCategoryIds }, status: { $ne: 'CANCELLED' } }),
+    ]);
     const validOrders = orders.filter((o) => o.status !== 'CANCELLED');
     const deliveredOrders = validOrders.filter((o) => o.status === 'DELIVERED');
 
@@ -1253,7 +1262,18 @@ exports.getShopAnalytics = async (req, res) => {
       return res.status(200).json({
         success: true,
         isDummy: true,
-        subscription: { plan, expiresAt, daysLeft },
+        subscription: {
+          plan,
+          expiresAt,
+          daysLeft,
+          offerPushQuota: shop.offerPushQuota || 0,
+          offerPushUsed: shop.offerPushUsed || 0,
+        },
+        categoryMarketShare: {
+          category: shop.category || 'Store',
+          yourSharePct: 30,
+          otherSharePct: 70,
+        },
         summary: {
           totalOrders: 48,
           deliveredOrders: 45,
@@ -1313,11 +1333,24 @@ exports.getShopAnalytics = async (req, res) => {
     }
 
     const topProducts = Object.values(prodMap).sort((a, b) => b.qty - a.qty).slice(0, 5);
+    const totalCatOrders = Math.max(categoryOrdersCount, validOrders.length, 1);
+    const yourSharePct = Math.min(100, Math.max(1, Math.round((validOrders.length / totalCatOrders) * 100)));
 
     return res.status(200).json({
       success: true,
       isDummy: false,
-      subscription: { plan, expiresAt, daysLeft },
+      subscription: {
+        plan,
+        expiresAt,
+        daysLeft,
+        offerPushQuota: shop.offerPushQuota || 0,
+        offerPushUsed: shop.offerPushUsed || 0,
+      },
+      categoryMarketShare: {
+        category: shop.category || 'Store',
+        yourSharePct,
+        otherSharePct: 100 - yourSharePct,
+      },
       summary: {
         totalOrders: validOrders.length,
         deliveredOrders: deliveredOrders.length,

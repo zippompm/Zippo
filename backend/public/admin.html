@@ -675,24 +675,24 @@
       <section id="sec-subscriptions" class="hidden space-y-5">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="card p-4">
-            <div class="text-[11px] font-bold text-purple-700 uppercase">VIP Shops (₹499/mo)</div>
+            <div class="text-[11px] font-bold text-purple-700 uppercase">VIP Combo (₹499/mo)</div>
             <div id="subKpiVip" class="text-2xl font-black text-purple-700 mt-1">0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Top List + Analytics</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Top + 3 Pushes + Analytics</div>
           </div>
           <div class="card p-4">
-            <div class="text-[11px] font-bold text-amber-700 uppercase">Standard Shops (₹299/mo)</div>
+            <div class="text-[11px] font-bold text-amber-700 uppercase">Top Priority (₹299/mo)</div>
             <div id="subKpiStd" class="text-2xl font-black text-amber-600 mt-1">0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Search Top & Popular List</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Search Top + Popular + 3 Pushes</div>
           </div>
           <div class="card p-4">
-            <div class="text-[11px] font-bold text-rose-600 uppercase">Expiring Soon (≤3d)</div>
-            <div id="subKpiExpiring" class="text-2xl font-black text-rose-600 mt-1">0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Auto-reverts to Normal</div>
+            <div class="text-[11px] font-bold text-blue-700 uppercase">Analytics Only (₹299/mo)</div>
+            <div id="subKpiAnalytics" class="text-2xl font-black text-blue-600 mt-1">0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Charts + Category Market Share</div>
           </div>
           <div class="card p-4">
             <div class="text-[11px] font-bold text-emerald-700 uppercase">Est. Monthly Plan Rev</div>
             <div id="subKpiRev" class="text-2xl font-black text-emerald-600 mt-1">₹0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Active recurring total</div>
+            <div id="subKpiExpiring" class="text-[11px] text-rose-600 font-bold mt-0.5">0 expiring ≤3d</div>
           </div>
         </div>
 
@@ -1623,12 +1623,13 @@
       if (!analyticsData) return;
       const allShops = analyticsData.shopPerformance || [];
 
-      let vipCount = 0, stdCount = 0, expCount = 0;
+      let vipCount = 0, topCount = 0, anaCount = 0, expCount = 0;
       for (const s of allShops) {
         const plan = s.subscriptionPlan || 'NONE';
         if (plan === 'VIP') vipCount++;
-        else if (plan === 'STANDARD') stdCount++;
-        if ((plan === 'VIP' || plan === 'STANDARD') && s.subscriptionExpiresAt) {
+        else if (plan === 'TOP_PRIORITY' || plan === 'STANDARD') topCount++;
+        else if (plan === 'ANALYTICS') anaCount++;
+        if (plan !== 'NONE' && s.subscriptionExpiresAt) {
           const dLeft = Math.ceil((new Date(s.subscriptionExpiresAt) - Date.now()) / 86400000);
           if (dLeft <= 3) expCount++;
         }
@@ -1636,9 +1637,10 @@
       const elVip = document.getElementById('subKpiVip');
       if (elVip) {
         elVip.textContent = vipCount;
-        document.getElementById('subKpiStd').textContent = stdCount;
-        document.getElementById('subKpiExpiring').textContent = expCount;
-        document.getElementById('subKpiRev').textContent = `₹${(vipCount * 499 + stdCount * 299).toLocaleString('en-IN')}`;
+        document.getElementById('subKpiStd').textContent = topCount;
+        document.getElementById('subKpiAnalytics').textContent = anaCount;
+        document.getElementById('subKpiExpiring').textContent = `${expCount} expiring ≤3d`;
+        document.getElementById('subKpiRev').textContent = `₹${(vipCount * 499 + topCount * 299 + anaCount * 299).toLocaleString('en-IN')}`;
       }
 
       const pillsEl = document.getElementById('subCategoryPills');
@@ -1669,11 +1671,14 @@
           const plan = s.subscriptionPlan || 'NONE';
           const expStr = s.subscriptionExpiresAt ? new Date(s.subscriptionExpiresAt).toISOString().slice(0, 10) : '';
           const daysLeft = s.subscriptionExpiresAt ? Math.max(0, Math.ceil((new Date(s.subscriptionExpiresAt) - Date.now()) / 86400000)) : null;
+          const pushInfo = (s.offerPushQuota > 0) ? ` • 📣 ${s.offerPushUsed || 0}/${s.offerPushQuota}` : '';
           const badge = plan === 'VIP'
-            ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-black">👑 VIP ₹499${daysLeft !== null ? ` • ${daysLeft}d` : ''}</span>`
-            : plan === 'STANDARD'
-              ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">⭐ STD ₹299${daysLeft !== null ? ` • ${daysLeft}d` : ''}</span>`
-              : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Normal (₹0)</span>';
+            ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-black">👑 VIP ₹499${daysLeft !== null ? ` • ${daysLeft}d` : ''}${pushInfo}</span>`
+            : (plan === 'TOP_PRIORITY' || plan === 'STANDARD')
+              ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">⭐ TOP ₹299${daysLeft !== null ? ` • ${daysLeft}d` : ''}${pushInfo}</span>`
+              : plan === 'ANALYTICS'
+                ? `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black">📊 ANALYTICS ₹299${daysLeft !== null ? ` • ${daysLeft}d` : ''}</span>`
+                : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Normal (₹0)</span>';
 
           parts.push(`
             <tr class="hover:bg-slate-50">
@@ -1683,8 +1688,9 @@
               <td class="py-2.5 px-2">
                 <select id="subPlan_${s.shopId}" onchange="onInlineSubPlanChange('${s.shopId}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">
                   <option value="NONE" ${plan === 'NONE' ? 'selected' : ''}>Normal / Free (₹0)</option>
-                  <option value="STANDARD" ${plan === 'STANDARD' ? 'selected' : ''}>Standard — ₹299/mo (Top List)</option>
-                  <option value="VIP" ${plan === 'VIP' ? 'selected' : ''}>VIP — ₹499/mo (Top + Analytics)</option>
+                  <option value="TOP_PRIORITY" ${(plan === 'TOP_PRIORITY' || plan === 'STANDARD') ? 'selected' : ''}>Top Priority — ₹299/mo (Search Top + Popular + 3 Pushes)</option>
+                  <option value="ANALYTICS" ${plan === 'ANALYTICS' ? 'selected' : ''}>Analytics Only — ₹299/mo (Charts + Market Share)</option>
+                  <option value="VIP" ${plan === 'VIP' ? 'selected' : ''}>VIP Combo — ₹499/mo (Top Priority + Analytics)</option>
                 </select>
               </td>
               <td class="py-2.5 px-2">

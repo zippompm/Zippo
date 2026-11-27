@@ -129,7 +129,7 @@ const storeShopSchema = new mongoose.Schema(
     },
     subscriptionPlan: {
       type: String,
-      enum: ['NONE', 'STANDARD', 'VIP'],
+      enum: ['NONE', 'STANDARD', 'TOP_PRIORITY', 'ANALYTICS', 'VIP'],
       default: 'NONE',
       index: true,
     },
@@ -140,6 +140,14 @@ const storeShopSchema = new mongoose.Schema(
     subscriptionExpiresAt: {
       type: Date,
       default: null,
+    },
+    offerPushQuota: {
+      type: Number,
+      default: 0,
+    },
+    offerPushUsed: {
+      type: Number,
+      default: 0,
     },
     distanceKm: {
       type: Number,
