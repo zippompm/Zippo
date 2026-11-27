@@ -686,14 +686,18 @@ exports.createStoreOrder = async (req, res) => {
       });
     }
 
-    // Calculate delivery pricing: ₹24 standard (orders >= ₹100), ₹34 below ₹100, +₹15 if Rain Mode is ON
+    // Calculate delivery pricing: ₹24 standard (orders >= ₹100), ₹34 below ₹100, +₹15 Rain, +₹10 Peak/Traffic, +₹10 Late Night (after 10 PM IST)
     const appSettings = await AppSettings.getGlobal();
     const dist = parseFloat(distanceKm) || shop.distanceKm || 1.5;
     const baseDeliveryFee = computedItemsTotal >= 100 ? appSettings.standardDeliveryFee : appSettings.below100DeliveryFee;
     const distanceFee = 0;
     const rainFee = appSettings.rainMode ? appSettings.rainExtraFee : 0;
+    const peakFee = appSettings.peakMode ? (appSettings.peakExtraFee ?? 10) : 0;
+    const istHour = new Date(Date.now() + 5.5 * 60 * 60 * 1000).getUTCHours();
+    const isLateNight = istHour >= 22 || istHour < 5;
+    const lateNightFee = isLateNight ? (appSettings.lateNightExtraFee ?? 10) : 0;
     const heavyLoadFee = hasHeavySack ? 15 : 0; // ₹15 if 25kg rice sack in cart
-    const totalDeliveryFee = baseDeliveryFee + distanceFee + rainFee + heavyLoadFee;
+    const totalDeliveryFee = baseDeliveryFee + distanceFee + rainFee + peakFee + lateNightFee + heavyLoadFee;
     const grandTotal = computedItemsTotal + totalDeliveryFee;
 
     // Generate random 4-digit PINs
@@ -735,6 +739,10 @@ exports.createStoreOrder = async (req, res) => {
         heavyLoadFee,
         rainFee,
         isRainMode: appSettings.rainMode,
+        peakFee,
+        isPeakMode: appSettings.peakMode,
+        lateNightFee,
+        isLateNight,
         totalDeliveryFee,
         grandTotal,
       },

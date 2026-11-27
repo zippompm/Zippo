@@ -17,11 +17,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   String? _error;
   Map<String, dynamic>? _dashboardData;
   Timer? _refreshTimer;
+  bool _rainMode = false;
+  bool _peakMode = false;
+  bool _settingsLoaded = false;
+  bool _isSavingSettings = false;
+  final TextEditingController _rainExtraCtrl = TextEditingController(text: '15');
+  final TextEditingController _peakExtraCtrl = TextEditingController(text: '10');
+  final TextEditingController _lateNightExtraCtrl = TextEditingController(text: '10');
+  final TextEditingController _stdFeeCtrl = TextEditingController(text: '24');
+  final TextEditingController _below100FeeCtrl = TextEditingController(text: '34');
 
   @override
   void initState() {
     super.initState();
     _fetchStats();
+    _fetchAppSettings();
     _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       _fetchStats(isSilent: true);
     });
@@ -30,7 +40,58 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _rainExtraCtrl.dispose();
+    _peakExtraCtrl.dispose();
+    _lateNightExtraCtrl.dispose();
+    _stdFeeCtrl.dispose();
+    _below100FeeCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchAppSettings() async {
+    final s = await _apiService.getAppSettingsAdmin();
+    if (!mounted || s.isEmpty) return;
+    setState(() {
+      _rainMode = s['rainMode'] == true;
+      _peakMode = s['peakMode'] == true;
+      _rainExtraCtrl.text = '${s['rainExtraFee'] ?? 15}';
+      _peakExtraCtrl.text = '${s['peakExtraFee'] ?? 10}';
+      _lateNightExtraCtrl.text = '${s['lateNightExtraFee'] ?? 10}';
+      _stdFeeCtrl.text = '${s['standardDeliveryFee'] ?? 24}';
+      _below100FeeCtrl.text = '${s['below100DeliveryFee'] ?? 34}';
+      _settingsLoaded = true;
+    });
+  }
+
+  Future<void> _saveAppSettings({bool? overrideRainMode, bool? overridePeakMode}) async {
+    final nextRain = overrideRainMode ?? _rainMode;
+    final nextPeak = overridePeakMode ?? _peakMode;
+    setState(() {
+      _rainMode = nextRain;
+      _peakMode = nextPeak;
+      _isSavingSettings = true;
+    });
+    final res = await _apiService.updateAppSettingsAdmin(
+      rainMode: nextRain,
+      rainExtraFee: int.tryParse(_rainExtraCtrl.text.trim()) ?? 15,
+      peakMode: nextPeak,
+      peakExtraFee: int.tryParse(_peakExtraCtrl.text.trim()) ?? 10,
+      lateNightExtraFee: int.tryParse(_lateNightExtraCtrl.text.trim()) ?? 10,
+      standardDeliveryFee: int.tryParse(_stdFeeCtrl.text.trim()) ?? 24,
+      below100DeliveryFee: int.tryParse(_below100FeeCtrl.text.trim()) ?? 34,
+    );
+    if (!mounted) return;
+    setState(() => _isSavingSettings = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          res['success'] == true
+              ? (nextRain ? '🌧️ Rain Mode ON & Delivery fees saved!' : '✅ Delivery & Rain settings saved!')
+              : '⚠️ ${res['message'] ?? 'Failed to save settings'}',
+        ),
+        backgroundColor: res['success'] == true ? const Color(0xFF059669) : Colors.redAccent,
+      ),
+    );
   }
 
   Future<void> _fetchStats({bool isSilent = false}) async {
@@ -244,6 +305,232 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+
+          // Rain Mode & Delivery Fee Controls (Mobile Quick Toggle)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _rainMode ? const Color(0xFFEFF6FF) : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: _rainMode ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: _rainMode ? const Color(0xFFDBEAFE) : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            _rainMode ? Icons.thunderstorm_rounded : Icons.wb_sunny_rounded,
+                            color: _rainMode ? const Color(0xFF1D4ED8) : const Color(0xFFF59E0B),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Rain Mode & Delivery Fees',
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                            ),
+                            Text(
+                              _rainMode
+                                  ? 'Rain surcharge (+₹${_rainExtraCtrl.text}) active on checkout'
+                                  : (_settingsLoaded ? 'Normal weather delivery pricing' : 'Syncing settings...'),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: _rainMode ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    Switch(
+                      value: _rainMode,
+                      activeColor: const Color(0xFF1D4ED8),
+                      onChanged: _isSavingSettings ? null : (val) => _saveAppSettings(overrideRainMode: val),
+                    ),
+                  ],
+                ),
+                const Divider(height: 18, color: Color(0xFFE2E8F0)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: _peakMode ? const Color(0xFFFEF3C7) : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            Icons.traffic_rounded,
+                            color: _peakMode ? const Color(0xFFD97706) : const Color(0xFF64748B),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Peak Time / Traffic Rush',
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                            ),
+                            Text(
+                              _peakMode
+                                  ? 'Traffic/rush surcharge (+₹${_peakExtraCtrl.text}) active'
+                                  : 'Tap to add +₹${_peakExtraCtrl.text} traffic/rush fee',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: _peakMode ? const Color(0xFFD97706) : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    Switch(
+                      value: _peakMode,
+                      activeColor: const Color(0xFFD97706),
+                      onChanged: _isSavingSettings ? null : (val) => _saveAppSettings(overridePeakMode: val),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _rainExtraCtrl,
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                        decoration: InputDecoration(
+                          labelText: 'Rain +₹',
+                          labelStyle: const TextStyle(fontSize: 10.5),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: TextField(
+                        controller: _peakExtraCtrl,
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                        decoration: InputDecoration(
+                          labelText: 'Peak +₹',
+                          labelStyle: const TextStyle(fontSize: 10.5),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: TextField(
+                        controller: _lateNightExtraCtrl,
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                        decoration: InputDecoration(
+                          labelText: '10PM +₹',
+                          labelStyle: const TextStyle(fontSize: 10.5),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _stdFeeCtrl,
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                        decoration: InputDecoration(
+                          labelText: 'Std >=₹100',
+                          labelStyle: const TextStyle(fontSize: 10.5),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _below100FeeCtrl,
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                        decoration: InputDecoration(
+                          labelText: 'Below ₹100',
+                          labelStyle: const TextStyle(fontSize: 10.5),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _rainMode ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                    ),
+                    icon: _isSavingSettings
+                        ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.save_rounded, size: 16),
+                    label: Text(
+                      _isSavingSettings ? 'Saving...' : 'Save Delivery & Rain Fee',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                    ),
+                    onPressed: _isSavingSettings ? null : () => _saveAppSettings(),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
 

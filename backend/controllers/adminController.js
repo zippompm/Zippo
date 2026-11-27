@@ -827,10 +827,21 @@ exports.getAppSettingsAdmin = async (req, res) => {
 
 exports.updateAppSettingsAdmin = async (req, res) => {
   try {
-    const { rainMode, rainExtraFee, standardDeliveryFee, below100DeliveryFee } = req.body;
+    const {
+      rainMode,
+      rainExtraFee,
+      peakMode,
+      peakExtraFee,
+      lateNightExtraFee,
+      standardDeliveryFee,
+      below100DeliveryFee,
+    } = req.body;
     const updates = {};
     if (rainMode !== undefined) updates.rainMode = Boolean(rainMode);
     if (rainExtraFee !== undefined && !isNaN(rainExtraFee)) updates.rainExtraFee = Number(rainExtraFee);
+    if (peakMode !== undefined) updates.peakMode = Boolean(peakMode);
+    if (peakExtraFee !== undefined && !isNaN(peakExtraFee)) updates.peakExtraFee = Number(peakExtraFee);
+    if (lateNightExtraFee !== undefined && !isNaN(lateNightExtraFee)) updates.lateNightExtraFee = Number(lateNightExtraFee);
     if (standardDeliveryFee !== undefined && !isNaN(standardDeliveryFee)) updates.standardDeliveryFee = Number(standardDeliveryFee);
     if (below100DeliveryFee !== undefined && !isNaN(below100DeliveryFee)) updates.below100DeliveryFee = Number(below100DeliveryFee);
 

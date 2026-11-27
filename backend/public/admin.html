@@ -97,6 +97,14 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
             Revenue & Payouts
           </button>
+          <button onclick="switchSection('broadcast')" data-sec="broadcast" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+            Broadcast Alerts
+          </button>
+          <button onclick="switchSection('feedbacks')" data-sec="feedbacks" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            Customer Feedbacks
+          </button>
         </nav>
       </div>
 
@@ -137,6 +145,9 @@
           </div>
           <button id="rainModeToggleBtn" onclick="toggleRainMode()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
             ☀️ Rain Mode: OFF
+          </button>
+          <button id="peakModeToggleBtn" onclick="togglePeakMode()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
+            🚦 Peak Time: OFF
           </button>
           <button onclick="loadAnalytics()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
             ↻ Refresh
@@ -588,6 +599,72 @@
           </div>
         </div>
       </section>
+
+      <!-- SECTION 8: BROADCAST NOTIFICATIONS (USERS / RIDERS / SHOPS) -->
+      <section id="sec-broadcast" class="hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="card p-5 space-y-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Send Push Notification Broadcast</h3>
+              <p class="text-xs text-slate-500">Announce shop offers to all users or send important notices to riders & partner shops.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Target Audience</label>
+              <select id="bcTarget" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                <option value="CUSTOMERS">All Users (Customers — Shop Offers & Announcements)</option>
+                <option value="RIDERS">All Riders (Delivery Fleet Alert)</option>
+                <option value="SHOPS">All Partner Shops (Merchant Notice)</option>
+                <option value="ALL">Everyone (Users + Riders + Shops)</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="fillBroadcastTemplate('offer')" class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 text-[11px] font-bold hover:bg-orange-100">🔥 Shop Offer Template</button>
+              <button type="button" onclick="fillBroadcastTemplate('rider')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold hover:bg-blue-100">🛵 Rider Alert Template</button>
+              <button type="button" onclick="fillBroadcastTemplate('shop')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100">🏪 Shop Notice Template</button>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Notification Title</label>
+              <input id="bcTitle" type="text" placeholder="e.g. 🔥 Today Special Offer at Lazzy Cafe!" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Message Body</label>
+              <textarea id="bcMessage" rows="3" placeholder="Type offer details or announcement message..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></textarea>
+            </div>
+            <button id="bcSendBtn" onclick="sendAdminBroadcast()" class="w-full py-2.5 rounded-xl bg-orange-600 text-white text-xs font-extrabold hover:bg-orange-700 transition">
+              📣 Send Broadcast Notification
+            </button>
+          </div>
+
+          <div class="card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Recent Broadcasts</h3>
+                <p class="text-xs text-slate-500">Latest push alerts sent from Admin</p>
+              </div>
+              <button onclick="loadBroadcastHistory()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Refresh</button>
+            </div>
+            <div id="broadcastHistoryList" class="space-y-2.5 max-h-[420px] overflow-y-auto">
+              <div class="text-xs text-slate-400 py-8 text-center">Loading broadcasts...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 9: CUSTOMER FEEDBACKS -->
+      <section id="sec-feedbacks" class="hidden space-y-5">
+        <div class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Customer Feedbacks & Ratings</h3>
+              <p class="text-xs text-slate-500">Reviews submitted by customers after order delivery</p>
+            </div>
+            <button onclick="loadFeedbacks()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">Refresh Feedbacks</button>
+          </div>
+          <div id="feedbacksList" class="space-y-3">
+            <div class="text-xs text-slate-400 py-8 text-center">Loading feedbacks...</div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -843,10 +920,14 @@
         history: 'Order History & Shop/Rider Payouts',
         analysis: 'Product Demand, Area & Customer Analysis',
         profit: 'Revenue & Shop Payouts',
+        broadcast: 'Broadcast Push Notifications',
+        feedbacks: 'Customer Feedbacks & Ratings',
       };
       document.getElementById('pageTitle').textContent = titles[sec] || 'Admin Dashboard';
       if (sec === 'history') initHistoryPage();
       if (sec === 'analysis') renderAnalysisSection();
+      if (sec === 'broadcast') loadBroadcastHistory();
+      if (sec === 'feedbacks') loadFeedbacks();
     }
 
     let overviewSelectedDate = '';
@@ -1061,6 +1142,7 @@
       renderShopsTable();
       renderRidersGrid();
       renderRainModeButton();
+      renderPeakModeButton();
       try { renderAnalysisSection(); } catch (e) { console.warn('Analysis render skipped:', e); }
     }
 
@@ -1072,6 +1154,17 @@
       btn.textContent = isRain ? `🌧️ Rain Mode: ON (+₹${extra})` : '☀️ Rain Mode: OFF';
       btn.className = isRain
         ? 'px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 border border-blue-700 text-xs font-extrabold text-white shadow-sm flex items-center gap-1.5'
+        : 'px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5';
+    }
+
+    function renderPeakModeButton() {
+      const btn = document.getElementById('peakModeToggleBtn');
+      if (!btn || !analyticsData) return;
+      const isPeak = !!(analyticsData.appSettings && analyticsData.appSettings.peakMode);
+      const extra = (analyticsData.appSettings && analyticsData.appSettings.peakExtraFee) || 10;
+      btn.textContent = isPeak ? `🚦 Peak Rush: ON (+₹${extra})` : '🚦 Peak Time: OFF';
+      btn.className = isPeak
+        ? 'px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 border border-amber-700 text-xs font-extrabold text-white shadow-sm flex items-center gap-1.5'
         : 'px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5';
     }
 
@@ -1089,6 +1182,24 @@
         if (analyticsData) analyticsData.appSettings = data.settings;
         renderRainModeButton();
         showToast(next ? '🌧️ Rain Mode ON! +₹15 Rain Delivery added.' : '☀️ Rain Mode turned OFF.');
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function togglePeakMode() {
+      const current = !!(analyticsData && analyticsData.appSettings && analyticsData.appSettings.peakMode);
+      const next = !current;
+      const extra = (analyticsData && analyticsData.appSettings && analyticsData.appSettings.peakExtraFee) || 10;
+      try {
+        const res = await fetch(`${getApiBase()}/admin/settings`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ peakMode: next }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        if (analyticsData) analyticsData.appSettings = data.settings;
+        renderPeakModeButton();
+        showToast(next ? `🚦 Peak / Traffic Rush ON! +₹${extra} added.` : '🚦 Peak Time turned OFF.');
       } catch (e) { showToast(e.message, true); }
     }
 
@@ -2206,6 +2317,126 @@
     }
 
     // Auto-login on page refresh (runs after all let variables & functions are initialized)
+    function fillBroadcastTemplate(kind) {
+      const targetEl = document.getElementById('bcTarget');
+      const titleEl = document.getElementById('bcTitle');
+      const msgEl = document.getElementById('bcMessage');
+      if (kind === 'offer') {
+        targetEl.value = 'CUSTOMERS';
+        titleEl.value = '🔥 Special Shop Offer Today!';
+        msgEl.value = 'Fresh deals available now on ZIPPO Melapalayam! Order now for fast 15-min doorstep delivery.';
+      } else if (kind === 'rider') {
+        targetEl.value = 'RIDERS';
+        titleEl.value = '🛵 Rider Dispatch Notice';
+        msgEl.value = 'High order demand in Melapalayam! Please stay online to accept nearby pickups.';
+      } else if (kind === 'shop') {
+        targetEl.value = 'SHOPS';
+        titleEl.value = '🏪 Partner Shop Notice';
+        msgEl.value = 'Please keep your shop open status and item stock updated for incoming ZIPPO orders.';
+      }
+    }
+
+    async function sendAdminBroadcast() {
+      const target = document.getElementById('bcTarget').value;
+      const title = document.getElementById('bcTitle').value.trim();
+      const message = document.getElementById('bcMessage').value.trim();
+      if (!title || !message) {
+        showToast('Please enter both Title and Message', true);
+        return;
+      }
+      if (!window.confirm(`Send this notification to ${target}?\n\nTitle: ${title}\nMessage: ${message}`)) return;
+
+      const btn = document.getElementById('bcSendBtn');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      try {
+        const res = await fetch(`${getApiBase()}/notifications/broadcast`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            adminPassword: 'mpm2026',
+            title,
+            message,
+            target,
+            type: target === 'CUSTOMERS' ? 'OFFER' : 'ANNOUNCEMENT',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Broadcast failed');
+        showToast(data.message || 'Broadcast sent!');
+        document.getElementById('bcTitle').value = '';
+        document.getElementById('bcMessage').value = '';
+        loadBroadcastHistory();
+      } catch (e) {
+        showToast('Broadcast error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📣 Send Broadcast Notification';
+      }
+    }
+
+    async function loadBroadcastHistory() {
+      const box = document.getElementById('broadcastHistoryList');
+      try {
+        const res = await fetch(`${getApiBase()}/notifications/broadcasts`);
+        const data = await res.json();
+        const list = data.broadcasts || [];
+        if (!list.length) {
+          box.innerHTML = '<div class="text-xs text-slate-400 py-8 text-center">No broadcasts sent yet.</div>';
+          return;
+        }
+        box.innerHTML = list.map(b => {
+          const dt = b.createdAt ? new Date(b.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+          return `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-100 text-orange-700">${b.target || 'ALL'}</span>
+                <span class="text-[10px] text-slate-400 font-semibold">${dt}</span>
+              </div>
+              <div class="text-xs font-extrabold text-slate-900">${b.title || ''}</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">${b.message || ''}</div>
+              <div class="text-[10px] text-emerald-700 font-bold mt-1.5">Delivered: ${b.successCount || 0} / ${b.totalRecipients || 0} devices</div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        box.innerHTML = `<div class="text-xs text-rose-500 py-6 text-center">Failed to load broadcasts: ${e.message}</div>`;
+      }
+    }
+
+    async function loadFeedbacks() {
+      const box = document.getElementById('feedbacksList');
+      try {
+        const res = await fetch(`${getApiBase()}/admin/feedbacks`);
+        const data = await res.json();
+        const list = data.feedbacks || [];
+        if (!list.length) {
+          box.innerHTML = '<div class="text-xs text-slate-400 py-8 text-center">No customer feedbacks received yet.</div>';
+          return;
+        }
+        box.innerHTML = list.map(f => {
+          const stars = '★'.repeat(Math.max(1, Math.min(5, Number(f.rating) || 5))) + '☆'.repeat(5 - Math.max(1, Math.min(5, Number(f.rating) || 5)));
+          const dt = f.createdAt ? new Date(f.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold text-slate-900">${f.customerName || 'Customer'}</span>
+                  <span class="text-[11px] font-mono text-slate-500">${f.customerPhone || ''}</span>
+                  ${f.orderNumber ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-700">#${f.orderNumber}</span>` : ''}
+                </div>
+                <div class="text-xs text-amber-500 font-bold tracking-wider mt-0.5">${stars} (${f.rating || 5}/5)</div>
+                <div class="text-xs text-slate-700 mt-1">${f.comment || f.message || 'No comment'}</div>
+              </div>
+              <div class="text-[10px] text-slate-400 font-semibold shrink-0">${dt}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        box.innerHTML = `<div class="text-xs text-rose-500 py-6 text-center">Failed to load feedbacks: ${e.message}</div>`;
+      }
+    }
+
     if (sessionStorage.getItem('zippo_admin_auth') === 'true') {
       loginGate.classList.add('hidden');
       appShell.classList.remove('hidden');

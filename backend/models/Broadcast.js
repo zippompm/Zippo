@@ -14,7 +14,7 @@ const broadcastSchema = new mongoose.Schema(
     },
     target: {
       type: String,
-      enum: ['ALL', 'CUSTOMERS', 'RIDERS'],
+      enum: ['ALL', 'CUSTOMERS', 'RIDERS', 'SHOPS'],
       default: 'ALL',
     },
     type: {

@@ -1,6 +1,7 @@
 const Device = require('../models/Device');
 const Broadcast = require('../models/Broadcast');
 const Rider = require('../models/Rider');
+const StoreShop = require('../models/StoreShop');
 const { sendBroadcastNotification } = require('../services/fcmService');
 
 /**
@@ -120,6 +121,20 @@ exports.broadcastNotification = async (req, res) => {
         notificationsEnabled: true,
       }).select('fcmToken');
       tokens.push(...riderDevices.map((d) => d.fcmToken));
+    }
+
+    // 3. Collect Partner Shop tokens
+    if (target === 'ALL' || target === 'SHOPS') {
+      const shops = await StoreShop.find({
+        fcmToken: { $exists: true, $ne: null },
+      }).select('fcmToken');
+      tokens.push(...shops.map((s) => s.fcmToken));
+
+      const shopDevices = await Device.find({
+        role: 'SHOP',
+        notificationsEnabled: true,
+      }).select('fcmToken');
+      tokens.push(...shopDevices.map((d) => d.fcmToken));
     }
 
     // Deduplicate tokens

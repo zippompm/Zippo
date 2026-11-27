@@ -130,6 +130,22 @@ const storeOrderSchema = new mongoose.Schema(
         type: Boolean,
         default: false,
       },
+      peakFee: {
+        type: Number,
+        default: 0, // ₹10 if Peak / Traffic Rush Mode is active
+      },
+      isPeakMode: {
+        type: Boolean,
+        default: false,
+      },
+      lateNightFee: {
+        type: Number,
+        default: 0, // ₹10 after 10:00 PM IST
+      },
+      isLateNight: {
+        type: Boolean,
+        default: false,
+      },
       totalDeliveryFee: {
         type: Number,
         required: true,

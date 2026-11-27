@@ -513,6 +513,54 @@ class ApiService {
   }
 
   // Admin Dashboard Statistics
+  Future<Map<String, dynamic>> getAppSettingsAdmin() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/admin/settings'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return Map<String, dynamic>.from(data['settings'] ?? {});
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  Future<Map<String, dynamic>> updateAppSettingsAdmin({
+    required bool rainMode,
+    required int rainExtraFee,
+    required bool peakMode,
+    required int peakExtraFee,
+    required int lateNightExtraFee,
+    required int standardDeliveryFee,
+    required int below100DeliveryFee,
+  }) async {
+    try {
+      final response = await http
+          .patch(
+            Uri.parse('$baseUrl/admin/settings'),
+            headers: _headers,
+            body: jsonEncode({
+              'rainMode': rainMode,
+              'rainExtraFee': rainExtraFee,
+              'peakMode': peakMode,
+              'peakExtraFee': peakExtraFee,
+              'lateNightExtraFee': lateNightExtraFee,
+              'standardDeliveryFee': standardDeliveryFee,
+              'below100DeliveryFee': below100DeliveryFee,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null && data['success'] == true) {
+        return data;
+      }
+      return {'success': false, 'message': data?['message'] ?? 'Failed to update settings'};
+    } catch (e) {
+      return {'success': false, 'message': e.toString().replaceAll('Exception: ', '')};
+    }
+  }
+
   Future<Map<String, dynamic>> getAdminDashboard() async {
     try {
       final response = await http

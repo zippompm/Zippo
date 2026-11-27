@@ -95,6 +95,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   List<StoreShopItem> _storeShops = StoreV2Data.initial14Shops;
   bool _rainModeEnabled = false;
   int _rainExtraFee = 15;
+  bool _peakModeEnabled = false;
+  int _peakExtraFee = 10;
+  int _lateNightExtraFee = 10;
   int _standardDeliveryFee = 24;
   int _below100DeliveryFee = 34;
   bool _isSenderMe = true;
@@ -244,6 +247,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               if (ds is Map) {
                 _rainModeEnabled = ds['rainMode'] == true;
                 _rainExtraFee = (ds['rainExtraFee'] as num?)?.toInt() ?? 15;
+                _peakModeEnabled = ds['peakMode'] == true;
+                _peakExtraFee = (ds['peakExtraFee'] as num?)?.toInt() ?? 10;
+                _lateNightExtraFee = (ds['lateNightExtraFee'] as num?)?.toInt() ?? 10;
                 _standardDeliveryFee = (ds['standardDeliveryFee'] as num?)?.toInt() ?? 24;
                 _below100DeliveryFee = (ds['below100DeliveryFee'] as num?)?.toInt() ?? 34;
               }
@@ -6557,11 +6563,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   // Order >= 100: ₹24 standard delivery
   // Order < 100: ₹34 delivery
   // Rain Mode ON: +₹15 Rain Delivery surcharge
+  // Peak Mode ON: +₹10 Traffic / Rush surcharge
+  // Late Night (10:00 PM - 5:00 AM IST): +₹10 Late Night surcharge
+  bool get _isLateNightNow {
+    final istNow = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    return istNow.hour >= 22 || istNow.hour < 5;
+  }
+
   int get _storeCartDeliveryFee {
     final baseFee = _storeCartItemsTotal >= 100 ? _standardDeliveryFee : _below100DeliveryFee;
     final rainFee = _rainModeEnabled ? _rainExtraFee : 0;
+    final peakFee = _peakModeEnabled ? _peakExtraFee : 0;
+    final lateNightFee = _isLateNightNow ? _lateNightExtraFee : 0;
     final heavyFee = _storeCartHasHeavy ? 15 : 0;
-    return baseFee + rainFee + heavyFee;
+    return baseFee + rainFee + peakFee + lateNightFee + heavyFee;
   }
 
   int get _storeCartGrandTotal => _storeCartItemsTotal + _storeCartDeliveryFee;
@@ -7847,18 +7862,44 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       if (_storeSearchQuery.isNotEmpty) {
         final q = _storeSearchQuery.toLowerCase();
         final matchName = shop.name.toLowerCase().contains(q);
+        final matchCat = shop.category.toLowerCase().contains(q);
         final matchArea = shop.landmark.toLowerCase().contains(q);
         final matchProd = shop.products.any((p) => p.name.toLowerCase().contains(q));
-        if (!matchName && !matchArea && !matchProd) return false;
+        if (!matchName && !matchCat && !matchArea && !matchProd) return false;
       }
       return true;
     }).toList();
 
+    // When user types a search query, prioritize exact/prefix shop name matches over landmark/product matches
+    if (_storeSearchQuery.isNotEmpty) {
+      final q = _storeSearchQuery.toLowerCase();
+      int searchRank(StoreShopItem shop) {
+        final name = shop.name.trim().toLowerCase();
+        final cat = shop.category.trim().toLowerCase();
+        if (name.startsWith(q)) return 0;
+        if (name.split(RegExp(r'\s+')).any((w) => w.startsWith(q))) return 1;
+        if (name.contains(q)) return 2;
+        if (cat.startsWith(q) || cat.contains(q)) return 3;
+        if (shop.products.any((p) => p.name.toLowerCase().startsWith(q))) return 4;
+        if (shop.products.any((p) => p.name.toLowerCase().contains(q))) return 5;
+        return 6; // landmark match only
+      }
+
+      filteredShops.sort((a, b) {
+        final rankCmp = searchRank(a).compareTo(searchRank(b));
+        if (rankCmp != 0) return rankCmp;
+        final openCmp = (a.isOpenNow ? 0 : 1).compareTo(b.isOpenNow ? 0 : 1);
+        if (openCmp != 0) return openCmp;
+        return a.name.compareTo(b.name);
+      });
+    }
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 100),
       children: [
-        // Category Header
-        Row(
+        if (_storeSearchQuery.isEmpty) ...[
+          // Category Header
+          Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Column(
@@ -8004,6 +8045,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ),
 
         const SizedBox(height: 16),
+        ],
 
         // Section Title: Featured Spots (Horizontal Carousel)
         if (_storeSelectedCategory == null && _storeSearchQuery.isEmpty && filteredShops.length >= 2) ...[
@@ -10277,11 +10319,22 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
                     ),
                     Text(
-                      _rainModeEnabled
-                          ? '₹$totalAmt + ₹$delivery Delivery (🌧️ +₹$_rainExtraFee Rain)'
-                          : '₹$totalAmt + ₹$delivery Delivery',
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Colors.white),
+                      () {
+                        final tags = <String>[];
+                        if (_rainModeEnabled) tags.add('🌧️ +₹$_rainExtraFee Rain');
+                        if (_peakModeEnabled) tags.add('🚦 +₹$_peakExtraFee Peak');
+                        if (_isLateNightNow) tags.add('🌙 +₹$_lateNightExtraFee Night');
+                        return tags.isEmpty
+                            ? '₹$totalAmt + ₹$delivery Delivery'
+                            : '₹$totalAmt + ₹$delivery (${tags.join(', ')})';
+                      }(),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Colors.white),
                     ),
+                    if (totalAmt < 100)
+                      Text(
+                        'Add ₹${100 - totalAmt} more to save ₹${_below100DeliveryFee - _standardDeliveryFee} on delivery!',
+                        style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFFFEF08A)),
+                      ),
                   ],
                 ),
               ],
@@ -10847,6 +10900,36 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           ),
                           child: Column(
                             children: [
+                              if (itemsTotal < 100) ...[
+                                Container(
+                                  width: double.infinity,
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFFBEB),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: const Color(0xFFFDE68A)),
+                                  ),
+                                  child: Text(
+                                    '💡 Add ₹${100 - itemsTotal} more to drop delivery fee from ₹$_below100DeliveryFee to ₹$_standardDeliveryFee (Save ₹${_below100DeliveryFee - _standardDeliveryFee})',
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFB45309)),
+                                  ),
+                                ),
+                              ] else ...[
+                                Container(
+                                  width: double.infinity,
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDCFCE7),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '🎉 ₹100+ order! Standard delivery ₹$_standardDeliveryFee applied',
+                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                                  ),
+                                ),
+                              ],
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
@@ -10872,6 +10955,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   children: [
                                     const Text('🌧️ Rain Delivery', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
                                     Text('+₹$_rainExtraFee', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
+                                  ],
+                                ),
+                              ],
+                              if (_peakModeEnabled) ...[
+                                const SizedBox(height: 4),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('🚦 Peak Time / Traffic Rush', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
+                                    Text('+₹$_peakExtraFee', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFD97706))),
+                                  ],
+                                ),
+                              ],
+                              if (_isLateNightNow) ...[
+                                const SizedBox(height: 4),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('🌙 Late-Night Delivery (After 10 PM)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF4338CA))),
+                                    Text('+₹$_lateNightExtraFee', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF4338CA))),
                                   ],
                                 ),
                               ],
