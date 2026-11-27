@@ -118,6 +118,10 @@ const storeShopSchema = new mongoose.Schema(
       type: String,
       default: '08:00 AM – 10:00 PM',
     },
+    subCategoryTimings: {
+      type: mongoose.Schema.Types.Mixed,
+      default: undefined,
+    },
     isManuallyClosed: {
       type: Boolean,
       default: false,

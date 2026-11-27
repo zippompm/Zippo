@@ -5015,11 +5015,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              _cleanDisplayTitle(shop.name, maxLen: 22),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+            child: _buildShopNameSplit(
+              shop.name,
+              engStyle: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800),
             ),
           ),
           const SizedBox(width: 8),
@@ -5116,43 +5114,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            shop.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF15803D),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.star_rounded, size: 10.5, color: Colors.white),
-                              const SizedBox(width: 2),
-                              Text(
-                                '${shop.rating}',
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    _buildShopNameSplit(
+                      shop.name,
+                      engStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: -0.2,
+                      ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Row(
                       children: [
                         Container(
@@ -5189,75 +5160,92 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   ],
                 ),
               ),
-              if (_storeCartItems.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFC8019),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFC8019).withOpacity(0.4),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF15803D),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, size: 11.5, color: Colors.white),
+                        const SizedBox(width: 2.5),
+                        Text(
+                          '${shop.rating}',
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.shopping_bag_outlined, size: 13, color: Colors.white),
-                      const SizedBox(width: 3),
-                      Text(
-                        '$totalCartQty',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Colors.white),
+                  if (_storeCartItems.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFC8019),
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFC8019).withOpacity(0.4),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.shopping_bag_outlined, size: 13, color: Colors.white),
+                          const SizedBox(width: 3),
+                          Text(
+                            '$totalCartQty',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
 
           const SizedBox(height: 8),
 
-          // Details Strip: Landmark, Hours, Direct Shop Price
+          // Address below shop name, followed by full opening-closing time
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.location_on_rounded, size: 12, color: Color(0xFF94A3B8)),
-              const SizedBox(width: 3),
-              Flexible(
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(Icons.location_on_rounded, size: 12.5, color: Color(0xFF94A3B8)),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
                 child: Text(
                   shop.landmark,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w500),
+                  style: const TextStyle(fontSize: 11, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w500),
                 ),
               ),
-              const SizedBox(width: 6),
-              const Text('•', style: TextStyle(color: Color(0xFF64748B), fontSize: 10)),
-              const SizedBox(width: 6),
-              const Icon(Icons.access_time_rounded, size: 11, color: Color(0xFF94A3B8)),
-              const SizedBox(width: 3),
-              Flexible(
+            ],
+          ),
+          const SizedBox(height: 3),
+          Row(
+            children: [
+              const Icon(Icons.access_time_rounded, size: 12, color: Color(0xFF94A3B8)),
+              const SizedBox(width: 4),
+              Expanded(
                 child: Text(
                   shop.hours.isNotEmpty ? shop.hours : '${shop.openTime} – ${shop.closeTime}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w500),
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF15803D).withOpacity(0.25),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text(
-                  '✓ Direct Price',
-                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF4ADE80)),
+                  style: const TextStyle(fontSize: 11, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -7218,11 +7206,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          _buildShopNameSplit(
                             shop.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            engStyle: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A),
@@ -7783,6 +7769,39 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String _cleanDisplayTitle(String text, {int maxLen = 22}) {
     if (text.length <= maxLen) return text;
     return _stripTamil(text);
+  }
+
+  // Helper: Renders English shop name on line 1 and Tamil (தமிழ்) cleanly underneath on line 2
+  Widget _buildShopNameSplit(
+    String rawName, {
+    required TextStyle engStyle,
+    TextStyle? tamilStyle,
+    int maxEngLines = 1,
+  }) {
+    final trimmed = rawName.trim();
+    final match = RegExp(r'^(.*?)\s*(\([^\)]*[\u0B80-\u0BFF]+[^\)]*\))\s*$').firstMatch(trimmed);
+    if (match != null) {
+      final eng = match.group(1)!.trim();
+      final tamil = match.group(2)!.trim();
+      final effectiveTamilStyle = tamilStyle ??
+          engStyle.copyWith(
+            fontSize: (engStyle.fontSize ?? 13) - 2.5,
+            fontWeight: FontWeight.w600,
+            color: (engStyle.color ?? const Color(0xFF0F172A)) == Colors.white
+                ? Colors.white.withOpacity(0.85)
+                : const Color(0xFF64748B),
+          );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(eng, maxLines: maxEngLines, overflow: TextOverflow.ellipsis, style: engStyle),
+          const SizedBox(height: 1),
+          Text(tamil, maxLines: 1, overflow: TextOverflow.ellipsis, style: effectiveTamilStyle),
+        ],
+      );
+    }
+    return Text(trimmed, maxLines: maxEngLines, overflow: TextOverflow.ellipsis, style: engStyle);
   }
 
   // Helper: Time-of-day category priority (IST)
@@ -8348,12 +8367,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          _cleanDisplayTitle(shop.name, maxLen: 18),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
+                        _buildShopNameSplit(
+                          shop.name,
+                          engStyle: const TextStyle(
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
                           ),
@@ -8486,12 +8503,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          _cleanDisplayTitle(shop.name, maxLen: 22),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
+                        child: _buildShopNameSplit(
+                          shop.name,
+                          engStyle: const TextStyle(
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
                           ),
@@ -9062,9 +9077,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              _buildShopNameSplit(
                                 shop.name,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
+                                engStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
                               ),
                               const SizedBox(height: 1),
                               Text(
@@ -9795,9 +9810,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           child: const Text('FRESH MEAT MARKET', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFFB923C))),
                         ),
                         const SizedBox(height: 2),
-                        Text(
+                        _buildShopNameSplit(
                           shop.name,
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                          engStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
                         ),
                         Text(
                           '📍 ${shop.landmark} • ⏰ ${shop.hours.isNotEmpty ? shop.hours : "${shop.openTime} – ${shop.closeTime}"}',
@@ -9876,72 +9891,73 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
         const SizedBox(height: 12),
 
-        // 4 Cards: Chicken, Mutton, Fish, Beef
-        _buildMeatChoiceLargeCard(
-          title: 'Chicken (கோழி இறைச்சி)',
-          emoji: '🍗',
-          tag: '5 CUT VARIETIES AVAILABLE',
-          sub: 'Broiler Chicken, Nattu Kozhi, Kaadai (Quail), Boneless Breast & Lollipop Cuts',
-          rate: 'From ₹220 / kg • Fresh Cut',
-          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
-          accentColor: const Color(0xFFEA580C),
-          onTap: () {
-            setState(() {
-              _freshMeatSelectedType = 'Chicken';
-            });
-          },
-        ),
+        // 4 Cards: Chicken, Mutton, Fish, Beef (with per-category opening/closing times)
+        ...['Chicken', 'Mutton', 'Fish', 'Beef'].map((meatKey) {
+          final isCatOpen = shop.isSubCategoryOpen(meatKey);
+          final catHours = shop.subCategoryHoursLabel(meatKey);
+          final statusText = isCatOpen ? 'OPEN • $catHours' : 'CLOSED • Available $catHours';
+          final cfg = {
+            'Chicken': {
+              'title': 'Chicken (கோழி இறைச்சி)',
+              'emoji': '🍗',
+              'sub': 'Broiler Chicken, Nattu Kozhi, Kaadai (Quail), Boneless Breast & Lollipop Cuts',
+              'rate': 'From ₹220 / kg • $catHours',
+              'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
+              'color': isCatOpen ? const Color(0xFFEA580C) : const Color(0xFF64748B),
+            },
+            'Mutton': {
+              'title': 'Mutton (ஆட்டிறைச்சி)',
+              'emoji': '🥩',
+              'sub': 'Velladu (Goat Meat), Semmari Aadu (Lamb Meat), Soup Bones & Eeral (Liver)',
+              'rate': 'From ₹600 / kg • $catHours',
+              'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/mutton.jpg',
+              'color': isCatOpen ? const Color(0xFF9A3412) : const Color(0xFF64748B),
+            },
+            'Fish': {
+              'title': 'Fish & Seafood (மீன் வகைகள்)',
+              'emoji': '🐟',
+              'sub': 'Vanjaram Seer, Sankara Red Snapper, Nethili Anchovy, Ayala Mackerel & Sea Prawns',
+              'rate': 'From ₹220 / kg • $catHours',
+              'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/vanjaram_seer_fish.jpg',
+              'color': isCatOpen ? const Color(0xFF0369A1) : const Color(0xFF64748B),
+            },
+            'Beef': {
+              'title': 'Beef (மாட்டு இறைச்சி)',
+              'emoji': '🥩',
+              'sub': 'Boneless Cubes, Bone Curry Cut, Fresh Liver (Eeral) & Minced Keema',
+              'rate': 'From ₹340 / kg • $catHours',
+              'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/beef.jpg',
+              'color': isCatOpen ? const Color(0xFF7F1D1D) : const Color(0xFF64748B),
+            },
+          }[meatKey]!;
 
-        const SizedBox(height: 12),
-
-        _buildMeatChoiceLargeCard(
-          title: 'Mutton (ஆட்டிறைச்சி)',
-          emoji: '🥩',
-          tag: '4 CUT VARIETIES AVAILABLE',
-          sub: 'Velladu (Goat Meat), Semmari Aadu (Lamb Meat), Soup Bones & Eeral (Liver)',
-          rate: 'From ₹600 / kg • 100% Halal',
-          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/mutton.jpg',
-          accentColor: const Color(0xFF9A3412),
-          onTap: () {
-            setState(() {
-              _freshMeatSelectedType = 'Mutton';
-            });
-          },
-        ),
-
-        const SizedBox(height: 12),
-
-        _buildMeatChoiceLargeCard(
-          title: 'Fish & Seafood (மீன் வகைகள்)',
-          emoji: '🐟',
-          tag: '5 FRESH CATCHES AVAILABLE',
-          sub: 'Vanjaram Seer, Sankara Red Snapper, Nethili Anchovy, Ayala Mackerel & Sea Prawns',
-          rate: 'From ₹220 / kg • Daily Catch',
-          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526794/zippo-store/Meat/vanjaram_seer_fish.jpg',
-          accentColor: const Color(0xFF0369A1),
-          onTap: () {
-            setState(() {
-              _freshMeatSelectedType = 'Fish';
-            });
-          },
-        ),
-
-        const SizedBox(height: 12),
-
-        _buildMeatChoiceLargeCard(
-          title: 'Beef (மாட்டு இறைச்சி)',
-          emoji: '🥩',
-          tag: '4 CUT VARIETIES AVAILABLE',
-          sub: 'Boneless Cubes, Bone Curry Cut, Fresh Liver (Eeral) & Minced Keema',
-          rate: 'From ₹340 / kg • 100% Halal',
-          imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/beef.jpg',
-          accentColor: const Color(0xFF7F1D1D),
-          onTap: () {
-            setState(() {
-              _freshMeatSelectedType = 'Beef';
-            });
-          },
-        ),
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildMeatChoiceLargeCard(
+              title: cfg['title'] as String,
+              emoji: cfg['emoji'] as String,
+              tag: statusText,
+              sub: cfg['sub'] as String,
+              rate: cfg['rate'] as String,
+              imgUrl: cfg['imgUrl'] as String,
+              accentColor: cfg['color'] as Color,
+              onTap: () {
+                if (!isCatOpen) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$meatKey is currently closed. Available $catHours'),
+                      backgroundColor: const Color(0xFFDC2626),
+                    ),
+                  );
+                  return;
+                }
+                setState(() {
+                  _freshMeatSelectedType = meatKey;
+                });
+              },
+            ),
+          );
+        }),
       ],
     );
   }

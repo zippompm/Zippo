@@ -740,6 +740,7 @@ exports.updateShopDetailsAdmin = async (req, res) => {
       'subscriptionExpiresAt',
       'offerPushQuota',
       'offerPushUsed',
+      'subCategoryTimings',
     ];
     const updates = {};
     for (const key of allowed) {

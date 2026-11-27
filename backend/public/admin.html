@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,25 +9,74 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    body { font-family: 'Inter', sans-serif; background: #F1F5F9; color: #0F172A; }
-    .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); }
-    .nav-item.active { background: #0F172A; color: #FFFFFF; }
-    .nav-item.active svg { color: #FB923C; }
-    .badge-dummy { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #F1F5F9;
+      color: #0F172A;
+    }
+
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .nav-item.active {
+      background: #0F172A;
+      color: #FFFFFF;
+    }
+
+    .nav-item.active svg {
+      color: #FB923C;
+    }
+
+    .badge-dummy {
+      background: #FEF3C7;
+      color: #B45309;
+      border: 1px solid #FDE68A;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+
+    .overflow-x-auto {
+      max-height: 68vh;
+      overflow: auto;
+    }
+
+    table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: #F8FAFC;
+      box-shadow: inset 0 -1px 0 #E2E8F0;
+    }
   </style>
 </head>
+
 <body class="min-h-screen">
 
   <!-- TOAST -->
-  <div id="toastBox" class="fixed top-5 right-5 z-[100] hidden px-4 py-3 rounded-xl shadow-xl text-xs font-bold text-white bg-slate-900"></div>
+  <div id="toastBox"
+    class="fixed top-5 right-5 z-[100] hidden px-4 py-3 rounded-xl shadow-xl text-xs font-bold text-white bg-slate-900">
+  </div>
 
   <!-- LOGIN OVERLAY -->
   <div id="loginGate" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 border border-slate-200">
       <div class="flex items-center gap-3 mb-6">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-xl shadow-lg">Z</div>
+        <div
+          class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-xl shadow-lg">
+          Z</div>
         <div>
           <h1 class="text-xl font-black text-slate-900">ZIPPO Express Admin</h1>
           <p class="text-xs text-slate-500 font-medium">Laptop Control Center • Melapalayam</p>
@@ -35,7 +85,8 @@
       <form id="loginForm" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Backend Server</label>
-          <select id="serverSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-xs font-bold text-slate-700 bg-slate-50">
+          <select id="serverSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-xs font-bold text-slate-700 bg-slate-50">
             <option value="http://localhost:5000">Local Backend (http://localhost:5000)</option>
             <option value="https://mpm-exp.onrender.com">Live Render (https://mpm-exp.onrender.com)</option>
           </select>
@@ -45,7 +96,8 @@
           <input id="adminPasswordInput" type="password" required placeholder="Enter admin password"
             class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm font-semibold" />
         </div>
-        <div id="loginError" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+        <div id="loginError"
+          class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
         <button type="submit" id="loginBtn"
           class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition shadow-md">
           Open Admin Dashboard
@@ -60,7 +112,9 @@
     <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between sticky top-0 h-screen shrink-0">
       <div>
         <div class="p-5 border-b border-slate-100 flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-lg shadow">Z</div>
+          <div
+            class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-lg shadow">
+            Z</div>
           <div>
             <div class="font-black text-slate-900 text-base leading-tight">ZIPPO ADMIN</div>
             <div class="text-[11px] font-semibold text-orange-600">Operations & Analytics</div>
@@ -68,60 +122,107 @@
         </div>
 
         <nav class="p-3 space-y-1">
-          <button onclick="switchSection('overview')" data-sec="overview" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          <button onclick="switchSection('overview')" data-sec="overview"
+            class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
+            </svg>
             Overview & Charts
           </button>
-          <button onclick="switchSection('live')" data-sec="live" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+          <button onclick="switchSection('live')" data-sec="live"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg>
             Live Orders
-            <span id="sidebarLiveBadge" class="ml-auto text-[10px] font-extrabold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">0</span>
+            <span id="sidebarLiveBadge"
+              class="ml-auto text-[10px] font-extrabold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">0</span>
           </button>
-          <button onclick="switchSection('shops')" data-sec="shops" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M4 9v11a1 1 0 001 1h14a1 1 0 001-1V9M9 21V12h6v9"/></svg>
+          <button onclick="switchSection('shops')" data-sec="shops"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M3 9l1-5h16l1 5M4 9v11a1 1 0 001 1h14a1 1 0 001-1V9M9 21V12h6v9" />
+            </svg>
             Shops & Prices
           </button>
-          <button onclick="switchSection('subscriptions')" data-sec="subscriptions" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <button onclick="switchSection('subscriptions')" data-sec="subscriptions"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+            </svg>
             Subscriptions
           </button>
-          <button onclick="switchSection('riders')" data-sec="riders" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 17a3 3 0 100-6 3 3 0 000 6zm14 0a3 3 0 100-6 3 3 0 000 6zM5 14h6l3-6h3"/></svg>
+          <button onclick="switchSection('riders')" data-sec="riders"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M5 17a3 3 0 100-6 3 3 0 000 6zm14 0a3 3 0 100-6 3 3 0 000 6zM5 14h6l3-6h3" />
+            </svg>
             Riders Management
           </button>
-          <button onclick="switchSection('history')" data-sec="history" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9h6m-6 4h4"/></svg>
+          <button onclick="switchSection('history')" data-sec="history"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9h6m-6 4h4" />
+            </svg>
             Order History & Payouts
           </button>
-          <button onclick="switchSection('analysis')" data-sec="analysis" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <button onclick="switchSection('analysis')" data-sec="analysis"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
             Product & Area Analysis
           </button>
-          <button onclick="switchSection('profit')" data-sec="profit" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+          <button onclick="switchSection('shopAnalysis')" data-sec="shopAnalysis"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M3 3v18h18M7 14l4-4 4 4 5-6" />
+            </svg>
+            Shop Analysis
+          </button>
+          <button onclick="switchSection('profit')" data-sec="profit"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
+            </svg>
             Revenue & Payouts
           </button>
-          <button onclick="switchSection('broadcast')" data-sec="broadcast" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+          <button onclick="switchSection('broadcast')" data-sec="broadcast"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path
+                d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+            </svg>
             Broadcast Alerts
           </button>
-          <button onclick="switchSection('feedbacks')" data-sec="feedbacks" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+          <button onclick="switchSection('feedbacks')" data-sec="feedbacks"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path
+                d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
             Customer Feedbacks
           </button>
         </nav>
       </div>
 
       <div class="p-4 border-t border-slate-100 space-y-3">
-        <div id="serverModeBadge" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg truncate">Server: --</div>
+        <div id="serverModeBadge"
+          class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg truncate">Server: --</div>
         <div class="flex items-center justify-between text-xs">
           <span class="font-semibold text-slate-600">Auto Refresh (15s)</span>
           <label class="inline-flex items-center cursor-pointer">
             <input id="autoRefreshToggle" type="checkbox" class="sr-only peer" />
-            <div class="w-9 h-5 bg-slate-200 peer-checked:bg-emerald-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            <div
+              class="w-9 h-5 bg-slate-200 peer-checked:bg-emerald-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4">
+            </div>
           </label>
         </div>
-        <button onclick="logoutAdmin()" class="w-full py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition">
+        <button onclick="logoutAdmin()"
+          class="w-full py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition">
           Logout Admin
         </button>
       </div>
@@ -137,26 +238,38 @@
 
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="bg-white border border-slate-200 rounded-xl p-1 flex items-center gap-1 shadow-sm">
-            <button onclick="setRange('today')" data-range="today" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Today</button>
-            <button onclick="setRange('7d')" data-range="7d" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">7 Days</button>
-            <button onclick="setRange('30d')" data-range="30d" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">30 Days</button>
-            <button onclick="setRange('all')" data-range="all" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">All Time</button>
+            <button onclick="setRange('today')" data-range="today"
+              class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Today</button>
+            <button onclick="setRange('7d')" data-range="7d"
+              class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">7
+              Days</button>
+            <button onclick="setRange('30d')" data-range="30d"
+              class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">30
+              Days</button>
+            <button onclick="setRange('all')" data-range="all"
+              class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">All Time</button>
           </div>
           <div class="bg-white border border-slate-200 rounded-xl px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
             <span class="text-[11px] font-bold text-slate-500">📅 Date:</span>
-            <input id="overviewDateInput" type="date" onchange="setOverviewDate(this.value)" class="text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
-            <button id="clearOverviewDateBtn" onclick="clearOverviewDate()" class="hidden text-[11px] font-bold text-rose-600 hover:underline ml-1">✕</button>
+            <input id="overviewDateInput" type="date" onchange="setOverviewDate(this.value)"
+              class="text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
+            <button id="clearOverviewDateBtn" onclick="clearOverviewDate()"
+              class="hidden text-[11px] font-bold text-rose-600 hover:underline ml-1">✕</button>
           </div>
-          <button id="rainModeToggleBtn" onclick="toggleRainMode()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
+          <button id="rainModeToggleBtn" onclick="toggleRainMode()"
+            class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
             ☀️ Rain Mode: OFF
           </button>
-          <button id="peakModeToggleBtn" onclick="togglePeakMode()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
+          <button id="peakModeToggleBtn" onclick="togglePeakMode()"
+            class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
             🚦 Peak Time: OFF
           </button>
-          <button onclick="loadAnalytics()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
+          <button onclick="loadAnalytics()"
+            class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
             ↻ Refresh
           </button>
-          <button onclick="exportShopsCsv()" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-sm">
+          <button onclick="exportShopsCsv()"
+            class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-sm">
             ⬇ Export Shop CSV
           </button>
         </div>
@@ -207,7 +320,9 @@
                 <h3 class="text-sm font-extrabold text-slate-900">Peak Time vs Low Time (Hourly Orders)</h3>
                 <p class="text-xs text-slate-500">Order volume across 24 hours (IST)</p>
               </div>
-              <span id="peakBadge" class="text-xs font-bold bg-orange-50 text-orange-700 px-2.5 py-1 rounded-lg border border-orange-200">Peak: --</span>
+              <span id="peakBadge"
+                class="text-xs font-bold bg-orange-50 text-orange-700 px-2.5 py-1 rounded-lg border border-orange-200">Peak:
+                --</span>
             </div>
             <div class="h-72 relative"><canvas id="peakHourChart"></canvas></div>
           </div>
@@ -264,11 +379,14 @@
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Live Orders — Picker & Item Details</h3>
-              <p class="text-xs text-slate-500">Clear view of who is picking up each order, every picked item, and customer delivery details</p>
+              <p class="text-xs text-slate-500">Clear view of who is picking up each order, every picked item, and
+                customer delivery details</p>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="setOrderFilter('live')" id="btnFilterLive" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Live Only</button>
-              <button onclick="setOrderFilter('all')" id="btnFilterAll" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">All Recent</button>
+              <button onclick="setOrderFilter('live')" id="btnFilterLive"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Live Only</button>
+              <button onclick="setOrderFilter('all')" id="btnFilterAll"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">All Recent</button>
             </div>
           </div>
           <div id="ordersCardsContainer" class="space-y-3"></div>
@@ -281,9 +399,11 @@
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Shops, Catalogs & Direct Price Management</h3>
-              <p class="text-xs text-slate-500">Organized category-wise — filter by category, edit shop details, or manage product prices</p>
+              <p class="text-xs text-slate-500">Organized category-wise — filter by category, edit shop details, or
+                manage product prices</p>
             </div>
-            <input id="shopSearchInput" oninput="renderShopsTable()" type="text" placeholder="Search store name or category..."
+            <input id="shopSearchInput" oninput="renderShopsTable()" type="text"
+              placeholder="Search store name or category..."
               class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold w-64 focus:outline-none focus:ring-2 focus:ring-orange-500" />
           </div>
           <div id="shopCategoryPills" class="flex flex-wrap gap-1.5 mb-4"></div>
@@ -293,14 +413,13 @@
                 <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
                   <th class="py-2.5 px-2">#</th>
                   <th class="py-2.5 px-2">Store Name</th>
-                  <th class="py-2.5 px-2">Category</th>
                   <th class="py-2.5 px-2">Area</th>
-                  <th class="py-2.5 px-2 text-center">Priority (1=Top)</th>
-                  <th class="py-2.5 px-2 text-center">Status</th>
+                  <th class="py-2.5 px-2 text-center">Edit Shop</th>
+                  <th class="py-2.5 px-2 text-center">Products & Prices</th>
                   <th class="py-2.5 px-2 text-right">Orders</th>
                   <th class="py-2.5 px-2 text-right">Gross Sales</th>
                   <th class="py-2.5 px-2 text-center">Tier</th>
-                  <th class="py-2.5 px-2 text-right">Admin Actions</th>
+                  <th class="py-2.5 px-2 text-center">Status</th>
                 </tr>
               </thead>
               <tbody id="shopsTableBody" class="divide-y divide-slate-100"></tbody>
@@ -317,7 +436,8 @@
               <h3 class="text-base font-extrabold text-slate-900">Delivery Riders Fleet & Management</h3>
               <p class="text-xs text-slate-500">Add riders, edit rider details, or toggle online status directly</p>
             </div>
-            <button onclick="openAddRiderModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+            <button onclick="openAddRiderModal()"
+              class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
               + Add New Rider
             </button>
           </div>
@@ -331,38 +451,47 @@
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Order History & Settlement Breakdown</h3>
-              <p class="text-xs text-slate-500">Filter by Single Day or Multiple Days, and One, Multiple, or All Shops</p>
+              <p class="text-xs text-slate-500">Filter by Single Day or Multiple Days, and One, Multiple, or All Shops
+              </p>
             </div>
-            <button onclick="exportHistoryCsv()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+            <button onclick="exportHistoryCsv()"
+              class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
               ⬇ Export History CSV
             </button>
           </div>
 
           <!-- Filter Bar -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
+          <div
+            class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
             <!-- Date Mode -->
             <div class="md:col-span-3">
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Date Filter Mode</label>
               <div class="flex rounded-xl bg-white border border-slate-300 p-0.5">
-                <button type="button" onclick="setHistDateMode('single')" id="btnHistSingle" class="flex-1 py-1.5 rounded-lg font-bold bg-slate-900 text-white">Single Day</button>
-                <button type="button" onclick="setHistDateMode('multi')" id="btnHistMulti" class="flex-1 py-1.5 rounded-lg font-bold text-slate-600">Multi Day</button>
-                <button type="button" onclick="setHistDateMode('all')" id="btnHistAll" class="flex-1 py-1.5 rounded-lg font-bold text-slate-600">All</button>
+                <button type="button" onclick="setHistDateMode('single')" id="btnHistSingle"
+                  class="flex-1 py-1.5 rounded-lg font-bold bg-slate-900 text-white">Single Day</button>
+                <button type="button" onclick="setHistDateMode('multi')" id="btnHistMulti"
+                  class="flex-1 py-1.5 rounded-lg font-bold text-slate-600">Multi Day</button>
+                <button type="button" onclick="setHistDateMode('all')" id="btnHistAll"
+                  class="flex-1 py-1.5 rounded-lg font-bold text-slate-600">All</button>
               </div>
             </div>
 
             <!-- Date Pickers -->
             <div class="md:col-span-3" id="histSingleBox">
               <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Choose Day</label>
-              <input id="histSingleDate" type="date" onchange="loadOrderHistory()" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800" />
+              <input id="histSingleDate" type="date" onchange="loadOrderHistory()"
+                class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800" />
             </div>
             <div class="md:col-span-3 hidden grid grid-cols-2 gap-2" id="histMultiBox">
               <div>
                 <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">From Date</label>
-                <input id="histStartDate" type="date" onchange="loadOrderHistory()" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800" />
+                <input id="histStartDate" type="date" onchange="loadOrderHistory()"
+                  class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800" />
               </div>
               <div>
                 <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">To Date</label>
-                <input id="histEndDate" type="date" onchange="loadOrderHistory()" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800" />
+                <input id="histEndDate" type="date" onchange="loadOrderHistory()"
+                  class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800" />
               </div>
             </div>
 
@@ -374,10 +503,13 @@
                 <span id="histShopBtnLabel">All Shops</span>
                 <span>▾</span>
               </button>
-              <div id="histShopDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl z-30 p-3 max-h-64 overflow-y-auto space-y-1.5">
+              <div id="histShopDropdown"
+                class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl z-30 p-3 max-h-64 overflow-y-auto space-y-1.5">
                 <div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
-                  <button type="button" onclick="selectAllHistShops(true)" class="text-[11px] font-bold text-orange-600 hover:underline">Select All</button>
-                  <button type="button" onclick="selectAllHistShops(false)" class="text-[11px] font-bold text-slate-500 hover:underline">Clear</button>
+                  <button type="button" onclick="selectAllHistShops(true)"
+                    class="text-[11px] font-bold text-orange-600 hover:underline">Select All</button>
+                  <button type="button" onclick="selectAllHistShops(false)"
+                    class="text-[11px] font-bold text-slate-500 hover:underline">Clear</button>
                 </div>
                 <div id="histShopCheckboxes" class="space-y-1"></div>
               </div>
@@ -452,7 +584,8 @@
                   </tr>
                 </thead>
                 <tbody id="histShopSummaryBody" class="divide-y divide-slate-100"></tbody>
-                <tfoot id="histShopSummaryFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs"></tfoot>
+                <tfoot id="histShopSummaryFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs">
+                </tfoot>
               </table>
             </div>
           </div>
@@ -474,7 +607,8 @@
                   </tr>
                 </thead>
                 <tbody id="histRiderSummaryBody" class="divide-y divide-slate-100"></tbody>
-                <tfoot id="histRiderSummaryFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs"></tfoot>
+                <tfoot id="histRiderSummaryFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs">
+                </tfoot>
               </table>
             </div>
           </div>
@@ -495,7 +629,8 @@
                   </tr>
                 </thead>
                 <tbody id="histProfitSummaryBody" class="divide-y divide-slate-100"></tbody>
-                <tfoot id="histProfitSummaryFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs"></tfoot>
+                <tfoot id="histProfitSummaryFoot" class="border-t-2 border-slate-300 bg-slate-50 font-black text-xs">
+                </tfoot>
               </table>
             </div>
           </div>
@@ -587,6 +722,133 @@
         </div>
       </section>
 
+      <!-- SECTION 5B: SHOP-BY-SHOP ADMIN ANALYSIS (ALL SHOPS, FILTERS + FULL METRICS) -->
+      <section id="sec-shopAnalysis" class="hidden space-y-5">
+        <div class="card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">🏪 Complete Shop-by-Shop Admin Analysis</h3>
+              <p class="text-xs text-slate-500">Full analytics for every shop (subscribed or free) — orders, profit,
+                AOV, top products &amp; peak hours</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-xl bg-slate-100 p-1">
+                <button onclick="setShopAnalysisRange('today')" data-sarange="today"
+                  class="sa-range-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600">Today</button>
+                <button onclick="setShopAnalysisRange('7d')" data-sarange="7d"
+                  class="sa-range-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600">7 Days</button>
+                <button onclick="setShopAnalysisRange('30d')" data-sarange="30d"
+                  class="sa-range-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600">30 Days</button>
+                <button onclick="setShopAnalysisRange('all')" data-sarange="all"
+                  class="sa-range-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">All
+                  Time</button>
+              </div>
+              <input id="saDateInput" type="date" onchange="setShopAnalysisDate(this.value)"
+                class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+              <select id="saPlanFilter" onchange="renderShopAnalysis()"
+                class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                <option value="ALL">All Plans</option>
+                <option value="VIP">👑 VIP (₹499)</option>
+                <option value="TOP_PRIORITY">⭐ Top Priority (₹299)</option>
+                <option value="ANALYTICS">📊 Analytics (₹299)</option>
+                <option value="NONE">Normal (Free)</option>
+              </select>
+              <select id="saStatusFilter" onchange="renderShopAnalysis()"
+                class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                <option value="ALL">All Status</option>
+                <option value="DELIVERED">✅ Delivered Only</option>
+                <option value="CANCELLED">❌ Cancelled Only</option>
+              </select>
+              <input id="saSearchInput" oninput="renderShopAnalysis()" type="text" placeholder="Search shop or area..."
+                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold w-44 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            </div>
+          </div>
+
+          <div id="saCategoryPills" class="flex flex-wrap gap-1.5"></div>
+
+          <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-900 text-white">
+              <div class="text-[10px] font-bold text-slate-400 uppercase">Filtered Shops</div>
+              <div id="saKpiShops" class="text-xl font-black mt-1">0</div>
+              <div id="saKpiOpenNote" class="text-[10px] text-slate-300 mt-0.5">0 active</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200">
+              <div class="text-[10px] font-bold text-blue-700 uppercase">Total Orders</div>
+              <div id="saKpiOrders" class="text-xl font-black text-blue-900 mt-1">0</div>
+              <div id="saKpiOrdersNote" class="text-[10px] text-blue-700 mt-0.5">0 delivered • AOV ₹0</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+              <div class="text-[10px] font-bold text-rose-700 uppercase">Cancelled Orders</div>
+              <div id="saKpiCancelled" class="text-xl font-black text-rose-900 mt-1">0</div>
+              <div id="saKpiCancelNote" class="text-[10px] text-rose-700 mt-0.5">0% cancel rate</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold text-slate-600 uppercase">Gross Sales</div>
+              <div id="saKpiGross" class="text-xl font-black text-slate-900 mt-1">₹0</div>
+              <div id="saKpiPayNote" class="text-[10px] text-slate-500 mt-0.5">COD: ₹0 • UPI: ₹0</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200">
+              <div class="text-[10px] font-bold text-orange-700 uppercase">Shop Payout</div>
+              <div id="saKpiShopPay" class="text-xl font-black text-orange-900 mt-1">₹0</div>
+              <div class="text-[10px] text-orange-700 mt-0.5">Counter price</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[10px] font-bold text-emerald-700 uppercase">Our Profit</div>
+              <div id="saKpiProfit" class="text-xl font-black text-emerald-900 mt-1">₹0</div>
+              <div class="text-[10px] text-emerald-700 mt-0.5">Total − Shop − Delivery</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Dynamic Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="card p-5">
+            <h4 class="text-sm font-extrabold text-slate-900">📊 Shop-wise Sales &amp; Profit (Selected Filter)</h4>
+            <p class="text-[11px] text-slate-500 mb-3">Gross Sales vs Shop Payout vs Our Profit per shop</p>
+            <div class="h-72 relative"><canvas id="saShopSalesChart"></canvas></div>
+          </div>
+          <div class="card p-5">
+            <h4 class="text-sm font-extrabold text-slate-900">🥧 Category-wise Overall Sales Share</h4>
+            <p class="text-[11px] text-slate-500 mb-3">Sales distribution across categories</p>
+            <div class="h-72 relative"><canvas id="saCategoryShareChart"></canvas></div>
+          </div>
+          <div class="card p-5">
+            <h4 class="text-sm font-extrabold text-slate-900">✅ Delivered vs ❌ Cancelled Orders (Shop-wise)</h4>
+            <p class="text-[11px] text-slate-500 mb-3">Track fulfillment &amp; cancellation hotspots per shop</p>
+            <div class="h-72 relative"><canvas id="saStatusChart"></canvas></div>
+          </div>
+          <div class="card p-5">
+            <h4 class="text-sm font-extrabold text-slate-900">⏰ Hourly Order &amp; Cancel Trend (IST)</h4>
+            <p id="saHourlyChartSub" class="text-[11px] text-slate-500 mb-3">Peak demand hours across filtered shops</p>
+            <div class="h-72 relative"><canvas id="saHourlyChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10.5]">
+                  <th class="py-2.5 px-2">#</th>
+                  <th class="py-2.5 px-2">Shop Name</th>
+                  <th class="py-2.5 px-2 text-center">Plan</th>
+                  <th class="py-2.5 px-2 text-right">Orders</th>
+                  <th class="py-2.5 px-2 text-right">Delivered / Canc</th>
+                  <th class="py-2.5 px-2 text-right">Gross Sales</th>
+                  <th class="py-2.5 px-2 text-right">Shop Payout</th>
+                  <th class="py-2.5 px-2 text-right">Our Profit</th>
+                  <th class="py-2.5 px-2 text-right">Avg Order</th>
+                  <th class="py-2.5 px-2">Top Selling Item</th>
+                  <th class="py-2.5 px-2 text-center">Peak Hour</th>
+                  <th class="py-2.5 px-2 text-right">Details</th>
+                </tr>
+              </thead>
+              <tbody id="shopAnalysisTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- SECTION 6: REVENUE & PAYOUTS -->
       <section id="sec-profit" class="hidden space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -611,11 +873,13 @@
           <div class="card p-5 space-y-4">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Send Push Notification Broadcast</h3>
-              <p class="text-xs text-slate-500">Announce shop offers to all users or send important notices to riders & partner shops.</p>
+              <p class="text-xs text-slate-500">Announce shop offers to all users or send important notices to riders &
+                partner shops.</p>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">Target Audience</label>
-              <select id="bcTarget" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+              <select id="bcTarget"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
                 <option value="CUSTOMERS">All Users (Customers — Shop Offers & Announcements)</option>
                 <option value="RIDERS">All Riders (Delivery Fleet Alert)</option>
                 <option value="SHOPS">All Partner Shops (Merchant Notice)</option>
@@ -623,19 +887,28 @@
               </select>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="fillBroadcastTemplate('offer')" class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 text-[11px] font-bold hover:bg-orange-100">🔥 Shop Offer Template</button>
-              <button type="button" onclick="fillBroadcastTemplate('rider')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold hover:bg-blue-100">🛵 Rider Alert Template</button>
-              <button type="button" onclick="fillBroadcastTemplate('shop')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100">🏪 Shop Notice Template</button>
+              <button type="button" onclick="fillBroadcastTemplate('offer')"
+                class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 text-[11px] font-bold hover:bg-orange-100">🔥
+                Shop Offer Template</button>
+              <button type="button" onclick="fillBroadcastTemplate('rider')"
+                class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold hover:bg-blue-100">🛵
+                Rider Alert Template</button>
+              <button type="button" onclick="fillBroadcastTemplate('shop')"
+                class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100">🏪
+                Shop Notice Template</button>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">Notification Title</label>
-              <input id="bcTitle" type="text" placeholder="e.g. 🔥 Today Special Offer at Lazzy Cafe!" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
+              <input id="bcTitle" type="text" placeholder="e.g. 🔥 Today Special Offer at Lazzy Cafe!"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">Message Body</label>
-              <textarea id="bcMessage" rows="3" placeholder="Type offer details or announcement message..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></textarea>
+              <textarea id="bcMessage" rows="3" placeholder="Type offer details or announcement message..."
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></textarea>
             </div>
-            <button id="bcSendBtn" onclick="sendAdminBroadcast()" class="w-full py-2.5 rounded-xl bg-orange-600 text-white text-xs font-extrabold hover:bg-orange-700 transition">
+            <button id="bcSendBtn" onclick="sendAdminBroadcast()"
+              class="w-full py-2.5 rounded-xl bg-orange-600 text-white text-xs font-extrabold hover:bg-orange-700 transition">
               📣 Send Broadcast Notification
             </button>
           </div>
@@ -646,7 +919,8 @@
                 <h3 class="text-base font-extrabold text-slate-900">Recent Broadcasts</h3>
                 <p class="text-xs text-slate-500">Latest push alerts sent from Admin</p>
               </div>
-              <button onclick="loadBroadcastHistory()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Refresh</button>
+              <button onclick="loadBroadcastHistory()"
+                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Refresh</button>
             </div>
             <div id="broadcastHistoryList" class="space-y-2.5 max-h-[420px] overflow-y-auto">
               <div class="text-xs text-slate-400 py-8 text-center">Loading broadcasts...</div>
@@ -663,7 +937,9 @@
               <h3 class="text-base font-extrabold text-slate-900">Customer Feedbacks & Ratings</h3>
               <p class="text-xs text-slate-500">Reviews submitted by customers after order delivery</p>
             </div>
-            <button onclick="loadFeedbacks()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">Refresh Feedbacks</button>
+            <button onclick="loadFeedbacks()"
+              class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">Refresh
+              Feedbacks</button>
           </div>
           <div id="feedbacksList" class="space-y-3">
             <div class="text-xs text-slate-400 py-8 text-center">Loading feedbacks...</div>
@@ -700,9 +976,11 @@
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Manage Shop Subscriptions</h3>
-              <p class="text-xs text-slate-500">Assign Standard (₹299 — Top List) or VIP (₹499 — Top List + Analytics) with automatic 30-day expiry</p>
+              <p class="text-xs text-slate-500">Assign Standard (₹299 — Top List) or VIP (₹499 — Top List + Analytics)
+                with automatic 30-day expiry</p>
             </div>
-            <input id="subSearchInput" oninput="renderSubscriptionsTable()" type="text" placeholder="Search shop or category..."
+            <input id="subSearchInput" oninput="renderSubscriptionsTable()" type="text"
+              placeholder="Search shop or category..."
               class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold w-64 focus:outline-none focus:ring-2 focus:ring-purple-500" />
           </div>
           <div id="subCategoryPills" class="flex flex-wrap gap-1.5 mb-4"></div>
@@ -712,6 +990,7 @@
                 <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
                   <th class="py-2.5 px-2">Shop Name</th>
                   <th class="py-2.5 px-2">Category</th>
+                  <th class="py-2.5 px-2 text-center">Priority (1=Top)</th>
                   <th class="py-2.5 px-2 text-center">Current Plan</th>
                   <th class="py-2.5 px-2">Choose Plan</th>
                   <th class="py-2.5 px-2">Expiry Date</th>
@@ -727,21 +1006,24 @@
   </div>
 
   <!-- MODAL: HISTORY FULL DETAILS (SHOP / RIDER / PROFIT) -->
-  <div id="histDetailModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="histDetailModal"
+    class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col p-6">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200">
         <div>
           <h3 id="histDetailTitle" class="text-base font-black text-slate-900">Details</h3>
           <p id="histDetailSub" class="text-xs text-slate-500"></p>
         </div>
-        <button onclick="closeModal('histDetailModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+        <button onclick="closeModal('histDetailModal')"
+          class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
       <div id="histDetailBody" class="flex-1 overflow-y-auto py-3 space-y-2.5 text-xs"></div>
     </div>
   </div>
 
   <!-- MODAL: EDIT SHOP DETAILS -->
-  <div id="editShopModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="editShopModal"
+    class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-base font-black text-slate-900">Edit Shop Details</h3>
@@ -751,89 +1033,163 @@
         <input type="hidden" id="editShopId" />
         <div>
           <label class="block font-bold text-slate-600 mb-1">Shop Name</label>
-          <input id="editShopName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          <input id="editShopName" type="text" required
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-600 mb-1">Category</label>
             <select id="editShopCategory" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold">
-              <option>Juice Shop</option><option>Cafe</option><option>Hotel</option><option>Bakery</option><option>Grocery</option><option>Rice Shop</option><option>Fresh Meat</option><option>Stationary</option>
+              <option>Juice Shop</option>
+              <option>Cafe</option>
+              <option>Hotel</option>
+              <option>Bakery</option>
+              <option>Grocery</option>
+              <option>Rice Shop</option>
+              <option>Fresh Meat</option>
+              <option>Stationary</option>
             </select>
           </div>
           <div>
             <label class="block font-bold text-slate-600 mb-1">Area / Landmark</label>
-            <input id="editShopArea" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input id="editShopArea" type="text"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-600 mb-1">Open Time (HH:MM)</label>
-            <input id="editShopOpen" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input id="editShopOpen" type="text"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
           <div>
             <label class="block font-bold text-slate-600 mb-1">Close Time (HH:MM)</label>
-            <input id="editShopClose" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input id="editShopClose" type="text"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
         </div>
         <div class="grid grid-cols-3 gap-3">
           <div>
             <label class="block font-bold text-slate-600 mb-1">Phone</label>
-            <input id="editShopPhone" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input id="editShopPhone" type="text"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
           <div>
             <label class="block font-bold text-slate-600 mb-1">Distance (km)</label>
-            <input id="editShopDist" type="number" step="0.1" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input id="editShopDist" type="number" step="0.1"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
           <div>
             <label class="block font-bold text-slate-600 mb-1">Rating</label>
-            <input id="editShopRating" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input id="editShopRating" type="text"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3 pt-1">
           <div>
             <label class="block font-bold text-slate-600 mb-1">Position Priority (1 = Search Top)</label>
-            <input id="editShopPriority" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input id="editShopPriority" type="number"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
           <label class="flex items-center gap-2 pt-5 cursor-pointer">
             <input id="editShopStopped" type="checkbox" class="rounded text-rose-600" />
             <span class="font-bold text-rose-700">Temporarily Stop Shop</span>
           </label>
         </div>
+        <div id="editMeatTimingsBox" class="hidden p-3 rounded-xl bg-orange-50 border border-orange-200 space-y-2">
+          <div class="text-[11px] font-extrabold text-orange-800 uppercase">🥩 Category-wise Opening &amp; Closing Times
+            (24hr HH:MM)</div>
+          <div class="grid grid-cols-3 gap-2 items-center font-bold text-[10px] text-slate-500">
+            <span>Category</span><span>Open Time</span><span>Close Time</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <span class="font-bold text-slate-800">🐔 Chicken</span>
+            <input id="meatOpen_Chicken" type="text" placeholder="06:00"
+              class="px-2 py-1 rounded-lg border border-slate-300 font-semibold bg-white" />
+            <input id="meatClose_Chicken" type="text" placeholder="21:00"
+              class="px-2 py-1 rounded-lg border border-slate-300 font-semibold bg-white" />
+          </div>
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <span class="font-bold text-slate-800">🐐 Mutton</span>
+            <input id="meatOpen_Mutton" type="text" placeholder="06:00"
+              class="px-2 py-1 rounded-lg border border-slate-300 font-semibold bg-white" />
+            <input id="meatClose_Mutton" type="text" placeholder="13:00"
+              class="px-2 py-1 rounded-lg border border-slate-300 font-semibold bg-white" />
+          </div>
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <span class="font-bold text-slate-800">🐟 Fish</span>
+            <input id="meatOpen_Fish" type="text" placeholder="07:00"
+              class="px-2 py-1 rounded-lg border border-slate-300 font-semibold bg-white" />
+            <input id="meatClose_Fish" type="text" placeholder="19:00"
+              class="px-2 py-1 rounded-lg border border-slate-300 font-semibold bg-white" />
+          </div>
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <span class="font-bold text-slate-800">🥩 Beef</span>
+            <input id="meatOpen_Beef" type="text" placeholder="06:00"
+              class="px-2 py-1 rounded-lg border border-slate-300 font-semibold bg-white" />
+            <input id="meatClose_Beef" type="text" placeholder="14:00"
+              class="px-2 py-1 rounded-lg border border-slate-300 font-semibold bg-white" />
+          </div>
+        </div>
         <div class="flex justify-end gap-2 pt-3">
-          <button type="button" onclick="closeModal('editShopModal')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">Save Shop Changes</button>
+          <button type="button" onclick="closeModal('editShopModal')"
+            class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">Save Shop
+            Changes</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- MODAL: MANAGE PRODUCTS & PRICES -->
-  <div id="productsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="productsModal"
+    class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col p-6">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200">
         <div>
           <h3 id="prodModalTitle" class="text-base font-black text-slate-900">Products & Price Editor</h3>
-          <p class="text-xs text-slate-500">Shop Price vs User Display Price (Auto-markup: ₹0–50 → +₹5 • ₹51–100 → +₹10 • Above ₹100 → +₹20) — both editable anytime</p>
+          <p class="text-xs text-slate-500">Shop Price vs User Display Price (Auto-markup: ₹0–50 → +₹5 • ₹51–100 → +₹10
+            • Above ₹100 → +₹20) — both editable anytime</p>
         </div>
-        <button onclick="closeModal('productsModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+        <button onclick="closeModal('productsModal')"
+          class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
 
       <!-- Add Product Bar -->
       <form id="addProdForm" class="grid grid-cols-12 gap-2 py-3 border-b border-slate-100 text-xs">
-        <input id="newProdName" type="text" required placeholder="New product name" class="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
-        <input id="newProdSub" type="text" placeholder="Sub-category" class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
-        <input id="newProdUnit" type="text" placeholder="Unit (e.g. 1 Plate)" class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
-        <input id="newProdPrice" type="number" required placeholder="Shop ₹" oninput="onNewShopPriceInput()" class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
-        <input id="newProdUserPrice" type="number" required placeholder="User Display ₹" class="col-span-2 px-2.5 py-2 rounded-lg border border-orange-300 bg-orange-50/40 font-bold text-orange-900" />
-        <button type="submit" class="col-span-1 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-lg">+ Add</button>
+        <input id="newProdName" type="text" required placeholder="New product name"
+          class="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdSub" type="text" placeholder="Sub-category"
+          class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdUnit" type="text" placeholder="Unit (e.g. 1 Plate)"
+          class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdPrice" type="number" required placeholder="Shop ₹" oninput="onNewShopPriceInput()"
+          class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdUserPrice" type="number" required placeholder="User Display ₹"
+          class="col-span-2 px-2.5 py-2 rounded-lg border border-orange-300 bg-orange-50/40 font-bold text-orange-900" />
+        <button type="submit" class="col-span-1 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-lg">+
+          Add</button>
       </form>
+
+      <!-- Search & Category Filter Bar -->
+      <div class="flex flex-wrap items-center gap-2 py-2.5 border-b border-slate-100 text-xs">
+        <input id="prodModalSearchInput" type="text" oninput="filterProductsModalList()"
+          placeholder="Search product name, Tamil name, or unit..."
+          class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-300 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        <select id="prodModalCategorySelect" onchange="filterProductsModalList()"
+          class="px-3 py-1.5 rounded-lg border border-slate-300 font-bold bg-white text-slate-700">
+          <option value="ALL">All Categories</option>
+        </select>
+        <span id="prodModalCountBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-bold text-[11px]">0 items</span>
+      </div>
 
       <div id="productsListContainer" class="flex-1 overflow-y-auto divide-y divide-slate-100 py-2"></div>
     </div>
   </div>
 
   <!-- MODAL: ADD / EDIT RIDER -->
-  <div id="riderModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="riderModal"
+    class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
       <div class="flex items-center justify-between mb-4">
         <h3 id="riderModalTitle" class="text-base font-black text-slate-900">Rider Details</h3>
@@ -843,31 +1199,37 @@
         <input type="hidden" id="editRiderId" />
         <div>
           <label class="block font-bold text-slate-600 mb-1">Rider Name</label>
-          <input id="editRiderName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          <input id="editRiderName" type="text" required
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
         </div>
         <div>
           <label class="block font-bold text-slate-600 mb-1">Phone Number</label>
-          <input id="editRiderPhone" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          <input id="editRiderPhone" type="text" required
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
         </div>
         <div>
           <label class="block font-bold text-slate-600 mb-1">Login Password (optional)</label>
-          <input id="editRiderPassword" type="text" placeholder="Leave blank to keep unchanged" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          <input id="editRiderPassword" type="text" placeholder="Leave blank to keep unchanged"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
         </div>
         <div class="grid grid-cols-2 gap-3" id="riderStatsFields">
           <div>
             <label class="block font-bold text-slate-600 mb-1">Total Deliveries</label>
-            <input id="editRiderDeliveries" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input id="editRiderDeliveries" type="number"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
           <div>
             <label class="block font-bold text-slate-600 mb-1">Total Earnings (₹)</label>
-            <input id="editRiderEarnings" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input id="editRiderEarnings" type="number"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
         </div>
         <label class="flex items-center gap-2 font-bold text-slate-700 pt-1">
           <input id="editRiderOnline" type="checkbox" class="rounded" /> Rider is Online
         </label>
         <div class="flex justify-end gap-2 pt-3">
-          <button type="button" onclick="closeModal('riderModal')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Cancel</button>
+          <button type="button" onclick="closeModal('riderModal')"
+            class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700">Cancel</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold">Save Rider</button>
         </div>
       </form>
@@ -977,6 +1339,7 @@
         riders: 'Delivery Riders Management',
         history: 'Order History & Shop/Rider Payouts',
         analysis: 'Product Demand, Area & Customer Analysis',
+        shopAnalysis: 'Shop-by-Shop Admin Analysis',
         profit: 'Revenue & Shop Payouts',
         broadcast: 'Broadcast Push Notifications',
         feedbacks: 'Customer Feedbacks & Ratings',
@@ -985,6 +1348,7 @@
       document.getElementById('pageTitle').textContent = titles[sec] || 'Admin Dashboard';
       if (sec === 'history') initHistoryPage();
       if (sec === 'analysis') renderAnalysisSection();
+      if (sec === 'shopAnalysis') loadShopAnalysisData();
       if (sec === 'broadcast') loadBroadcastHistory();
       if (sec === 'feedbacks') loadFeedbacks();
       if (sec === 'subscriptions') renderSubscriptionsTable();
@@ -1047,7 +1411,7 @@
       fetch(`${base}/store/shops`)
         .then(r => r.json())
         .then(d => { if (d && Array.isArray(d.shops)) rawShopsCache = d.shops; })
-        .catch(() => {});
+        .catch(() => { });
 
       try {
         const ctrl = new AbortController();
@@ -1362,13 +1726,22 @@
       });
     }
 
+    function formatShopNameHtml(rawName) {
+      const str = (rawName || '').toString().trim();
+      const m = str.match(/^(.*?)\s*(\([^\)]*[\u0B80-\u0BFF][^\)]*\))\s*$/);
+      if (m) {
+        return `<div class="font-extrabold text-slate-900 leading-tight">${m[1].trim()}</div><div class="text-[11px] font-semibold text-slate-500 mt-0.5">${m[2].trim()}</div>`;
+      }
+      return `<div class="font-extrabold text-slate-900 leading-tight">${str}</div>`;
+    }
+
     function renderSpotlightLists() {
       document.getElementById('topShopsList').innerHTML = analyticsData.topShops.map((s, idx) => `
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
           <div class="flex items-center gap-2.5">
             <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black flex items-center justify-center">${idx + 1}</span>
             <div>
-              <div class="text-xs font-extrabold text-slate-900">${s.shopName}</div>
+              <div class="text-xs">${formatShopNameHtml(s.shopName)}</div>
               <div class="text-[11px] text-slate-500">${s.category} • ₹${s.grossSales.toLocaleString('en-IN')} sales</div>
             </div>
           </div>
@@ -1379,7 +1752,7 @@
       document.getElementById('lowShopsList').innerHTML = analyticsData.lowShops.map(s => `
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50/60 border border-rose-100">
           <div>
-            <div class="text-xs font-extrabold text-slate-900">${s.shopName}</div>
+            <div class="text-xs">${formatShopNameHtml(s.shopName)}</div>
             <div class="text-[11px] text-slate-500">${s.category} • ${s.area}</div>
           </div>
           <span class="text-xs font-black text-rose-700">${s.orderCount} orders</span>
@@ -1407,9 +1780,9 @@
         const hasRider = o.riderName && o.riderName !== 'Unassigned';
         const statusColor =
           o.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-800' :
-          o.status === 'CANCELLED' ? 'bg-rose-100 text-rose-700' :
-          o.status === 'PICKED_UP' || o.status === 'ON_THE_WAY' ? 'bg-blue-100 text-blue-800' :
-          hasRider ? 'bg-amber-100 text-amber-800' : 'bg-orange-100 text-orange-800';
+            o.status === 'CANCELLED' ? 'bg-rose-100 text-rose-700' :
+              o.status === 'PICKED_UP' || o.status === 'ON_THE_WAY' ? 'bg-blue-100 text-blue-800' :
+                hasRider ? 'bg-amber-100 text-amber-800' : 'bg-orange-100 text-orange-800';
 
         const itemsHtml = (o.items && o.items.length)
           ? o.items.map(it => `
@@ -1430,7 +1803,7 @@
                 <span class="text-sm font-black text-slate-900">${o.orderNumber}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusColor}">${o.status}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${o.paymentMethod || 'COD'}</span>
-                <span class="text-[11px] font-semibold text-slate-400">🕒 ${new Date(o.createdAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</span>
+                <span class="text-[11px] font-semibold text-slate-400">🕒 ${new Date(o.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
               </div>
               <div class="text-base font-black text-orange-600">Total: ₹${o.amount}</div>
             </div>
@@ -1536,9 +1909,8 @@
       const cats = Object.keys(counts).sort();
       const pill = (label, val, count) => {
         const active = activeCat === val;
-        return `<button onclick="${fnName}('${val}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold transition ${
-          active ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-        }">${label} (${count})</button>`;
+        return `<button onclick="${fnName}('${val}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }">${label} (${count})</button>`;
       };
       return pill('All Categories', 'ALL', allShops.length) + cats.map(c => pill(c, c, counts[c])).join('');
     }
@@ -1570,7 +1942,7 @@
         const catShops = grouped[cat];
         htmlParts.push(`
           <tr class="bg-slate-100/80 border-y border-slate-200">
-            <td colspan="10" class="py-2 px-3 text-[11px] font-black text-slate-800 uppercase tracking-wide">
+            <td colspan="9" class="py-2 px-3 text-[11px] font-black text-slate-800 uppercase tracking-wide">
               📂 ${cat} <span class="ml-1 px-2 py-0.5 rounded-full bg-white text-orange-600 border border-orange-200">${catShops.length} ${catShops.length === 1 ? 'Store' : 'Stores'}</span>
             </td>
           </tr>
@@ -1583,31 +1955,25 @@
           else if (s.orderCount > 0) tierBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Active</span>';
 
           const isStopped = !!s.isManuallyClosed;
-          const prioVal = s.priority ?? 999;
 
           htmlParts.push(`
             <tr class="hover:bg-slate-50 ${isStopped ? 'bg-rose-50/40' : ''}">
               <td class="py-2.5 px-2 font-bold text-slate-400">${rowIdx}</td>
-              <td class="py-2.5 px-2 font-extrabold text-slate-900">${s.shopName}</td>
-              <td class="py-2.5 px-2 text-slate-600 font-semibold">${s.category}</td>
+              <td class="py-2.5 px-2">${formatShopNameHtml(s.shopName)}</td>
               <td class="py-2.5 px-2 text-slate-500">${s.area}</td>
               <td class="py-2.5 px-2 text-center whitespace-nowrap">
-                <div class="inline-flex items-center gap-1">
-                  <input id="prio_${s.shopId}" type="number" value="${prioVal}" class="w-14 px-1.5 py-0.5 rounded border border-slate-300 text-center font-bold text-slate-900" />
-                  <button onclick="saveShopPriority('${s.shopId}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold text-[10px]">Set</button>
-                </div>
+                <button onclick="openEditShopModal('${s.shopId}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">✎ Edit Shop</button>
               </td>
               <td class="py-2.5 px-2 text-center whitespace-nowrap">
-                <button onclick="toggleShopStop('${s.shopId}', ${!isStopped})" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${isStopped ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'}">
-                  ${isStopped ? '⏸ PAUSED' : '▶ ACTIVE'}
-                </button>
+                <button onclick="openProductsModal('${s.shopId}')" class="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-[11px] border border-orange-200">₹ Products & Prices</button>
               </td>
               <td class="py-2.5 px-2 text-right font-black text-slate-900">${s.orderCount}</td>
               <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">₹${s.grossSales.toLocaleString('en-IN')}</td>
               <td class="py-2.5 px-2 text-center">${tierBadge}</td>
-              <td class="py-2.5 px-2 text-right space-x-1.5 whitespace-nowrap">
-                <button onclick="openEditShopModal('${s.shopId}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">✎ Edit Shop</button>
-                <button onclick="openProductsModal('${s.shopId}')" class="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-[11px] border border-orange-200">₹ Products & Prices</button>
+              <td class="py-2.5 px-2 text-center whitespace-nowrap">
+                <button onclick="toggleShopStop('${s.shopId}', ${!isStopped})" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${isStopped ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'}">
+                  ${isStopped ? '⏸ PAUSED' : '▶ ACTIVE'}
+                </button>
               </td>
             </tr>
           `);
@@ -1615,7 +1981,7 @@
       }
 
       document.getElementById('shopsTableBody').innerHTML = htmlParts.join('') ||
-        '<tr><td colspan="10" class="py-8 text-center text-slate-400">No matching shops found.</td></tr>';
+        '<tr><td colspan="9" class="py-8 text-center text-slate-400">No matching shops found.</td></tr>';
     }
 
     // DEDICATED SUBSCRIPTIONS TAB (₹299 STANDARD / ₹499 VIP)
@@ -1664,11 +2030,12 @@
       for (const cat of Object.keys(grouped).sort()) {
         parts.push(`
           <tr class="bg-purple-50/60 border-y border-purple-100">
-            <td colspan="6" class="py-1.5 px-3 text-[11px] font-black text-purple-900 uppercase">📂 ${cat} (${grouped[cat].length})</td>
+            <td colspan="7" class="py-1.5 px-3 text-[11px] font-black text-purple-900 uppercase">📂 ${cat} (${grouped[cat].length})</td>
           </tr>
         `);
         for (const s of grouped[cat]) {
           const plan = s.subscriptionPlan || 'NONE';
+          const prioVal = s.priority ?? 999;
           const expStr = s.subscriptionExpiresAt ? new Date(s.subscriptionExpiresAt).toISOString().slice(0, 10) : '';
           const daysLeft = s.subscriptionExpiresAt ? Math.max(0, Math.ceil((new Date(s.subscriptionExpiresAt) - Date.now()) / 86400000)) : null;
           const pushInfo = (s.offerPushQuota > 0) ? ` • 📣 ${s.offerPushUsed || 0}/${s.offerPushQuota}` : '';
@@ -1682,8 +2049,14 @@
 
           parts.push(`
             <tr class="hover:bg-slate-50">
-              <td class="py-2.5 px-2 font-extrabold text-slate-900">${s.shopName}</td>
+              <td class="py-2.5 px-2">${formatShopNameHtml(s.shopName)}</td>
               <td class="py-2.5 px-2 text-slate-600 font-semibold">${s.category}</td>
+              <td class="py-2.5 px-2 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <input id="prio_${s.shopId}" type="number" value="${prioVal}" class="w-14 px-1.5 py-0.5 rounded border border-slate-300 text-center font-bold text-slate-900" />
+                  <button onclick="saveShopPriority('${s.shopId}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold text-[10px]">Set</button>
+                </div>
+              </td>
               <td class="py-2.5 px-2 text-center">${badge}</td>
               <td class="py-2.5 px-2">
                 <select id="subPlan_${s.shopId}" onchange="onInlineSubPlanChange('${s.shopId}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">
@@ -1704,7 +2077,7 @@
         }
       }
       const tbody = document.getElementById('subsTableBody');
-      if (tbody) tbody.innerHTML = parts.join('') || '<tr><td colspan="6" class="py-8 text-center text-slate-400">No shops found.</td></tr>';
+      if (tbody) tbody.innerHTML = parts.join('') || '<tr><td colspan="7" class="py-8 text-center text-slate-400">No shops found.</td></tr>';
     }
 
     function onInlineSubPlanChange(shopId, plan) {
@@ -1781,6 +2154,26 @@
       document.getElementById('editShopRating').value = shop.rating || '4.8';
       document.getElementById('editShopPriority').value = shop.priority ?? 999;
       document.getElementById('editShopStopped').checked = !!shop.isManuallyClosed;
+
+      const isMeat = shop.shopId === 'common-fresh-meat' || shop.category === 'Fresh Meat';
+      const meatBox = document.getElementById('editMeatTimingsBox');
+      if (meatBox) {
+        meatBox.classList.toggle('hidden', !isMeat);
+        if (isMeat) {
+          const t = shop.subCategoryTimings || {};
+          const defaults = {
+            Chicken: { openTime: '06:00', closeTime: '21:00' },
+            Mutton: { openTime: '06:00', closeTime: '13:00' },
+            Fish: { openTime: '07:00', closeTime: '19:00' },
+            Beef: { openTime: '06:00', closeTime: '14:00' },
+          };
+          for (const cat of ['Chicken', 'Mutton', 'Fish', 'Beef']) {
+            document.getElementById(`meatOpen_${cat}`).value = (t[cat] && t[cat].openTime) || defaults[cat].openTime;
+            document.getElementById(`meatClose_${cat}`).value = (t[cat] && t[cat].closeTime) || defaults[cat].closeTime;
+          }
+        }
+      }
+
       document.getElementById('editShopModal').classList.remove('hidden');
     }
 
@@ -1799,6 +2192,27 @@
         priority: Number(document.getElementById('editShopPriority').value) || 999,
         isManuallyClosed: document.getElementById('editShopStopped').checked,
       };
+      const meatBox = document.getElementById('editMeatTimingsBox');
+      if (meatBox && !meatBox.classList.contains('hidden')) {
+        payload.subCategoryTimings = {
+          Chicken: {
+            openTime: document.getElementById('meatOpen_Chicken').value.trim() || '06:00',
+            closeTime: document.getElementById('meatClose_Chicken').value.trim() || '21:00',
+          },
+          Mutton: {
+            openTime: document.getElementById('meatOpen_Mutton').value.trim() || '06:00',
+            closeTime: document.getElementById('meatClose_Mutton').value.trim() || '13:00',
+          },
+          Fish: {
+            openTime: document.getElementById('meatOpen_Fish').value.trim() || '07:00',
+            closeTime: document.getElementById('meatClose_Fish').value.trim() || '19:00',
+          },
+          Beef: {
+            openTime: document.getElementById('meatOpen_Beef').value.trim() || '06:00',
+            closeTime: document.getElementById('meatClose_Beef').value.trim() || '14:00',
+          },
+        };
+      }
       try {
         const res = await fetch(`${getApiBase()}/admin/shops/${shopId}`, {
           method: 'PATCH',
@@ -1813,15 +2227,47 @@
       } catch (err) { showToast(err.message, true); }
     });
 
+    let activeProductsShopObj = null;
+
     async function openProductsModal(shopId) {
       activeProductsShopId = shopId;
       const res = await fetch(`${getApiBase()}/store/shops/${shopId}`).then(r => r.json()).catch(() => null);
       const shop = res?.shop || rawShopsCache.find(s => s.shopId === shopId);
       if (!shop) return showToast('Could not load shop products', true);
 
+      activeProductsShopObj = shop;
       document.getElementById('prodModalTitle').textContent = `${shop.name} • Products & Prices (${(shop.products || []).length})`;
-      renderProductsModalList(shop);
+
+      const searchEl = document.getElementById('prodModalSearchInput');
+      if (searchEl) searchEl.value = '';
+      const catEl = document.getElementById('prodModalCategorySelect');
+      if (catEl) {
+        const cats = [...new Set((shop.products || []).map(p => (p.subCategory || 'General').trim()).filter(Boolean))];
+        catEl.innerHTML = '<option value="ALL">All Categories</option>' +
+          cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+        catEl.value = 'ALL';
+      }
+
+      filterProductsModalList();
       document.getElementById('productsModal').classList.remove('hidden');
+    }
+
+    function filterProductsModalList() {
+      if (!activeProductsShopObj) return;
+      const allProds = activeProductsShopObj.products || [];
+      const q = (document.getElementById('prodModalSearchInput')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('prodModalCategorySelect')?.value || 'ALL';
+      const filtered = allProds.filter(p => {
+        const matchCat = cat === 'ALL' || (p.subCategory || 'General').trim() === cat;
+        const matchQ = !q ||
+          (p.name || '').toLowerCase().includes(q) ||
+          (p.subCategory || '').toLowerCase().includes(q) ||
+          (p.unitLabel || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      const badge = document.getElementById('prodModalCountBadge');
+      if (badge) badge.textContent = `Showing ${filtered.length} / ${allProds.length}`;
+      renderProductsModalList({ ...activeProductsShopObj, products: filtered });
     }
 
     function calcUserPrice(shopPrice) {
@@ -2264,7 +2710,7 @@
       const sumBody = document.getElementById('histShopSummaryBody');
       sumBody.innerHTML = breakdown.length ? breakdown.map(b => `
           <tr onclick="openHistShopDetail('${b.shopId}')" class="hover:bg-orange-50/50 cursor-pointer">
-            <td class="py-2 px-1.5 font-extrabold text-slate-900">${b.shopName} <span class="text-[10px] text-orange-600 font-bold">▸</span></td>
+            <td class="py-2 px-1.5">${formatShopNameHtml(b.shopName)}</td>
             <td class="py-2 px-1.5 text-right font-bold">${b.orderCount}</td>
             <td class="py-2 px-1.5 text-right font-extrabold text-orange-700">₹${(b.itemsTotal || 0).toLocaleString('en-IN')}</td>
           </tr>
@@ -2344,9 +2790,9 @@
         const oProfit = isCanc ? 0 : Math.max(0, grandAmt - shopAmt - delivAmt);
         return `
           <tr class="hover:bg-slate-50 ${isCanc ? 'opacity-60' : ''}">
-            <td class="py-2 px-2 text-slate-600 whitespace-nowrap">${new Date(o.createdAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td>
+            <td class="py-2 px-2 text-slate-600 whitespace-nowrap">${new Date(o.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
             <td class="py-2 px-2 font-extrabold text-slate-900">${o.orderNumber}</td>
-            <td class="py-2 px-2 font-bold text-slate-800">${o.shopName}</td>
+            <td class="py-2 px-2">${formatShopNameHtml(o.shopName)}</td>
             <td class="py-2 px-2 font-semibold text-slate-700">${o.riderName}</td>
             <td class="py-2 px-2"><div class="font-semibold">${o.customerName}</div><div class="text-[10px] text-slate-400">${o.customerAddress}</div></td>
             <td class="py-2 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isCanc ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${o.status}</span></td>
@@ -2384,7 +2830,7 @@
         return `
           <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50">
             <div class="flex justify-between font-extrabold text-slate-900 mb-1">
-              <span>${o.orderNumber} • ${new Date(o.createdAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</span>
+              <span>${o.orderNumber} • ${new Date(o.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
               <span class="text-orange-700">Shop Amt: ₹${o.status === 'CANCELLED' ? 0 : o.itemsTotal}</span>
             </div>
             ${itemsHtml}
@@ -2406,7 +2852,7 @@
             ${orders.map(o => `
               <tr>
                 <td class="py-2 font-extrabold text-slate-900">${o.orderNumber}</td>
-                <td class="py-2 text-slate-600">${new Date(o.createdAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td>
+                <td class="py-2 text-slate-600">${new Date(o.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
                 <td class="py-2 font-bold">${o.status}</td>
                 <td class="py-2 text-right font-extrabold text-blue-700">₹${o.status === 'CANCELLED' ? 0 : o.deliveryFee}</td>
                 <td class="py-2 text-right font-black text-slate-900">₹${o.status === 'CANCELLED' ? 0 : o.grandTotal}</td>
@@ -2526,7 +2972,7 @@
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-2 font-bold text-slate-400">${i + 1}</td>
             <td class="py-2 px-2 font-bold text-slate-900">${p.name}</td>
-            <td class="py-2 px-2 text-slate-600">${p.shopName}</td>
+            <td class="py-2 px-2">${formatShopNameHtml(p.shopName)}</td>
             <td class="py-2 px-2 text-right font-black text-orange-600">${p.totalQty}</td>
             <td class="py-2 px-2 text-right font-bold text-slate-900">₹${p.revenue.toLocaleString('en-IN')}</td>
           </tr>`).join('')
@@ -2677,6 +3123,429 @@
       }
     }
 
+    // ── SHOP-BY-SHOP ADMIN ANALYSIS (ALL SHOPS + FILTERS + DEEP DIVE) ──
+    let saRange = 'all';
+    let saDate = '';
+    let saCategory = 'ALL';
+    let saOrdersCache = [];
+
+    function setShopAnalysisRange(range) {
+      saRange = range;
+      saDate = '';
+      const di = document.getElementById('saDateInput');
+      if (di) di.value = '';
+      document.querySelectorAll('.sa-range-btn').forEach(b => {
+        b.className = b.dataset.sarange === range
+          ? 'sa-range-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white'
+          : 'sa-range-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600';
+      });
+      loadShopAnalysisData();
+    }
+
+    function setShopAnalysisDate(val) {
+      saDate = val || '';
+      if (saDate) {
+        document.querySelectorAll('.sa-range-btn').forEach(b => {
+          b.className = 'sa-range-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600';
+        });
+      }
+      loadShopAnalysisData();
+    }
+
+    function setSaCategoryFilter(cat) {
+      saCategory = cat;
+      renderShopAnalysis();
+    }
+
+    async function loadShopAnalysisData() {
+      const base = getApiBase();
+      const url = saDate
+        ? `${base}/admin/history?startDate=${saDate}&endDate=${saDate}`
+        : `${base}/admin/history?range=${saRange}`;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.success) {
+          saOrdersCache = (data.orders || []).filter(o => o.source === 'STORE' || o.shopId);
+        }
+      } catch (e) {
+        console.error('Shop analysis fetch error:', e);
+      }
+      renderShopAnalysis();
+    }
+
+    function buildShopMetricsMap(statusFilter = 'ALL') {
+      const allShops = analyticsData?.shopPerformance || [];
+      const map = {};
+      for (const s of allShops) {
+        map[s.shopId] = {
+          shopId: s.shopId,
+          shopName: s.shopName,
+          category: s.category || 'Other',
+          area: s.area || '',
+          plan: s.subscriptionPlan || 'NONE',
+          priority: s.priority ?? 999,
+          isClosed: !!s.isManuallyClosed,
+          orders: [],
+          cancelledOrders: [],
+          totalOrders: 0,
+          delivered: 0,
+          cancelled: 0,
+          gross: 0,
+          shopPay: 0,
+          deliveryFee: 0,
+          profit: 0,
+          codOrders: 0,
+          codAmt: 0,
+          upiOrders: 0,
+          upiAmt: 0,
+          products: {},
+          hours: {},
+          cancelHours: {},
+          areas: {},
+        };
+      }
+
+      for (const o of saOrdersCache) {
+        if (!o.shopId) continue;
+        if (statusFilter === 'DELIVERED' && o.status !== 'DELIVERED') continue;
+        if (statusFilter === 'CANCELLED' && o.status !== 'CANCELLED') continue;
+        if (!map[o.shopId]) {
+          map[o.shopId] = {
+            shopId: o.shopId,
+            shopName: o.shopName || o.shopId,
+            category: 'Store',
+            area: '',
+            plan: 'NONE',
+            priority: 999,
+            isClosed: false,
+            orders: [],
+            cancelledOrders: [],
+            totalOrders: 0,
+            delivered: 0,
+            cancelled: 0,
+            gross: 0,
+            shopPay: 0,
+            deliveryFee: 0,
+            profit: 0,
+            codOrders: 0,
+            codAmt: 0,
+            upiOrders: 0,
+            upiAmt: 0,
+            products: {},
+            hours: {},
+            cancelHours: {},
+            areas: {},
+          };
+        }
+        const m = map[o.shopId];
+        m.orders.push(o);
+        m.totalOrders += 1;
+
+        const dt = new Date(o.createdAt);
+        const istHr = new Date(dt.getTime() + 330 * 60 * 1000).getUTCHours();
+
+        if (o.status === 'CANCELLED') {
+          m.cancelled += 1;
+          m.cancelledOrders.push(o);
+          m.cancelHours[istHr] = (m.cancelHours[istHr] || 0) + 1;
+          continue;
+        }
+        if (o.status === 'DELIVERED') m.delivered += 1;
+        const shopAmt = o.itemsTotal || 0;
+        const delivAmt = o.deliveryFee || 0;
+        const grandAmt = o.grandTotal || 0;
+        const profAmt = Math.max(0, grandAmt - shopAmt - delivAmt);
+        m.gross += grandAmt;
+        m.shopPay += shopAmt;
+        m.deliveryFee += delivAmt;
+        m.profit += profAmt;
+
+        const pm = (o.paymentMethod || '').toUpperCase();
+        if (pm.includes('UPI')) {
+          m.upiOrders += 1;
+          m.upiAmt += grandAmt;
+        } else {
+          m.codOrders += 1;
+          m.codAmt += grandAmt;
+        }
+
+        m.hours[istHr] = (m.hours[istHr] || 0) + 1;
+
+        const areaKey = (o.customerArea || o.customerAddress || 'Melapalayam').split(',')[0].trim() || 'Melapalayam';
+        m.areas[areaKey] = (m.areas[areaKey] || 0) + 1;
+
+        for (const it of (o.items || [])) {
+          const pName = it.name || 'Item';
+          if (!m.products[pName]) m.products[pName] = { name: pName, qty: 0, revenue: 0 };
+          m.products[pName].qty += Number(it.qty || 1);
+          m.products[pName].revenue += Number(it.total || 0);
+        }
+      }
+      return map;
+    }
+
+    function formatIstHourLabel(hr) {
+      if (hr === null || hr === undefined) return '—';
+      const h12 = hr % 12 === 0 ? 12 : hr % 12;
+      const ampm = hr >= 12 ? 'PM' : 'AM';
+      return `${h12} ${ampm}`;
+    }
+
+    let saShopSalesChartInst = null;
+    let saCategoryShareChartInst = null;
+    let saStatusChartInst = null;
+    let saHourlyChartInst = null;
+
+    function shortShopLabel(name) {
+      const clean = (name || '').replace(/\s*\([^\)]*[\u0B80-\u0BFF][^\)]*\)/g, '').trim();
+      return clean.length > 18 ? clean.slice(0, 17) + '…' : clean;
+    }
+
+    function renderShopAnalysisCharts(list) {
+      if (typeof Chart === 'undefined') return;
+
+      // 1. Shop-wise Sales & Profit Chart (top 12 active/filtered shops)
+      const chartShops = list.filter(s => s.totalOrders > 0).slice(0, 12);
+      const fallbackShops = chartShops.length ? chartShops : list.slice(0, 8);
+      if (saShopSalesChartInst) saShopSalesChartInst.destroy();
+      saShopSalesChartInst = new Chart(document.getElementById('saShopSalesChart'), {
+        type: 'bar',
+        data: {
+          labels: fallbackShops.map(s => shortShopLabel(s.shopName)),
+          datasets: [
+            { label: 'Gross Sales (₹)', data: fallbackShops.map(s => s.gross), backgroundColor: '#0F172A', borderRadius: 4 },
+            { label: 'Shop Payout (₹)', data: fallbackShops.map(s => s.shopPay), backgroundColor: '#EA580C', borderRadius: 4 },
+            { label: 'Our Profit (₹)', data: fallbackShops.map(s => s.profit), backgroundColor: '#16A34A', borderRadius: 4 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+          scales: { y: { beginAtZero: true } },
+        },
+      });
+
+      // 2. Category-wise Overall Sales Share Doughnut
+      const catSales = {};
+      for (const s of list) {
+        const c = s.category || 'Other';
+        catSales[c] = (catSales[c] || 0) + (s.gross > 0 ? s.gross : 0);
+      }
+      const catEntries = Object.entries(catSales).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+      if (saCategoryShareChartInst) saCategoryShareChartInst.destroy();
+      saCategoryShareChartInst = new Chart(document.getElementById('saCategoryShareChart'), {
+        type: 'doughnut',
+        data: {
+          labels: catEntries.length ? catEntries.map(([k]) => k) : ['No Sales Yet'],
+          datasets: [{
+            data: catEntries.length ? catEntries.map(([, v]) => v) : [1],
+            backgroundColor: catEntries.length
+              ? ['#EA580C', '#2563EB', '#16A34A', '#9333EA', '#D97706', '#0891B2', '#E11D48', '#4F46E5']
+              : ['#E2E8F0'],
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+        },
+      });
+
+      // 3. Delivered vs Cancelled Orders per Shop (Stacked Bar)
+      if (saStatusChartInst) saStatusChartInst.destroy();
+      saStatusChartInst = new Chart(document.getElementById('saStatusChart'), {
+        type: 'bar',
+        data: {
+          labels: fallbackShops.map(s => shortShopLabel(s.shopName)),
+          datasets: [
+            { label: 'Delivered', data: fallbackShops.map(s => s.delivered), backgroundColor: '#16A34A', borderRadius: 4 },
+            { label: 'Cancelled', data: fallbackShops.map(s => s.cancelled), backgroundColor: '#E11D48', borderRadius: 4 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+        },
+      });
+
+      // 4. Hourly Order & Cancel Trend (IST)
+      const hrs = Array.from({ length: 19 }, (_, idx) => idx + 5); // 5 AM to 11 PM
+      const hrValid = hrs.map(h => list.reduce((sum, s) => sum + (s.hours[h] || 0), 0));
+      const hrCanc = hrs.map(h => list.reduce((sum, s) => sum + (s.cancelHours[h] || 0), 0));
+      if (saHourlyChartInst) saHourlyChartInst.destroy();
+      saHourlyChartInst = new Chart(document.getElementById('saHourlyChart'), {
+        type: 'line',
+        data: {
+          labels: hrs.map(h => formatIstHourLabel(h)),
+          datasets: [
+            { label: 'Valid Orders', data: hrValid, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,0.12)', fill: true, tension: 0.3 },
+            { label: 'Cancelled Orders', data: hrCanc, borderColor: '#E11D48', backgroundColor: 'rgba(225,29,72,0.1)', fill: true, tension: 0.3 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        },
+      });
+    }
+
+    function renderShopAnalysis() {
+      const allShops = analyticsData?.shopPerformance || [];
+      const pillsEl = document.getElementById('saCategoryPills');
+      if (pillsEl) pillsEl.innerHTML = renderCategoryPillsHtml(allShops, saCategory, 'setSaCategoryFilter');
+
+      const statusFilter = document.getElementById('saStatusFilter')?.value || 'ALL';
+      const map = buildShopMetricsMap(statusFilter);
+      const planFilter = document.getElementById('saPlanFilter')?.value || 'ALL';
+      const q = (document.getElementById('saSearchInput')?.value || '').trim().toLowerCase();
+
+      const list = Object.values(map)
+        .filter(s => saCategory === 'ALL' || s.category === saCategory)
+        .filter(s => {
+          if (planFilter === 'ALL') return true;
+          if (planFilter === 'TOP_PRIORITY') return s.plan === 'TOP_PRIORITY' || s.plan === 'STANDARD';
+          return s.plan === planFilter;
+        })
+        .filter(s => statusFilter === 'CANCELLED' ? (s.cancelled > 0 || !q) : true)
+        .filter(s => !q || s.shopName.toLowerCase().includes(q) || s.area.toLowerCase().includes(q) || s.category.toLowerCase().includes(q))
+        .sort((a, b) => b.gross - a.gross || b.totalOrders - a.totalOrders || a.shopName.localeCompare(b.shopName));
+
+      let sumOrders = 0, sumDeliv = 0, sumCanc = 0, sumGross = 0, sumShopPay = 0, sumProfit = 0, openCount = 0, sumCod = 0, sumUpi = 0;
+      for (const s of list) {
+        if (!s.isClosed) openCount++;
+        sumOrders += s.totalOrders;
+        sumDeliv += s.delivered;
+        sumCanc += s.cancelled;
+        sumGross += s.gross;
+        sumShopPay += s.shopPay;
+        sumProfit += s.profit;
+        sumCod += s.codAmt;
+        sumUpi += s.upiAmt;
+      }
+      const validOrdersTotal = Math.max(0, sumOrders - sumCanc);
+      const overallAov = validOrdersTotal > 0 ? Math.round(sumGross / validOrdersTotal) : 0;
+      const cancelRate = sumOrders > 0 ? Math.round((sumCanc / sumOrders) * 100) : 0;
+
+      document.getElementById('saKpiShops').textContent = list.length;
+      document.getElementById('saKpiOpenNote').textContent = `${openCount} active • ${list.length - openCount} paused`;
+      document.getElementById('saKpiOrders').textContent = sumOrders;
+      document.getElementById('saKpiOrdersNote').textContent = `${sumDeliv} delivered • AOV ₹${overallAov}`;
+      document.getElementById('saKpiCancelled').textContent = sumCanc;
+      document.getElementById('saKpiCancelNote').textContent = `${cancelRate}% cancel rate`;
+      document.getElementById('saKpiGross').textContent = `₹${sumGross.toLocaleString('en-IN')}`;
+      document.getElementById('saKpiPayNote').textContent = `COD: ₹${sumCod.toLocaleString('en-IN')} • UPI: ₹${sumUpi.toLocaleString('en-IN')}`;
+      document.getElementById('saKpiShopPay').textContent = `₹${sumShopPay.toLocaleString('en-IN')}`;
+      document.getElementById('saKpiProfit').textContent = `₹${sumProfit.toLocaleString('en-IN')}`;
+
+      renderShopAnalysisCharts(list);
+
+      const tbody = document.getElementById('shopAnalysisTableBody');
+      tbody.innerHTML = list.length ? list.map((s, idx) => {
+        const validCount = Math.max(0, s.totalOrders - s.cancelled);
+        const aov = validCount > 0 ? Math.round(s.gross / validCount) : 0;
+        const cRate = s.totalOrders > 0 ? Math.round((s.cancelled / s.totalOrders) * 100) : 0;
+        const topProd = Object.values(s.products).sort((a, b) => b.qty - a.qty)[0];
+        const peakEntry = Object.entries(s.hours).sort((a, b) => b[1] - a[1])[0];
+        const peakLabel = peakEntry ? `${formatIstHourLabel(Number(peakEntry[0]))} (${peakEntry[1]})` : '—';
+        const planBadge = s.plan === 'VIP'
+          ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-black">VIP</span>'
+          : (s.plan === 'TOP_PRIORITY' || s.plan === 'STANDARD')
+            ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">TOP</span>'
+            : s.plan === 'ANALYTICS'
+              ? '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black">ANALYTICS</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">FREE</span>';
+
+        return `
+          <tr onclick="openShopAnalysisDetail('${s.shopId}')" class="hover:bg-slate-50 cursor-pointer">
+            <td class="py-2.5 px-2 font-bold text-slate-400">${idx + 1}</td>
+            <td class="py-2.5 px-2">${formatShopNameHtml(s.shopName)}<div class="text-[10px] text-slate-400 mt-0.5">${s.category}${s.area ? ' • ' + s.area : ''}</div></td>
+            <td class="py-2.5 px-2 text-center">${planBadge}</td>
+            <td class="py-2.5 px-2 text-right font-black text-slate-900">${s.totalOrders}</td>
+            <td class="py-2.5 px-2 text-right whitespace-nowrap"><span class="text-emerald-700 font-bold">${s.delivered}</span> / <span class="text-rose-600 font-bold">${s.cancelled} (${cRate}%)</span></td>
+            <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">₹${s.gross.toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-2 text-right font-bold text-orange-700">₹${s.shopPay.toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-2 text-right font-extrabold text-emerald-700">₹${s.profit.toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-2 text-right font-semibold text-slate-700">₹${aov}</td>
+            <td class="py-2.5 px-2 text-slate-700">${topProd ? `<span class="font-bold">${topProd.name}</span> <span class="text-[10px] text-slate-500">(${topProd.qty})</span>` : '<span class="text-slate-400">—</span>'}</td>
+            <td class="py-2.5 px-2 text-center text-slate-600 font-semibold">${peakLabel}</td>
+            <td class="py-2.5 px-2 text-right"><button class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold">Inspect</button></td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="12" class="py-8 text-center text-slate-400 font-semibold">No shops match the selected filters.</td></tr>';
+    }
+
+    function openShopAnalysisDetail(shopId) {
+      const statusFilter = document.getElementById('saStatusFilter')?.value || 'ALL';
+      const s = buildShopMetricsMap(statusFilter)[shopId];
+      if (!s) return;
+      const validCount = Math.max(0, s.totalOrders - s.cancelled);
+      const aov = validCount > 0 ? Math.round(s.gross / validCount) : 0;
+      const cancelRate = s.totalOrders > 0 ? Math.round((s.cancelled / s.totalOrders) * 100) : 0;
+      const topProducts = Object.values(s.products).sort((a, b) => b.qty - a.qty).slice(0, 10);
+      const topAreas = Object.entries(s.areas).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const peakHours = Object.entries(s.hours).sort((a, b) => b[1] - a[1]).slice(0, 4);
+
+      document.getElementById('histDetailTitle').textContent = `📊 ${s.shopName} — Full Admin Analysis`;
+      document.getElementById('histDetailSub').textContent = `${s.category} • ${s.area || 'Melapalayam'} • Plan: ${s.plan}`;
+      document.getElementById('histDetailBody').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] font-bold text-slate-500 uppercase">Orders</div><div class="text-lg font-black text-slate-900">${s.totalOrders}</div><div class="text-[10px] text-slate-500">${s.delivered} deliv • ${s.cancelled} canc (${cancelRate}%)</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] font-bold text-slate-500 uppercase">Gross Sales</div><div class="text-lg font-black text-slate-900">₹${s.gross.toLocaleString('en-IN')}</div><div class="text-[10px] text-slate-500">Avg Order: ₹${aov}</div></div>
+          <div class="p-3 rounded-xl bg-orange-50 border border-orange-200"><div class="text-[10px] font-bold text-orange-700 uppercase">Give to Shop</div><div class="text-lg font-black text-orange-900">₹${s.shopPay.toLocaleString('en-IN')}</div><div class="text-[10px] text-orange-700">Delivery Fees: ₹${s.deliveryFee.toLocaleString('en-IN')}</div></div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-bold text-emerald-700 uppercase">Our Profit</div><div class="text-lg font-black text-emerald-900">₹${s.profit.toLocaleString('en-IN')}</div><div class="text-[10px] text-emerald-700">COD: ${s.codOrders} (₹${s.codAmt}) • UPI: ${s.upiOrders} (₹${s.upiAmt})</div></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-[11px] font-extrabold text-slate-800 mb-2">🔥 Top Selling Products</div>
+            ${topProducts.length ? topProducts.map((p, i) => `
+              <div class="flex justify-between py-1 border-b border-slate-100 last:border-0">
+                <span class="font-semibold text-slate-800">${i + 1}. ${p.name}</span>
+                <span class="font-bold text-slate-900">${p.qty} qty • ₹${p.revenue.toLocaleString('en-IN')}</span>
+              </div>
+            `).join('') : '<div class="text-slate-400">No product sales in this period.</div>'}
+          </div>
+          <div class="space-y-3">
+            <div class="p-3 rounded-xl border border-slate-200">
+              <div class="text-[11px] font-extrabold text-slate-800 mb-2">⏰ Peak Order Hours (IST)</div>
+              ${peakHours.length ? peakHours.map(([hr, cnt]) => `
+                <div class="flex justify-between py-0.5"><span class="font-semibold">${formatIstHourLabel(Number(hr))}</span><span class="font-bold text-blue-700">${cnt} orders</span></div>
+              `).join('') : '<div class="text-slate-400">No hourly data.</div>'}
+            </div>
+            <div class="p-3 rounded-xl border border-slate-200">
+              <div class="text-[11px] font-extrabold text-slate-800 mb-2">📍 Top Customer Areas</div>
+              ${topAreas.length ? topAreas.map(([ar, cnt]) => `
+                <div class="flex justify-between py-0.5"><span class="font-semibold">${ar}</span><span class="font-bold text-emerald-700">${cnt} orders</span></div>
+              `).join('') : '<div class="text-slate-400">No area data.</div>'}
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40">
+          <div class="text-[11px] font-extrabold text-rose-800 mb-2">❌ Cancelled Orders (${s.cancelledOrders.length})</div>
+          ${s.cancelledOrders.length ? s.cancelledOrders.map(co => `
+            <div class="flex justify-between items-start py-1.5 border-b border-rose-100 last:border-0 text-[11px]">
+              <div>
+                <span class="font-black text-slate-900">${co.orderNumber}</span> • ${co.customerName || 'Customer'}
+                <div class="text-slate-500">${co.itemsSummary || 'Order'}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-bold text-rose-700">₹${co.grandTotal || 0}</div>
+                <div class="text-[10px] text-slate-400">${new Date(co.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+              </div>
+            </div>
+          `).join('') : '<div class="text-slate-500 text-[11px]">No cancelled orders in this filter.</div>'}
+        </div>
+      `;
+      document.getElementById('histDetailModal').classList.remove('hidden');
+    }
+
     if (sessionStorage.getItem('zippo_admin_auth') === 'true') {
       loginGate.classList.add('hidden');
       appShell.classList.remove('hidden');
@@ -2684,4 +3553,5 @@
     }
   </script>
 </body>
+
 </html>

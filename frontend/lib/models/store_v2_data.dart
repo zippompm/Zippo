@@ -71,6 +71,7 @@ class StoreShopItem {
   final DateTime? subscriptionExpiresAt;
   final int offerPushQuota;
   final int offerPushUsed;
+  final Map<String, Map<String, String>> subCategoryTimings;
 
   StoreShopItem({
     required this.shopId,
@@ -93,6 +94,7 @@ class StoreShopItem {
     this.subscriptionExpiresAt,
     this.offerPushQuota = 0,
     this.offerPushUsed = 0,
+    this.subCategoryTimings = const {},
   });
 
   bool get isSubscribed =>
@@ -184,7 +186,64 @@ class StoreShopItem {
     }
   }
 
+  static int _parseTimeMinutes(String timeStr) {
+    if (timeStr.isEmpty) return 0;
+    final clean = timeStr.trim();
+    final isPM = clean.toLowerCase().contains('pm');
+    final isAM = clean.toLowerCase().contains('am');
+    final numPart = clean.replaceAll(RegExp(r'[^\d:]'), '');
+    final parts = numPart.split(':');
+    int h = int.tryParse(parts[0]) ?? 0;
+    int m = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    if (isPM && h < 12) h += 12;
+    if (isAM && h == 12) h = 0;
+    return h * 60 + m;
+  }
+
+  static String _format12Hr(String hhmm) {
+    final mins = _parseTimeMinutes(hhmm);
+    final h24 = (mins ~/ 60) % 24;
+    final m = mins % 60;
+    final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
+    final ampm = h24 >= 12 ? 'PM' : 'AM';
+    return '$h12:${m.toString().padLeft(2, '0')} $ampm';
+  }
+
+  bool isSubCategoryOpen(String subCat) {
+    if (isManuallyClosed) return false;
+    final entry = subCategoryTimings[subCat];
+    if (entry == null) return isOpenNow;
+    final o = entry['openTime'] ?? openTime;
+    final c = entry['closeTime'] ?? closeTime;
+    final ist = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    final currentMinutes = ist.hour * 60 + ist.minute;
+    final openMin = _parseTimeMinutes(o);
+    final closeMin = _parseTimeMinutes(c);
+    if (closeMin >= openMin) {
+      return currentMinutes >= openMin && currentMinutes <= closeMin;
+    }
+    return currentMinutes >= openMin || currentMinutes <= closeMin;
+  }
+
+  String subCategoryHoursLabel(String subCat) {
+    final entry = subCategoryTimings[subCat];
+    final o = entry?['openTime'] ?? openTime;
+    final c = entry?['closeTime'] ?? closeTime;
+    return '${_format12Hr(o)} – ${_format12Hr(c)}';
+  }
+
   factory StoreShopItem.fromJson(Map<String, dynamic> json) {
+    final Map<String, Map<String, String>> parsedTimings = {};
+    if (json['subCategoryTimings'] is Map) {
+      (json['subCategoryTimings'] as Map).forEach((k, v) {
+        if (v is Map) {
+          parsedTimings[k.toString()] = {
+            'openTime': v['openTime']?.toString() ?? '06:00',
+            'closeTime': v['closeTime']?.toString() ?? '21:00',
+          };
+        }
+      });
+    }
     return StoreShopItem(
       shopId: json['shopId']?.toString() ?? json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
@@ -208,6 +267,7 @@ class StoreShopItem {
           : null,
       offerPushQuota: (json['offerPushQuota'] as num?)?.toInt() ?? 0,
       offerPushUsed: (json['offerPushUsed'] as num?)?.toInt() ?? 0,
+      subCategoryTimings: parsedTimings,
     );
   }
 }
@@ -267,7 +327,7 @@ class StoreV2Data {
       'id': 'Grocery',
       'label': 'Groceries',
       'subtitle': 'Cooking Oils, Dal, 30 Eggs Tray',
-      'tag': 'Direct Counter Rate',
+      'tag': 'Fresh & Daily Essentials',
       'imgUrl': 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=400&q=80',
     },
     {
@@ -283,6 +343,8 @@ class StoreV2Data {
 
   static List<StoreShopItem> _buildInitialShops() {
     final List<StoreProduct> chennaiProducts = [];
+    final List<StoreProduct> rkProducts = [];
+    final List<StoreProduct> darbarProducts = [];
     final List<StoreShopItem> shops = [
     // ── RICE SHOPS (3) ────────────────────────────────────────────────────────
     StoreShopItem(
@@ -3130,6 +3192,28 @@ class StoreV2Data {
       ],
     ),
     StoreShopItem(
+      shopId: 'cafe-darbar',
+      name: 'Darbar Cafe (தர்பார் கஃபே)',
+      username: 'darbarcafe',
+      category: 'Cafe',
+      landmark: 'Main Road, Melapalayam',
+      phone: '+91 98421 11218',
+      openTime: '10:00',
+      closeTime: '23:00',
+      hours: '10:00 AM – 11:00 PM',
+      distanceKm: 0.9,
+      rating: '4.8',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795705981/zippo-store/Cafe/Hot_Coffee_and_Tea/cappuccino.jpg',
+      subCategories: const [
+        'Hot Coffee & Tea',
+        'Cold Coffee & Coolers',
+        'Burgers, Sandwiches & Wraps',
+        'Pizza, Pasta & Sides',
+        'Cafe Desserts & Bakes',
+      ],
+      products: darbarProducts,
+    ),
+    StoreShopItem(
       shopId: 'juice-alsaudia',
       name: 'Al Saudia Juice & Shake',
       username: 'alsaudia',
@@ -3908,47 +3992,47 @@ class StoreV2Data {
       products: [
         StoreProduct(
           id: 'taj-par-1',
-          name: 'பரோட்டா (Plain Parotta)',
+          name: 'Plain Parotta (பரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Flaky golden multi-layered crispy South Indian parotta served with piping hot salna.',
-          unitLabel: '1 Piece',
-          price: 13,
+          unitLabel: '2 Pieces Set',
+          price: 30,
           inStock: true,
           imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795540087/zippo-store/Hotel_Menu/Parotta_and_Breads/plain_parotta.jpg',
         ),
         StoreProduct(
           id: 'taj-par-2',
-          name: 'கோதுமை புரோட்டா (Wheat Parotta)',
+          name: 'Wheat Parotta (கோதுமை புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Healthy whole wheat layered parotta prepared on traditional tawa.',
-          unitLabel: '1 Piece',
-          price: 13,
+          unitLabel: '2 Pieces Set',
+          price: 30,
           inStock: true,
           imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795540090/zippo-store/Hotel_Menu/Parotta_and_Breads/wheat_parotta.jpg',
         ),
         StoreProduct(
           id: 'taj-par-3',
-          name: 'ஆயில் வீச்சு புரோட்டா (Oil Veechu Parotta)',
+          name: 'Oil Veechu Parotta (ஆயில் வீச்சு புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Thin stretched crispy handkerchief veechu parotta fried in hot oil.',
-          unitLabel: '1 Piece',
-          price: 15,
+          unitLabel: '2 Pieces Set',
+          price: 30,
           inStock: true,
           imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795540090/zippo-store/Hotel_Menu/Parotta_and_Breads/veechu_parotta.jpg',
         ),
         StoreProduct(
           id: 'taj-par-4',
-          name: 'பொரித்த புரோட்டா (Poricha Parotta)',
+          name: 'Poricha Parotta (பொரித்த புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Deep fried crispy Madurai-style poricha parotta with crunchy crust.',
-          unitLabel: '1 Piece',
-          price: 15,
+          unitLabel: '2 Pieces Set',
+          price: 30,
           inStock: true,
           imgUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795540088/zippo-store/Hotel_Menu/Parotta_and_Breads/poricha_parotta.jpg',
         ),
         StoreProduct(
           id: 'taj-par-5',
-          name: 'டபுள் வீச்சு புரோட்டா (Double Veechu Parotta)',
+          name: 'Double Veechu Parotta (டபுள் வீச்சு புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Large double-folded soft layered veechu parotta.',
           unitLabel: '1 Piece',
@@ -3958,7 +4042,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-par-6',
-          name: 'முட்டை வீச்சு புரோட்டா (Egg Veechu Parotta)',
+          name: 'Egg Veechu Parotta (முட்டை வீச்சு புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Veechu parotta stuffed with spiced beaten egg, onion, and green chillies.',
           unitLabel: '1 Piece',
@@ -3968,7 +4052,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-par-7',
-          name: 'முட்டை சிலோன் புரோட்டா (Egg Ceylon Parotta)',
+          name: 'Egg Ceylon Parotta (முட்டை சிலோன் புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Ceylon style square envelope parotta filled with fluffy egg and spices.',
           unitLabel: '1 Piece',
@@ -3978,7 +4062,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-par-8',
-          name: 'சிக்கன் சிலோன் புரோட்டா (Chicken Ceylon Parotta)',
+          name: 'Chicken Ceylon Parotta (சிக்கன் சிலோன் புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Ceylon parotta stuffed with minced spicy chicken keema and egg.',
           unitLabel: '1 Piece',
@@ -3988,7 +4072,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-par-9',
-          name: 'மட்டன் சிலோன் புரோட்டா (Mutton Ceylon Parotta)',
+          name: 'Mutton Ceylon Parotta (மட்டன் சிலோன் புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Signature royal Ceylon parotta stuffed with juicy minced mutton keema.',
           unitLabel: '1 Piece',
@@ -3998,7 +4082,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-par-10',
-          name: 'முட்டை கொத்து புரோட்டா (Egg Kothu Parotta)',
+          name: 'Egg Kothu Parotta (முட்டை கொத்து புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Shredded parotta chopped on iron griddle with egg, onions, and rich salna.',
           unitLabel: '1 Plate',
@@ -4008,7 +4092,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-par-11',
-          name: 'சிக்கன் கொத்து புரோட்டா (Chicken Kothu Parotta)',
+          name: 'Chicken Kothu Parotta (சிக்கன் கொத்து புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Spicy shredded parotta stir-fried with boneless chicken pieces and curry gravy.',
           unitLabel: '1 Plate',
@@ -4018,7 +4102,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-par-12',
-          name: 'மட்டன் கொத்து புரோட்டா (Mutton Kothu Parotta)',
+          name: 'Mutton Kothu Parotta (மட்டன் கொத்து புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Famous Melapalayam kothu parotta loaded with succulent mutton boti and salna.',
           unitLabel: '1 Plate',
@@ -4028,7 +4112,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-par-13',
-          name: 'பன் புரோட்டா (Bun Parotta Set)',
+          name: 'Bun Parotta Set (பன் புரோட்டா)',
           subCategory: "Parotta & Breads",
           desc: 'Puffy, soft inside and crispy outside butter bun parottas with chicken salna.',
           unitLabel: '2 Pieces Set',
@@ -4038,7 +4122,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-par-14',
-          name: 'சப்பாத்தி செட் (Chapathi Set)',
+          name: 'Chapathi Set (சப்பாத்தி செட்)',
           subCategory: "Parotta & Breads",
           desc: 'Two soft puffed whole wheat tawa chapathis served with vegetable/chicken kurma.',
           unitLabel: '2 Pieces + Kurma',
@@ -4048,7 +4132,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-1',
-          name: 'கல் தோசை (Kal Dosa Set)',
+          name: 'Kal Dosa Set (கல் தோசை)',
           subCategory: "Dosa & Tiffin",
           desc: 'Soft spongy thick homestyle kal dosa pair served with sambar and spicy chutneys.',
           unitLabel: '1 Set (2 Pcs)',
@@ -4058,7 +4142,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-2',
-          name: 'ஸ்பெஷல் தோசை (Special Roast Dosa)',
+          name: 'Special Roast Dosa (ஸ்பெஷல் தோசை)',
           subCategory: "Dosa & Tiffin",
           desc: 'Golden roasted thin crispy crepe made on seasoned cast iron griddle.',
           unitLabel: '1 Dosa',
@@ -4068,7 +4152,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-3',
-          name: 'ரோஸ்ட் தோசை (Crispy Roast Dosa)',
+          name: 'Crispy Roast Dosa (ரோஸ்ட் தோசை)',
           subCategory: "Dosa & Tiffin",
           desc: 'Crispy paper thin roast dosa served with chicken salna and coconut chutney.',
           unitLabel: '1 Dosa',
@@ -4078,7 +4162,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-4',
-          name: 'நெய் ரோஸ்ட் தோசை (Ghee Roast Dosa)',
+          name: 'Ghee Roast Dosa (நெய் ரோஸ்ட் தோசை)',
           subCategory: "Dosa & Tiffin",
           desc: 'Fragrant pure cow ghee smeared crispy golden roast dosa.',
           unitLabel: '1 Dosa',
@@ -4088,7 +4172,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-5',
-          name: 'முட்டை கல் தோசை (Egg Kal Dosa)',
+          name: 'Egg Kal Dosa (முட்டை கல் தோசை)',
           subCategory: "Dosa & Tiffin",
           desc: 'Thick spongy kal dosa topped with seasoned beaten egg and pepper.',
           unitLabel: '1 Dosa',
@@ -4098,7 +4182,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-6',
-          name: 'ஸ்பெஷல் முட்டை தோசை (Special Egg Dosa)',
+          name: 'Special Egg Dosa (ஸ்பெஷல் முட்டை தோசை)',
           subCategory: "Dosa & Tiffin",
           desc: 'Crispy roast dosa layered with double egg, onions, coriander, and curry spices.',
           unitLabel: '1 Dosa',
@@ -4108,7 +4192,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-7',
-          name: 'ஆனியன் கல் தோசை (Onion Kal Dosa)',
+          name: 'Onion Kal Dosa (ஆனியன் கல் தோசை)',
           subCategory: "Dosa & Tiffin",
           desc: 'Soft kal dosa topped with caramelized chopped shallots and green chillies.',
           unitLabel: '1 Dosa',
@@ -4118,7 +4202,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-8',
-          name: 'ஆனியன் ஸ்பெஷல் தோசை (Onion Special Dosa)',
+          name: 'Onion Special Dosa (ஆனியன் ஸ்பெஷல் தோசை)',
           subCategory: "Dosa & Tiffin",
           desc: 'Crispy roasted golden dosa generously filled with roasted crunchy onions.',
           unitLabel: '1 Dosa',
@@ -4128,7 +4212,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-9',
-          name: 'இட்லி செட் (Idli Set)',
+          name: 'Idli Set (இட்லி செட்)',
           subCategory: "Dosa & Tiffin",
           desc: 'Three steaming hot fluffy rice idlis served with sambar and spicy chutneys.',
           unitLabel: '3 Pieces Set',
@@ -4138,7 +4222,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-10',
-          name: 'இடியாப்பம் செட் (Idiyappam Set)',
+          name: 'Idiyappam Set (இடியாப்பம் செட்)',
           subCategory: "Dosa & Tiffin",
           desc: 'Soft string hoppers served with rich coconut milk / spicy vegetable kurma.',
           unitLabel: '3 Pieces + Kurma',
@@ -4148,7 +4232,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-11',
-          name: 'பூரி மசாலா (Poori Masala Set)',
+          name: 'Poori Masala Set (பூரி மசாலா)',
           subCategory: "Dosa & Tiffin",
           desc: 'Two golden puffy fried wheat pooris served with spiced potato masala.',
           unitLabel: '2 Pieces + Masala',
@@ -4158,7 +4242,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-dos-12',
-          name: 'பொங்கல் வடை காம்போ (Pongal Vada Combo)',
+          name: 'Pongal Vada Combo (பொங்கல் வடை காம்போ)',
           subCategory: "Dosa & Tiffin",
           desc: 'Traditional ghee ven pongal served with crispy medu vada, sambar and chutneys.',
           unitLabel: '1 Plate + 1 Vada',
@@ -4178,7 +4262,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-fr-2',
-          name: 'சிக்கன் ஃப்ரைடு ரைஸ் (Chicken Fried Rice)',
+          name: 'Chicken Fried Rice (சிக்கன் ஃப்ரைடு ரைஸ்)',
           subCategory: "Fried Rice & Noodles",
           desc: 'Wok-tossed aromatic rice with juicy fried chicken bites, eggs, and pepper seasoning.',
           unitLabel: '1 Full Plate',
@@ -4198,7 +4282,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-fr-4',
-          name: 'சிக்கன் நூடுல்ஸ் (Chicken Noodles)',
+          name: 'Chicken Noodles (சிக்கன் நூடுல்ஸ்)',
           subCategory: "Fried Rice & Noodles",
           desc: 'Sizzling noodles wok-fried with tender chicken strips, scrambled egg, and fiery spices.',
           unitLabel: '1 Full Plate',
@@ -4208,7 +4292,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-fr-5',
-          name: 'சிக்கன் பிரியாணி (Taj Special Chicken Biryani)',
+          name: 'Taj Special Chicken Biryani (சிக்கன் பிரியாணி)',
           subCategory: "Fried Rice & Noodles",
           desc: 'Fragrant Seeraga Samba dum biryani cooked with tender chicken, boiled egg, raitha & dalcha.',
           unitLabel: '1 Plate (750g)',
@@ -4218,7 +4302,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-fr-6',
-          name: 'மட்டன் தம் பிரியாணி (Mutton Dum Biryani)',
+          name: 'Mutton Dum Biryani (மட்டன் தம் பிரியாணி)',
           subCategory: "Fried Rice & Noodles",
           desc: 'Traditional wood-fired Melapalayam mutton dum biryani with juicy tender meat.',
           unitLabel: '1 Plate (750g)',
@@ -4228,7 +4312,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-fr-7',
-          name: 'தென்னிந்திய சாப்பாடு (South Indian Non-Veg Meals)',
+          name: 'South Indian Non-Veg Meals (தென்னிந்திய சாப்பாடு)',
           subCategory: "Fried Rice & Noodles",
           desc: 'Full carrier meals with steaming rice, chicken gravy, mutton salna, rasam, kootu & appalam.',
           unitLabel: '1 Full Meals',
@@ -4238,7 +4322,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-grv-1',
-          name: 'செட்டிநாடு சிக்கன் (Chettinad Chicken)',
+          name: 'Chettinad Chicken (செட்டிநாடு சிக்கன்)',
           subCategory: "Gravies & Curries",
           desc: 'Spicy aromatic village style chicken curry prepared with freshly roasted Chettinad spices.',
           unitLabel: '1 Bowl (250g)',
@@ -4248,7 +4332,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-grv-2',
-          name: 'பட்டர் சிக்கன் (Butter Chicken)',
+          name: 'Butter Chicken (பட்டர் சிக்கன்)',
           subCategory: "Gravies & Curries",
           desc: 'Mild, creamy, buttery tomato-cashew gravy with roasted tender chicken pieces.',
           unitLabel: '1 Bowl (250g)',
@@ -4258,7 +4342,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-grv-3',
-          name: 'பெப்பர் சிக்கன் கிரேவி (Pepper Chicken Gravy)',
+          name: 'Pepper Chicken Gravy (பெப்பர் சிக்கன் கிரேவி)',
           subCategory: "Gravies & Curries",
           desc: 'Fiery black pepper infused thick chicken gravy simmered with shallots and curry leaves.',
           unitLabel: '1 Bowl (250g)',
@@ -4268,7 +4352,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-grv-4',
-          name: 'கார்லிக் சிக்கன் கிரேவி (Garlic Chicken Gravy)',
+          name: 'Garlic Chicken Gravy (கார்லிக் சிக்கன் கிரேவி)',
           subCategory: "Gravies & Curries",
           desc: 'Savory sautéed garlic cloves and tender chicken chunks in rich red gravy.',
           unitLabel: '1 Bowl (250g)',
@@ -4278,7 +4362,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-grv-5',
-          name: 'சில்லி சிக்கன் கிரேவி (Chilli Chicken Gravy)',
+          name: 'Chilli Chicken Gravy (சில்லி சிக்கன் கிரேவி)',
           subCategory: "Gravies & Curries",
           desc: 'Indo-Chinese style tender chicken tossed with capsicum, onions, and spicy dark sauce.',
           unitLabel: '1 Bowl (250g)',
@@ -4288,7 +4372,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-grv-6',
-          name: 'கடாய் சிக்கன் (Kadai Chicken Gravy)',
+          name: 'Kadai Chicken Gravy (கடாய் சிக்கன்)',
           subCategory: "Gravies & Curries",
           desc: 'Wok-cooked chicken with bell peppers, tomatoes, and freshly ground coriander-cumin masala.',
           unitLabel: '1 Bowl (250g)',
@@ -4298,7 +4382,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-grv-7',
-          name: 'மட்டன் சுக்கா (Mutton Chukka Gravy)',
+          name: 'Mutton Chukka Gravy (மட்டன் சுக்கா)',
           subCategory: "Gravies & Curries",
           desc: 'Melapalayam authentic tender mutton dry-roast simmered in rich pepper curry.',
           unitLabel: '1 Bowl (200g)',
@@ -4308,7 +4392,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-str-1',
-          name: 'சிக்கன் 65 (Chicken 65 with Bone)',
+          name: 'Chicken 65 with Bone (சிக்கன் 65)',
           subCategory: "Starters & Grill",
           desc: 'Deep-fried spicy crispy marinated bone-in chicken with curry leaf tempering.',
           unitLabel: '1 Plate (100g)',
@@ -4318,7 +4402,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-str-2',
-          name: 'போன்லெஸ் சிக்கன் 65 (Chicken 65 Boneless)',
+          name: 'Chicken 65 Boneless (போன்லெஸ் சிக்கன் 65)',
           subCategory: "Starters & Grill",
           desc: 'Bite-sized tender boneless chicken nuggets fried crisp with signature spices.',
           unitLabel: '1 Plate (100g)',
@@ -4328,7 +4412,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-str-3',
-          name: 'சிக்கன் லாலிபப் (Chicken Lollipop)',
+          name: 'Chicken Lollipop (சிக்கன் லாலிபப்)',
           subCategory: "Starters & Grill",
           desc: 'Crispy fried French-trimmed chicken wings tossed in zesty schezwan dip.',
           unitLabel: '4 Pieces',
@@ -4338,7 +4422,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-str-4',
-          name: 'காடை ப்ரை (Kadai Fry / Quail Roast)',
+          name: 'Kadai Fry / Quail Roast (காடை ப்ரை)',
           subCategory: "Starters & Grill",
           desc: 'Whole farm-fresh Japanese quail marinated in village spices and deep fried.',
           unitLabel: '1 Full Bird',
@@ -4348,7 +4432,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-str-5',
-          name: 'கிரில் சிக்கன் (Grill Chicken - Quarter)',
+          name: 'Grill Chicken - Quarter (கிரில் சிக்கன்)',
           subCategory: "Starters & Grill",
           desc: 'Slow charcoal grilled juicy chicken infused with Lebanese garlic spices.',
           unitLabel: 'Quarter Piece',
@@ -4358,7 +4442,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-str-6',
-          name: 'தந்தூரி சிக்கன் (Tandoori Chicken - Quarter)',
+          name: 'Tandoori Chicken - Quarter (தந்தூரி சிக்கன்)',
           subCategory: "Starters & Grill",
           desc: 'Clay oven roasted chicken leg marinated in Greek yogurt and Kashmiri chilli.',
           unitLabel: 'Quarter Piece',
@@ -4368,7 +4452,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-str-7',
-          name: 'பீப் சுக்கா (Beef Chukka Fry)',
+          name: 'Beef Chukka Fry (பீப் சுக்கா)',
           subCategory: "Starters & Grill",
           desc: 'Tender beef chunks pan-roasted with caramelized shallots, coconut slivers, and pepper.',
           unitLabel: '1 Plate (150g)',
@@ -4378,7 +4462,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-str-8',
-          name: 'ஷவர்மா ரோல் (Taj Special Shawarma Roll)',
+          name: 'Taj Special Shawarma Roll (ஷவர்மா ரோல்)',
           subCategory: "Starters & Grill",
           desc: 'Rotisserie carved succulent chicken rolled in soft pita with toum garlic dip.',
           unitLabel: '1 Roll',
@@ -4388,7 +4472,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-egg-1',
-          name: 'ஆம்லெட் (Single Egg Omelette)',
+          name: 'Single Egg Omelette (ஆம்லெட்)',
           subCategory: "Egg Specials",
           desc: 'Farm egg beaten with chopped shallots, green chillies, and cracked black pepper.',
           unitLabel: '1 Egg',
@@ -4398,7 +4482,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-egg-2',
-          name: 'ஆப்பாயில் (Half Boil)',
+          name: 'Half Boil (ஆப்பாயில்)',
           subCategory: "Egg Specials",
           desc: 'Sunny side up runny egg yolk seasoned with rock salt and crushed pepper.',
           unitLabel: '1 Egg',
@@ -4408,7 +4492,7 @@ class StoreV2Data {
         ),
         StoreProduct(
           id: 'taj-egg-3',
-          name: 'கலக்கி (Melai Special Kalakki)',
+          name: 'Melai Special Kalakki (கலக்கி)',
           subCategory: "Egg Specials",
           desc: 'Authentic Madurai-style semi-cooked custard soft egg folded with rich mutton salna.',
           unitLabel: '1 Egg with Salna',
@@ -4478,39 +4562,16 @@ class StoreV2Data {
       distanceKm: 1.0,
       rating: '4.6',
       coverUrl: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=900&q=80',
-      subCategories: ['Afternoon Meals', 'Evening Tiffin'],
-      products: [
-        StoreProduct(
-          id: 'p-rk-1',
-          name: 'Full South Indian Meals (Carrier Pack)',
-          subCategory: 'Afternoon Meals',
-          desc: 'Steamed rice, sambar, rasam, kootu, poriyal, appalam, curd.',
-          unitLabel: 'Carrier Pack',
-          price: 90,
-          inStock: true,
-          imgUrl: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=800&q=80',
-        ),
-        StoreProduct(
-          id: 'p-rk-2',
-          name: 'Fish Curry Meals (Nellai Meen)',
-          subCategory: 'Afternoon Meals',
-          desc: 'White rice served with spicy river fish tamarind curry.',
-          unitLabel: 'Carrier Pack',
-          price: 130,
-          inStock: true,
-          imgUrl: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80',
-        ),
-        StoreProduct(
-          id: 'p-rk-3',
-          name: 'Parotta & Salna Set (3 Pcs)',
-          subCategory: 'Evening Tiffin',
-          desc: 'Crispy flaky hot parottas served with vegetable salna.',
-          unitLabel: '3 Pcs Set',
-          price: 40,
-          inStock: true,
-          imgUrl: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80',
-        ),
+      subCategories: const [
+        'Parotta & Breads',
+        'Dosa & Tiffin',
+        'Fried Rice & Noodles',
+        'Gravies & Curries',
+        'Starters & Grill',
+        'Egg Specials',
+        'Afternoon Meals',
       ],
+      products: rkProducts,
     ),
 
     // ── GROCERY (3) ───────────────────────────────────────────────────────────
@@ -5198,6 +5259,64 @@ class StoreV2Data {
       seenilala.products.map(
         (p) => StoreProduct(
           id: p.id.replaceFirst('see-', 'chp-'),
+          name: p.name,
+          subCategory: p.subCategory,
+          desc: p.desc,
+          unitLabel: p.unitLabel,
+          price: p.price,
+          userPrice: p.userPrice,
+          weightSplit: p.weightSplit,
+          isHeavy: p.isHeavy,
+          inStock: p.inStock,
+          imgUrl: p.imgUrl,
+        ),
+      ),
+    );
+    final taj = shops.firstWhere((s) => s.shopId == 'hotel-taj');
+    rkProducts.addAll(
+      taj.products.map(
+        (p) => StoreProduct(
+          id: p.id.replaceFirst('taj-', 'rk-'),
+          name: p.name,
+          subCategory: p.subCategory,
+          desc: p.desc,
+          unitLabel: p.unitLabel,
+          price: p.price,
+          userPrice: p.userPrice,
+          weightSplit: p.weightSplit,
+          isHeavy: p.isHeavy,
+          inStock: p.inStock,
+          imgUrl: p.imgUrl,
+        ),
+      ),
+    );
+    rkProducts.addAll([
+      StoreProduct(
+        id: 'p-rk-1',
+        name: 'Full South Indian Meals (Carrier Pack)',
+        subCategory: 'Afternoon Meals',
+        desc: 'Steamed rice, sambar, rasam, kootu, poriyal, appalam, curd.',
+        unitLabel: 'Carrier Pack',
+        price: 90,
+        inStock: true,
+        imgUrl: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=800&q=80',
+      ),
+      StoreProduct(
+        id: 'p-rk-2',
+        name: 'Fish Curry Meals (Nellai Meen)',
+        subCategory: 'Afternoon Meals',
+        desc: 'White rice served with spicy river fish tamarind curry.',
+        unitLabel: 'Carrier Pack',
+        price: 130,
+        inStock: true,
+        imgUrl: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80',
+      ),
+    ]);
+    final lazzy = shops.firstWhere((s) => s.shopId == 'cafe-lazzy');
+    darbarProducts.addAll(
+      lazzy.products.map(
+        (p) => StoreProduct(
+          id: p.id.replaceFirst('laz-', 'dar-'),
           name: p.name,
           subCategory: p.subCategory,
           desc: p.desc,
