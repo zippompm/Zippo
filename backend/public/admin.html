@@ -1056,7 +1056,7 @@
               class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div id="editShopTopTimingsRow" class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-600 mb-1">Open Time (HH:MM)</label>
             <input id="editShopOpen" type="text"
@@ -2157,6 +2157,8 @@
       document.getElementById('editShopStopped').checked = !!shop.isManuallyClosed;
 
       const isMeat = shop.shopId === 'common-fresh-meat' || shop.category === 'Fresh Meat';
+      const topTimeRow = document.getElementById('editShopTopTimingsRow');
+      if (topTimeRow) topTimeRow.classList.toggle('hidden', isMeat);
       const meatBox = document.getElementById('editMeatTimingsBox');
       if (meatBox) {
         meatBox.classList.toggle('hidden', !isMeat);
@@ -2195,24 +2197,29 @@
       };
       const meatBox = document.getElementById('editMeatTimingsBox');
       if (meatBox && !meatBox.classList.contains('hidden')) {
+        const normT = (val, def) => (val || def).trim().replace(/\./g, ':');
         payload.subCategoryTimings = {
           Chicken: {
-            openTime: document.getElementById('meatOpen_Chicken').value.trim() || '06:00',
-            closeTime: document.getElementById('meatClose_Chicken').value.trim() || '21:00',
+            openTime: normT(document.getElementById('meatOpen_Chicken').value, '06:00'),
+            closeTime: normT(document.getElementById('meatClose_Chicken').value, '21:00'),
           },
           Mutton: {
-            openTime: document.getElementById('meatOpen_Mutton').value.trim() || '06:00',
-            closeTime: document.getElementById('meatClose_Mutton').value.trim() || '13:00',
+            openTime: normT(document.getElementById('meatOpen_Mutton').value, '06:00'),
+            closeTime: normT(document.getElementById('meatClose_Mutton').value, '13:00'),
           },
           Fish: {
-            openTime: document.getElementById('meatOpen_Fish').value.trim() || '07:00',
-            closeTime: document.getElementById('meatClose_Fish').value.trim() || '19:00',
+            openTime: normT(document.getElementById('meatOpen_Fish').value, '07:00'),
+            closeTime: normT(document.getElementById('meatClose_Fish').value, '19:00'),
           },
           Beef: {
-            openTime: document.getElementById('meatOpen_Beef').value.trim() || '06:00',
-            closeTime: document.getElementById('meatClose_Beef').value.trim() || '14:00',
+            openTime: normT(document.getElementById('meatOpen_Beef').value, '06:00'),
+            closeTime: normT(document.getElementById('meatClose_Beef').value, '14:00'),
           },
         };
+        const opens = Object.values(payload.subCategoryTimings).map(t => t.openTime).sort();
+        const closes = Object.values(payload.subCategoryTimings).map(t => t.closeTime).sort();
+        payload.openTime = opens[0];
+        payload.closeTime = closes[closes.length - 1];
       }
       try {
         const res = await fetch(`${getApiBase()}/admin/shops/${shopId}`, {
@@ -2320,6 +2327,21 @@
         const shopP = Number(p.price) || 0;
         const userP = (p.userPrice !== undefined && p.userPrice !== null) ? Number(p.userPrice) : calcUserPrice(shopP);
         const diff = userP - shopP;
+        const variantsHtml = (Array.isArray(p.variants) && p.variants.length)
+          ? `<div class="w-full mt-2 pl-3 border-l-2 border-orange-200 flex flex-wrap gap-2">
+              ${p.variants.map((v, vi) => {
+                const vp = Number(v.price) || 0;
+                const vup = (v.userPrice !== undefined && v.userPrice !== null) ? Number(v.userPrice) : calcUserPrice(vp);
+                return `
+                  <div class="flex items-center gap-1 bg-orange-50/50 px-2 py-1 rounded-lg border border-orange-100">
+                    <span class="text-[10px] font-extrabold text-slate-700">${v.label}:</span>
+                    <input id="varPrice_${p.id}_${vi}" data-var-label="${v.label}" type="number" value="${vp}" oninput="document.getElementById('varUser_${p.id}_${vi}').value = calcUserPrice(this.value)" class="w-12 px-1 py-0.5 rounded border border-slate-300 bg-white text-[10px] font-bold text-slate-900" title="Shop ₹" />
+                    <span class="text-[9px] text-slate-400">→</span>
+                    <input id="varUser_${p.id}_${vi}" type="number" value="${vup}" class="w-12 px-1 py-0.5 rounded border border-orange-300 bg-white text-[10px] font-extrabold text-orange-800" title="User ₹" />
+                  </div>`;
+              }).join('')}
+            </div>`
+          : '';
         return `
         <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="min-w-[180px] flex-1">
@@ -2342,6 +2364,7 @@
             </button>
             <button onclick="deleteProductAdmin('${shop.shopId}', '${p.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">🗑</button>
           </div>
+          ${variantsHtml}
         </div>
       `;
       }).join('');
@@ -2350,11 +2373,24 @@
     async function saveProductPrice(shopId, productId) {
       const price = Number(document.getElementById(`price_${productId}`).value);
       const userPrice = Number(document.getElementById(`userPrice_${productId}`).value);
+      const varInputs = document.querySelectorAll(`[id^="varPrice_${productId}_"]`);
+      const variants = [];
+      varInputs.forEach((inp, idx) => {
+        const label = inp.getAttribute('data-var-label');
+        const vUserEl = document.getElementById(`varUser_${productId}_${idx}`);
+        if (label) {
+          variants.push({
+            label,
+            price: Number(inp.value) || 0,
+            userPrice: vUserEl ? Number(vUserEl.value) : undefined,
+          });
+        }
+      });
       try {
         const res = await fetch(`${getApiBase()}/store/shops/${shopId}/products/${productId}/price`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ price, userPrice }),
+          body: JSON.stringify({ price, userPrice, ...(variants.length ? { variants } : {}) }),
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.message || 'Failed');

@@ -38,6 +38,16 @@ const storeProductSchema = new mongoose.Schema({
     type: Boolean,
     default: false, // If true, enables 100g, 250g, 500g, 1kg auto proportional prices
   },
+  variants: {
+    type: [
+      {
+        label: { type: String, required: true, trim: true },
+        price: { type: Number, required: true, min: 0 },
+        userPrice: { type: Number, min: 0, default: null },
+      },
+    ],
+    default: [],
+  },
   isHeavy: {
     type: Boolean,
     default: false, // E.g. 25kg rice bags trigger +₹15 heavy load fee

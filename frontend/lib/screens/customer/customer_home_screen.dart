@@ -6958,7 +6958,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               ),
                             ),
                             Text(
-                              'Melapalayam Stores • 0% Markup Guarantee',
+                              'Melapalayam Partner Stores',
                               style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
                             ),
                           ],
@@ -7129,10 +7129,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Text(
                 '${categoryShops.length} Partner ${categoryShops.length == 1 ? "Store" : "Stores"}',
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-              ),
-              const Text(
-                '0% Markup • Direct Price',
-                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
               ),
             ],
           ),
@@ -7350,10 +7346,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 '🥩 Fresh Meat Market (4 Choices)',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF9A3412)),
               ),
-              Text(
-                'Halal • Daily Fresh',
-                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
-              ),
             ],
           ),
         ),
@@ -7540,10 +7532,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Text(
                 '📚 Stationery & Xerox (4 Categories)',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-              ),
-              Text(
-                'School & Office',
-                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
               ),
             ],
           ),
@@ -7934,7 +7922,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
                 SizedBox(height: 1),
                 Text(
-                  'Melapalayam Partner Stores & Markets • 0% Markup',
+                  'Melapalayam Partner Stores & Markets',
                   style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                 ),
               ],
@@ -8084,7 +8072,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Top Picks • Direct Counter Rate',
+                    'Top Picks in Melapalayam',
                     style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                   ),
                 ],
@@ -8197,56 +8185,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         else
           ...filteredShops.map((shop) => _buildStoreCardItem(shop)),
 
-        const SizedBox(height: 14),
-
-        // Direct Shop Price Guarantee Banner
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.08),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text('⚡', style: TextStyle(fontSize: 18)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Direct Shop Price Guarantee',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFFB923C)),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'You pay exact counter price. We deliver within 15 minutes across Melapalayam.',
-                      style: TextStyle(fontSize: 10, color: Color(0xFFCBD5E1)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -8911,10 +8850,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
               ],
             ),
-            const Text(
-              '0% Markup',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
-            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -9107,15 +9042,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               Text(shop.hours.isNotEmpty ? shop.hours : '${shop.openTime} – ${shop.closeTime}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
                             ],
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF7ED),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFFFEDD5)),
-                            ),
-                            child: const Text('Direct Counter Price', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
-                          ),
                         ],
                       ),
                     ),
@@ -9134,7 +9060,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       (s) => s.shopId == _storeSelectedShopId,
       orElse: () => _storeShops.first,
     );
-    final isOpen = shop.isOpenNow;
+    // When Fresh Meat is opened with no specific type selected & no search query,
+    // show the 4 Meat choices (Chicken, Mutton, Fish, Beef) first with their individual timings.
+    if (shop.shopId == 'common-fresh-meat' &&
+        _freshMeatSelectedType == null &&
+        _storeSearchQuery.isEmpty) {
+      return _buildFreshMeatThreeChoiceView(shop);
+    }
+
+    final isOpen = (shop.shopId == 'common-fresh-meat' && _freshMeatSelectedType != null)
+        ? shop.isSubCategoryOpen(_freshMeatSelectedType!)
+        : shop.isOpenNow;
 
     var products = shop.products;
 
@@ -9297,8 +9233,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 // Products inside sub-category
                 ...prods.map((prod) {
                   final isWeightSplit = prod.weightSplit;
-                  final selectedWeight = isWeightSplit ? (_storeSelectedWeights[prod.id] ?? '1kg') : 'std';
-                  final activePrice = isWeightSplit ? _calculateSplitPrice(prod.userPrice, selectedWeight) : prod.userPrice;
+                  final hasVariants = !isWeightSplit && prod.variants.isNotEmpty;
+                  final selectedWeight = isWeightSplit
+                      ? (_storeSelectedWeights[prod.id] ?? '1kg')
+                      : (hasVariants
+                          ? (_storeSelectedWeights[prod.id] ?? prod.variants.first.label)
+                          : 'std');
+                  final activePrice = isWeightSplit
+                      ? _calculateSplitPrice(prod.userPrice, selectedWeight)
+                      : (hasVariants
+                          ? prod.variants
+                              .firstWhere((v) => v.label == selectedWeight, orElse: () => prod.variants.first)
+                              .userPrice
+                          : prod.userPrice);
                   final cartKey = '${prod.id}__$selectedWeight';
                   final inCartQty = (_storeCartShopId == shop.shopId && _storeCartItems.containsKey(cartKey))
                       ? (_storeCartItems[cartKey]!['qty'] as int)
@@ -9537,6 +9484,50 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 ],
                               ),
 
+                              // Product Variants (Ruled/Unruled, Size, Color, Brand)
+                              if (hasVariants) ...[
+                                const SizedBox(height: 10),
+                                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Select Option:',
+                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8)),
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: prod.variants.map((v) {
+                                    final isVSelected = selectedWeight == v.label;
+                                    return GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          _storeSelectedWeights[prod.id] = v.label;
+                                        });
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: isVSelected ? const Color(0xFFFC8019) : const Color(0xFFF8FAFC),
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: isVSelected ? const Color(0xFFEA580C) : const Color(0xFFE2E8F0),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '${v.label} • ₹${v.userPrice}',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: isVSelected ? Colors.white : const Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+
                               // Bakery Weight Split Options: 100g, 250g, 500g, 1kg
                               if (isWeightSplit) ...[
                                 const SizedBox(height: 10),
@@ -9697,150 +9688,40 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // Fresh Meat 3 Choices View (Chicken, Mutton, Fish)
+  // Fresh Meat 4 Choices View (Chicken, Mutton, Fish, Beef)
   Widget _buildFreshMeatThreeChoiceView(StoreShopItem shop) {
-    final isOpen = shop.isOpenNow;
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 100),
       children: [
-        // Shop Header Card
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: GestureDetector(
+            onTap: () {
+              setState(() {
+                _storeSelectedShopId = null;
+                _freshMeatSelectedType = null;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                    child: SizedBox(
-                      height: 140,
-                      width: double.infinity,
-                      child: _buildSmartImage(
-                        shop.coverUrl,
-                        fit: BoxFit.cover,
-                        fallback: Container(color: const Color(0xFF0F172A)),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    height: 140,
-                    decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withOpacity(0.3),
-                          Colors.black.withOpacity(0.85),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Back Button
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _storeSelectedShopId = null;
-                          _freshMeatSelectedType = null;
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.92),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(Icons.arrow_back_rounded, size: 14, color: Color(0xFF0F172A)),
-                            SizedBox(width: 4),
-                            Text('All Stores', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Open / Closed Badge
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: isOpen ? const Color(0xFF22C55E) : const Color(0xFFDC2626),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        isOpen ? 'OPEN NOW' : 'CLOSED (Opens ${shop.openTime})',
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white),
-                      ),
-                    ),
-                  ),
-                  // Bottom Shop Name & Category
-                  Positioned(
-                    bottom: 10,
-                    left: 12,
-                    right: 12,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.4),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text('FRESH MEAT MARKET', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFFB923C))),
-                        ),
-                        const SizedBox(height: 2),
-                        _buildShopNameSplit(
-                          shop.name,
-                          engStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
-                        ),
-                        Text(
-                          '📍 ${shop.landmark} • ⏰ ${shop.hours.isNotEmpty ? shop.hours : "${shop.openTime} – ${shop.closeTime}"}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 10.5, color: Colors.white.withOpacity(0.9)),
-                        ),
-                      ],
-                    ),
-                  ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Icon(Icons.arrow_back_rounded, size: 14, color: Color(0xFF0F172A)),
+                  SizedBox(width: 4),
+                  Text('All Stores', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                 ],
               ),
-              // Trust Strip
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Text('✓ 100% Halal Cut (Direct Bazaar Rates)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
-                    Text('15-Min Delivery', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
 
         // Section Prompt Banner
         Container(
@@ -10038,25 +9919,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   bottom: 8,
                   left: 12,
                   right: 12,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.95),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          rate,
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
                   ),
                 ),
               ],
@@ -10439,7 +10306,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 _storeCartShopName ?? 'Store Cart',
                                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                               ),
-                              const Text('Direct Shop Counter Pricing', style: TextStyle(fontSize: 10.5, color: Color(0xFF15803D), fontWeight: FontWeight.bold)),
                             ],
                           ),
                         ],

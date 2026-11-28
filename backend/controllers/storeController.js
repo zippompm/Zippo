@@ -151,10 +151,10 @@ function getISTDate() {
   return new Date(utc + 3600000 * 5.5);
 }
 
-// Helper: Parse HH:mm or HH:mm AM/PM to minutes from midnight
+// Helper: Parse HH:mm (or HH.mm) or HH:mm AM/PM to minutes from midnight
 function parseTimeToMinutes(timeStr) {
   if (!timeStr) return 0;
-  const clean = timeStr.trim();
+  const clean = String(timeStr).trim().replace(/\./g, ':');
   const isPM = /pm/i.test(clean);
   const isAM = /am/i.test(clean);
   const numPart = clean.replace(/[^\d:]/g, '');
@@ -166,25 +166,37 @@ function parseTimeToMinutes(timeStr) {
   return h * 60 + m;
 }
 
+function isWindowOpenNow(openStr, closeStr, currentMinutes) {
+  const openMinutes = parseTimeToMinutes(openStr);
+  const closeMinutes = parseTimeToMinutes(closeStr);
+  if (closeMinutes >= openMinutes) {
+    return currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
+  }
+  return currentMinutes >= openMinutes || currentMinutes <= closeMinutes;
+}
+
 // Helper: Check whether a shop is currently open in IST
 function checkIsShopOpen(shop) {
   if (shop.isManuallyClosed) return false;
-  if (!shop.openTime || !shop.closeTime) return true;
-
   const ist = getISTDate();
   const currentMinutes = ist.getHours() * 60 + ist.getMinutes();
-  const openMinutes = parseTimeToMinutes(shop.openTime);
-  const closeMinutes = parseTimeToMinutes(shop.closeTime);
 
-  if (closeMinutes >= openMinutes) {
-    return currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
-  } else {
-    // Spans past midnight (e.g. 18:00 to 02:00)
-    return currentMinutes >= openMinutes || currentMinutes <= closeMinutes;
+  // Category-wise timings (e.g. Fresh Meat: Chicken, Mutton, Fish, Beef) take precedence over top single open/close
+  if (shop.subCategoryTimings && typeof shop.subCategoryTimings === 'object') {
+    const entries = shop.subCategoryTimings instanceof Map
+      ? Array.from(shop.subCategoryTimings.values())
+      : Object.values(shop.subCategoryTimings);
+    const validEntries = entries.filter((e) => e && e.openTime && e.closeTime);
+    if (validEntries.length > 0) {
+      return validEntries.some((e) => isWindowOpenNow(e.openTime, e.closeTime, currentMinutes));
+    }
   }
+
+  if (!shop.openTime || !shop.closeTime) return true;
+  return isWindowOpenNow(shop.openTime, shop.closeTime, currentMinutes);
 }
 
-// Helper: Ensure every product in a shop object has resolved userPrice
+// Helper: Ensure every product in a shop object has resolved userPrice (and variant userPrices)
 function enrichShopProductsWithUserPrice(shop) {
   if (!shop) return shop;
   return {
@@ -192,6 +204,12 @@ function enrichShopProductsWithUserPrice(shop) {
     products: (shop.products || []).map((prod) => ({
       ...prod,
       userPrice: resolveUserPrice(prod),
+      variants: Array.isArray(prod.variants)
+        ? prod.variants.map((v) => ({
+            ...v,
+            userPrice: resolveUserPrice(v),
+          }))
+        : [],
     })),
   };
 }
@@ -263,9 +281,40 @@ async function syncExpiredSubscriptions() {
   } catch (_) {}
 }
 
+let stationeryCatalogSynced = false;
+async function syncStationeryCatalogIfNeeded() {
+  if (stationeryCatalogSynced) return;
+  stationeryCatalogSynced = true;
+  try {
+    const shop = await StoreShop.findOne({ shopId: 'common-stationary' }).lean();
+    if (!shop || !Array.isArray(shop.products)) return;
+    const nb1 = shop.products.find((p) => p.productId === 'stat-nb-1');
+    const needsSync =
+      !nb1 ||
+      /classmate/i.test(nb1.name || '') ||
+      !Array.isArray(nb1.variants) ||
+      nb1.variants.length === 0;
+    if (!needsSync) return;
+
+    const { shopsData } = require('../seedStore');
+    const seedStationery = shopsData.find((s) => s.shopId === 'common-stationary');
+    if (seedStationery && Array.isArray(seedStationery.products)) {
+      await StoreShop.updateOne(
+        { shopId: 'common-stationary' },
+        { $set: { products: seedStationery.products } }
+      );
+      cacheManager.delPrefix('store_shop');
+    }
+  } catch (err) {
+    stationeryCatalogSynced = false;
+    console.error('[Stationery Sync] Error:', err.message);
+  }
+}
+
 exports.getShops = async (req, res) => {
   try {
     await syncExpiredSubscriptions();
+    await syncStationeryCatalogIfNeeded();
     const { category, search } = req.query;
     const cacheKey = `store_shops_${category || 'all'}_${(search || '').trim().toLowerCase()}`;
 
@@ -453,24 +502,35 @@ exports.updateProductStock = async (req, res) => {
 exports.updateProductPrice = async (req, res) => {
   try {
     const { shopId, productId } = req.params;
-    const { price, shopPrice, userPrice } = req.body;
+    const { price, shopPrice, userPrice, variants } = req.body;
 
     const rawShopPrice = shopPrice !== undefined ? shopPrice : price;
     const hasShopPrice = rawShopPrice !== undefined && rawShopPrice !== '' && !isNaN(rawShopPrice);
     const hasUserPrice = userPrice !== undefined && userPrice !== '' && !isNaN(userPrice);
+    const hasVariants = Array.isArray(variants);
 
-    if (!hasShopPrice && !hasUserPrice) {
-      return res.status(400).json({ success: false, message: 'Valid shop price or user price is required' });
+    if (!hasShopPrice && !hasUserPrice && !hasVariants) {
+      return res.status(400).json({ success: false, message: 'Valid shop price, user price, or variants required' });
     }
 
     const setObj = {};
     if (hasShopPrice) {
       const numShop = Number(rawShopPrice);
       setObj['products.$.price'] = numShop;
-      // If userPrice is also provided, use it; otherwise auto-calculate via markup tier rules
       setObj['products.$.userPrice'] = hasUserPrice ? Number(userPrice) : calculateUserPrice(numShop);
     } else if (hasUserPrice) {
       setObj['products.$.userPrice'] = Number(userPrice);
+    }
+    if (hasVariants) {
+      setObj['products.$.variants'] = variants
+        .filter((v) => v && v.label && !isNaN(v.price))
+        .map((v) => {
+          const vp = Number(v.price);
+          const vup = v.userPrice !== undefined && v.userPrice !== null && v.userPrice !== '' && !isNaN(v.userPrice)
+            ? Number(v.userPrice)
+            : calculateUserPrice(vp);
+          return { label: String(v.label).trim(), price: vp, userPrice: vup };
+        });
     }
 
     const shop = await StoreShop.findOneAndUpdate(
@@ -667,9 +727,33 @@ exports.createStoreOrder = async (req, res) => {
         });
       }
 
-      // Proportional weight pricing check for User Display Price & Shop Price
-      const baseUserPrice = resolveUserPrice(dbProd);
-      const baseShopPrice = Number(dbProd.price) || 0;
+      // Check category-wise timing (e.g. Fresh Meat: Chicken / Mutton / Fish / Beef) if configured
+      if (shop.subCategoryTimings && dbProd.subCategory) {
+        const subT = shop.subCategoryTimings instanceof Map
+          ? shop.subCategoryTimings.get(dbProd.subCategory)
+          : shop.subCategoryTimings[dbProd.subCategory];
+        if (subT && subT.openTime && subT.closeTime) {
+          const istNow = getISTDate();
+          const curMin = istNow.getHours() * 60 + istNow.getMinutes();
+          if (!isWindowOpenNow(subT.openTime, subT.closeTime, curMin)) {
+            return res.status(400).json({
+              success: false,
+              message: `${dbProd.subCategory} is currently closed (${subT.openTime} – ${subT.closeTime}).`,
+            });
+          }
+        }
+      }
+
+      // Proportional weight pricing or variant pricing check
+      let baseUserPrice = resolveUserPrice(dbProd);
+      let baseShopPrice = Number(dbProd.price) || 0;
+      if (Array.isArray(dbProd.variants) && dbProd.variants.length > 0 && item.weightKey) {
+        const matchedVar = dbProd.variants.find((v) => v.label === item.weightKey);
+        if (matchedVar) {
+          baseShopPrice = Number(matchedVar.price) || baseShopPrice;
+          baseUserPrice = resolveUserPrice(matchedVar);
+        }
+      }
       let unitPrice = baseUserPrice;
       let unitShopPrice = baseShopPrice;
       if (dbProd.weightSplit && item.weightKey) {

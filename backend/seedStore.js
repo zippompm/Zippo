@@ -5575,36 +5575,48 @@ const shopsData = [
     products: [
       {
             "id": "stat-nb-1",
-            "name": "Classmate Long Size Ruled Notebook (192 Pgs)",
+            "name": "Long Size Notebook (192 Pgs)",
             "subCategory": "Notebooks",
-            "desc": "High quality bright white papers with durable pin binding for school and college notes.",
+            "desc": "High quality bright white papers with durable pin binding. Choose Ruled or Unruled.",
             "unitLabel": "1 Notebook",
             "price": 65,
             "weightSplit": false,
+            "variants": [
+              { "label": "Ruled", "price": 65 },
+              { "label": "Unruled", "price": 65 }
+            ],
             "isHeavy": false,
             "inStock": true,
             "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526797/zippo-store/Stationery/Notes/long_size_ruled_notebook.jpg"
       },
       {
             "id": "stat-nb-2",
-            "name": "Classmate King Size Unruled Notebook (192 Pgs)",
+            "name": "King Size Notebook (192 Pgs)",
             "subCategory": "Notebooks",
-            "desc": "Broad unruled pages ideal for maths problem solving, rough work and diagrams.",
+            "desc": "Broad pages ideal for school notes, maths and diagrams. Choose Ruled or Unruled.",
             "unitLabel": "1 Notebook",
             "price": 60,
             "weightSplit": false,
+            "variants": [
+              { "label": "Ruled", "price": 60 },
+              { "label": "Unruled", "price": 60 }
+            ],
             "isHeavy": false,
             "inStock": true,
             "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526797/zippo-store/Stationery/Notes/king_size_unruled_notebook.jpg"
       },
       {
             "id": "stat-nb-3",
-            "name": "Four Line English Copy Writing Notebook (192 Pgs)",
+            "name": "Four Line English Copy Writing Notebook",
             "subCategory": "Notebooks",
-            "desc": "Standard 4-line ruled notebook for neat cursive handwriting practice for school children.",
+            "desc": "Standard 4-line ruled notebook for neat cursive handwriting practice.",
             "unitLabel": "1 Notebook",
-            "price": 55,
+            "price": 35,
             "weightSplit": false,
+            "variants": [
+              { "label": "Small", "price": 35 },
+              { "label": "Big", "price": 55 }
+            ],
             "isHeavy": false,
             "inStock": true,
             "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526797/zippo-store/Stationery/Notes/four_line_notebook.jpg"
@@ -5647,12 +5659,17 @@ const shopsData = [
       },
       {
             "id": "stat-pen-1",
-            "name": "Reynolds Ballpoint Pens (Pack of 5 Blue & Black)",
+            "name": "Ballpoint Pens (Pack of 5)",
             "subCategory": "Pens & Writing",
             "desc": "Smooth smudge-proof writing pens for board exams and daily notes.",
             "unitLabel": "Pack of 5",
             "price": 50,
             "weightSplit": false,
+            "variants": [
+              { "label": "Blue", "price": 50 },
+              { "label": "Black", "price": 50 },
+              { "label": "Red", "price": 50 }
+            ],
             "isHeavy": false,
             "inStock": true,
             "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526804/zippo-store/Stationery/Pen_and_Pencil/ballpoint_pen.jpg"
@@ -5661,22 +5678,32 @@ const shopsData = [
             "id": "stat-pen-2",
             "name": "Smooth Flow Waterproof Gel Pens (Pack of 3)",
             "subCategory": "Pens & Writing",
-            "desc": "Quick-drying Japanese gel ink pens for effortless fast handwriting.",
+            "desc": "Quick-drying gel ink pens for effortless fast handwriting.",
             "unitLabel": "Pack of 3",
             "price": 60,
             "weightSplit": false,
+            "variants": [
+              { "label": "Blue", "price": 60 },
+              { "label": "Black", "price": 60 },
+              { "label": "Red", "price": 60 }
+            ],
             "isHeavy": false,
             "inStock": true,
             "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526804/zippo-store/Stationery/Pen_and_Pencil/gel_pen.jpg"
       },
       {
             "id": "stat-pen-3",
-            "name": "Classic Fountain Ink Pen with Royal Blue Ink Bottle",
+            "name": "Classic Fountain Ink Pen + Ink Bottle",
             "subCategory": "Pens & Writing",
-            "desc": "Stainless steel iridium tip fountain pen with 60ml washable blue ink bottle.",
+            "desc": "Stainless steel iridium tip fountain pen with 60ml washable ink bottle. Choose brand.",
             "unitLabel": "1 Pen + 1 Ink Bottle",
             "price": 75,
             "weightSplit": false,
+            "variants": [
+              { "label": "Hero", "price": 75 },
+              { "label": "Camlin", "price": 85 },
+              { "label": "Parker", "price": 140 }
+            ],
             "isHeavy": false,
             "inStock": true,
             "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526806/zippo-store/Stationery/Pen_and_Pencil/ink_pen.jpg"
@@ -5695,7 +5722,7 @@ const shopsData = [
       },
       {
             "id": "stat-pen-5",
-            "name": "Apsara / Nataraj Dark HB Wooden Pencils (Pack of 10)",
+            "name": "Dark HB Wooden Pencils (Pack of 10)",
             "subCategory": "Pens & Writing",
             "desc": "Bonded break-resistant lead for crisp writing, free eraser & sharpener included.",
             "unitLabel": "Pack of 10",
@@ -5731,7 +5758,7 @@ const shopsData = [
       },
       {
             "id": "stat-pen-8",
-            "name": "Camlin Exam Geometry Box & 30cm Ruler Set",
+            "name": "Exam Geometry Box & 30cm Ruler Set",
             "subCategory": "Pens & Writing",
             "desc": "Precision compass, divider, 45 & 60 degree set squares, protractor in durable tin case.",
             "unitLabel": "1 Metal Box",
@@ -5743,7 +5770,7 @@ const shopsData = [
       },
       {
             "id": "stat-crf-1",
-            "name": "TNPL / JK A4 75 GSM Copier Printing Paper (500 Sheets Ream)",
+            "name": "A4 75 GSM Copier Printing Paper (500 Sheets Ream)",
             "subCategory": "Craft & Xerox",
             "desc": "Super white multipurpose laser/inkjet paper ream for college project prints and xerox.",
             "unitLabel": "1 Ream (500 Sheets)",
@@ -5755,12 +5782,21 @@ const shopsData = [
       },
       {
             "id": "stat-crf-2",
-            "name": "Assorted Bright Color Chart Papers (Pack of 5)",
+            "name": "Color Chart Papers (Pack of 5)",
             "subCategory": "Craft & Xerox",
-            "desc": "Thick color chart sheets for school science projects and presentations.",
+            "desc": "Thick color chart sheets for school science projects and presentations. Choose color.",
             "unitLabel": "Pack of 5",
             "price": 35,
             "weightSplit": false,
+            "variants": [
+              { "label": "Red", "price": 35 },
+              { "label": "Blue", "price": 35 },
+              { "label": "Green", "price": 35 },
+              { "label": "Yellow", "price": 35 },
+              { "label": "Pink", "price": 35 },
+              { "label": "Black", "price": 35 },
+              { "label": "White", "price": 35 }
+            ],
             "isHeavy": false,
             "inStock": true,
             "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526808/zippo-store/Stationery/Sheets/chart_paper.jpg"
@@ -5803,7 +5839,7 @@ const shopsData = [
       },
       {
             "id": "stat-geo-2",
-            "name": "Camlin Oil Pastels & Wax Crayons (Pack of 16)",
+            "name": "Oil Pastels & Wax Crayons (Pack of 16)",
             "subCategory": "Exam & Geometry",
             "desc": "Rich vivid blending colors with scraping tool for school drawing competitions.",
             "unitLabel": "1 Box (16 Shades)",
@@ -5815,7 +5851,7 @@ const shopsData = [
       },
       {
             "id": "stat-geo-3",
-            "name": "Camel Water Color Cakes Set with Free Brush",
+            "name": "Water Color Cakes Set with Free Brush",
             "subCategory": "Exam & Geometry",
             "desc": "12 vibrant artist water color cakes with plastic palette lid and hair brush.",
             "unitLabel": "1 Set (12 Cakes)",
@@ -5839,19 +5875,23 @@ const shopsData = [
       },
       {
             "id": "stat-geo-5",
-            "name": "Transparent Cello Tape Rolls (1-inch & 2-inch Combo)",
+            "name": "Transparent Adhesive Tape Roll",
             "subCategory": "Exam & Geometry",
-            "desc": "High-tack clear adhesive tape for book covers, craft and parcel packaging.",
-            "unitLabel": "2 Rolls",
-            "price": 40,
+            "desc": "High-tack clear adhesive tape for book covers, craft and parcel packaging. Choose size.",
+            "unitLabel": "1 Roll",
+            "price": 20,
             "weightSplit": false,
+            "variants": [
+              { "label": "Small", "price": 20 },
+              { "label": "Big", "price": 35 }
+            ],
             "isHeavy": false,
             "inStock": true,
             "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526799/zippo-store/Stationery/Others/cello_tape.jpg"
       },
       {
             "id": "stat-geo-6",
-            "name": "Fevistik Gum / Quick Dry Glue Sticks (Pack of 2)",
+            "name": "Quick Dry Glue Sticks (Pack of 2)",
             "subCategory": "Exam & Geometry",
             "desc": "Mess-free rotary glue stick for paper craft, school projects and photo pasting.",
             "unitLabel": "Pack of 2",
@@ -5875,7 +5915,7 @@ const shopsData = [
       },
       {
             "id": "stat-geo-8",
-            "name": "Kangaro Heavy Duty Stapler with Pin Box No. 10",
+            "name": "Heavy Duty Metal Stapler with Pin Box No. 10",
             "subCategory": "Exam & Geometry",
             "desc": "All-metal desk stapler with 1000 staple pins box included.",
             "unitLabel": "1 Stapler + 1 Pin Box",
@@ -5975,4 +6015,8 @@ async function seedDatabase() {
   }
 }
 
-seedDatabase();
+module.exports = { shopsData };
+
+if (require.main === module) {
+  seedDatabase();
+}
