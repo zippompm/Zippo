@@ -10427,22 +10427,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   ),
                   const SizedBox(height: 12),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.shopping_bag_outlined, color: Color(0xFFFC8019), size: 22),
-                          const SizedBox(width: 8),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _storeCartShopName ?? 'Store Cart',
-                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-                              ),
-                            ],
-                          ),
-                        ],
+                      const Icon(Icons.shopping_bag_outlined, color: Color(0xFFFC8019), size: 22),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildShopNameSplit(
+                          _storeCartShopName ?? 'Store Cart',
+                          engStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                        ),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close_rounded, size: 20),
@@ -13279,6 +13271,35 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       icon: const Icon(Icons.fast_forward_rounded, size: 16),
                       label: const Text('Bypass Shop PIN & Mark Picked →', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
                       onPressed: () async {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dlgCtx) => AlertDialog(
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            title: const Text(
+                              'Bypass Shop Pickup PIN?',
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+                            ),
+                            content: Text(
+                              'Confirm you have already collected all items from $shopName and the shop could not verify PIN ($pickupPin).',
+                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dlgCtx, false),
+                                child: const Text('Cancel'),
+                              ),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFF59E0B),
+                                  foregroundColor: const Color(0xFF0F172A),
+                                ),
+                                onPressed: () => Navigator.pop(dlgCtx, true),
+                                child: const Text('Confirm & Pick', style: TextStyle(fontWeight: FontWeight.w900)),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed != true || !mounted) return;
                         final res = await _apiService.markStoreOrderPickedByRider(so['_id'].toString());
                         if (!mounted) return;
                         if (res['success'] == true) {
