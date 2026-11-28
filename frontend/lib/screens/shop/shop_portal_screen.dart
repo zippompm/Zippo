@@ -2957,159 +2957,319 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
     final plan = _shop.subscriptionPlan;
     final daysLeft = _shop.subscriptionDaysLeft;
 
+    final plans = [
+      {
+        'key': 'TOP_PRIORITY',
+        'title': 'Top Priority',
+        'price': '₹299',
+        'isActive': plan == 'TOP_PRIORITY' || plan == 'STANDARD',
+        'features': const [
+          'Top search ranking in category',
+          'Added to Popular shop list',
+          '3 Offer Push alerts / month',
+          'Priority badge in listings',
+        ],
+      },
+      {
+        'key': 'VIP',
+        'title': 'VIP Combo',
+        'price': '₹499',
+        'isActive': plan == 'VIP',
+        'features': const [
+          'Everything in Top Priority',
+          '3 Offer Push alerts / month',
+          '7-Day Sales & Orders charts',
+          'Top-selling items breakdown',
+          'Category Market Share %',
+          'Save ₹99/mo • Best Value',
+        ],
+      },
+      {
+        'key': 'ANALYTICS',
+        'title': 'Analytics Only',
+        'price': '₹299',
+        'isActive': plan == 'ANALYTICS',
+        'features': const [
+          '7-Day Visual Sales charts',
+          'Daily orders breakdown',
+          'Top-selling items insights',
+          'Category Market Share %',
+        ],
+      },
+    ];
+
+    int currentPage = 1;
+    final pageCtrl = PageController(viewportFraction: 0.76, initialPage: currentPage);
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Row(
-          children: const [
-            Icon(Icons.bar_chart_rounded, color: Color(0xFFEA580C), size: 22),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'ZIPPO Shop Subscriptions',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 460),
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFEAF7F0), Color(0xFFF7FBF9)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.18),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: _shop.isSubscribed ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  _shop.isSubscribed
-                      ? 'Current Plan: $plan (${daysLeft ?? 30} days remaining)'
-                      : 'Current Plan: FREE (Normal Listing)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: _shop.isSubscribed ? const Color(0xFF15803D) : const Color(0xFF475569),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // Top Priority ₹299 Plan
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: (plan == 'TOP_PRIORITY' || plan == 'STANDARD') ? const Color(0xFFD97706) : const Color(0xFFFDE68A),
-                    width: (plan == 'TOP_PRIORITY' || plan == 'STANDARD') ? 2 : 1,
-                  ),
-                ),
-                child: Column(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header Row
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('⭐ Top Priority Plan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF92400E))),
-                        Text('₹299 / month', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFD97706))),
-                      ],
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Pricing Plans',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF0F172A),
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _shop.isSubscribed
+                                ? 'Active: $plan (${daysLeft ?? 30}d left) • Swipe left/right'
+                                : 'Choose the perfect plan for your shop',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: _shop.isSubscribed
+                                  ? const Color(0xFF15803D)
+                                  : const Color(0xFF475569),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    SizedBox(height: 6),
-                    Text(
-                      '• Top search ranking in your category\n• Added to Popular in Melapalayam list\n• 3 Offer Push Notifications / month to all users',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF78350F), height: 1.35),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(ctx),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF334155)),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 10),
-              // Analytics Only ₹299 Plan
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: plan == 'ANALYTICS' ? const Color(0xFF2563EB) : const Color(0xFFBFDBFE),
-                    width: plan == 'ANALYTICS' ? 2 : 1,
+                const SizedBox(height: 16),
+
+                // Horizontal Swipeable Sage-Green Cards Carousel
+                SizedBox(
+                  height: 332,
+                  child: PageView.builder(
+                    controller: pageCtrl,
+                    itemCount: plans.length,
+                    onPageChanged: (idx) => setDialogState(() => currentPage = idx),
+                    itemBuilder: (context, idx) {
+                      final p = plans[idx];
+                      final isFocused = idx == currentPage;
+                      final isActivePlan = p['isActive'] == true;
+                      final features = p['features'] as List<String>;
+
+                      return GestureDetector(
+                        onTap: () {
+                          if (!isFocused) {
+                            pageCtrl.animateToPage(
+                              idx,
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeOutCubic,
+                            );
+                          }
+                        },
+                        child: AnimatedScale(
+                          scale: isFocused ? 1.0 : 0.90,
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 240),
+                            margin: EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: isFocused ? 0 : 14,
+                            ),
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                            decoration: BoxDecoration(
+                              color: isFocused
+                                  ? const Color(0xFF6B926A)
+                                  : const Color(0xFF84A483),
+                              borderRadius: BorderRadius.circular(18),
+                              border: isActivePlan
+                                  ? Border.all(color: Colors.white, width: 2)
+                                  : null,
+                              boxShadow: isFocused
+                                  ? [
+                                      BoxShadow(
+                                        color: const Color(0xFF1E3A2F).withOpacity(0.24),
+                                        blurRadius: 18,
+                                        offset: const Offset(0, 8),
+                                      ),
+                                    ]
+                                  : [],
+                            ),
+                            child: Column(
+                              children: [
+                                Text(
+                                  p['title'] as String,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(height: 1, color: Colors.white.withOpacity(0.55)),
+                                const SizedBox(height: 12),
+                                Text(
+                                  p['price'] as String,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.0,
+                                    letterSpacing: -1,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '/month',
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.88),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    physics: const BouncingScrollPhysics(),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: features
+                                          .map(
+                                            (f) => Padding(
+                                              padding: const EdgeInsets.only(bottom: 6),
+                                              child: Row(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  const Padding(
+                                                    padding: EdgeInsets.only(top: 1.5),
+                                                    child: Icon(
+                                                      Icons.check_circle_rounded,
+                                                      size: 13,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 7),
+                                                  Expanded(
+                                                    child: Text(
+                                                      f,
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 11,
+                                                        fontWeight: FontWeight.w500,
+                                                        height: 1.25,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 36,
+                                  child: ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: const Color(0xFF1E293B),
+                                      elevation: 0,
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    onPressed: () {
+                                      Navigator.pop(ctx);
+                                      _callNumber('7540075106');
+                                    },
+                                    child: Text(
+                                      isActivePlan ? 'Active Plan' : 'Get Started',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('📊 Analytics Only Plan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF1E40AF))),
-                        Text('₹299 / month', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF2563EB))),
-                      ],
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      '• 7-Day Visual Sales & Orders Charts\n• Top-Selling Items breakdown\n• Category Market Share (Your Shop % vs Category 100%)',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF1E3A8A), height: 1.35),
-                    ),
-                  ],
+
+                const SizedBox(height: 12),
+
+                // Carousel Page Indicator Dots
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(plans.length, (idx) {
+                    final active = idx == currentPage;
+                    return GestureDetector(
+                      onTap: () => pageCtrl.animateToPage(
+                        idx,
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
+                      ),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: active ? 22 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? const Color(0xFF5A8259)
+                              : const Color(0xFFCBD5E1),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
-              ),
-              const SizedBox(height: 10),
-              // VIP Combo ₹499 Plan
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFAF5FF),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: plan == 'VIP' ? const Color(0xFF7E22CE) : const Color(0xFFE9D5FF),
-                    width: plan == 'VIP' ? 2 : 1,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('👑 VIP Combo Plan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF6B21A8))),
-                        Text('₹499 / month', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF7E22CE))),
-                      ],
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      '• Full Top Priority (Search Top + Popular + 3 Offer Pushes)\n• Full Shop Visual Analytics + Category Market Share\n• Best value combo (Save ₹99/mo!)',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF581C87), height: 1.35),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEA580C),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ],
             ),
-            icon: const Icon(Icons.call_rounded, size: 16),
-            label: const Text('Call ZIPPO to Activate', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-            onPressed: () {
-              Navigator.pop(ctx);
-              _callNumber('7540075106');
-            },
           ),
-        ],
+        ),
       ),
-    );
+    ).whenComplete(() => pageCtrl.dispose());
   }
 
   Widget _buildShopAnalyticsTab() {
@@ -3420,56 +3580,76 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
         Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              constraints: const BoxConstraints(maxWidth: 400),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.95),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFE9D5FF), width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.12),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: const BoxDecoration(color: Color(0xFFFAF5FF), shape: BoxShape.circle),
-                    child: const Icon(Icons.lock_rounded, color: Color(0xFF7E22CE), size: 26),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Shop Analytics Locked 🔒',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Unlock Analytics Only (₹299/mo) or VIP Combo (₹499/mo) to view 7-day sales charts, top items & category market share.\n\nOr choose Top Priority (₹299/mo) for Search Top, Popular List & 3 Offer Push alerts.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF475569), height: 1.35),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF7E22CE),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const Icon(Icons.workspace_premium_rounded, size: 18),
-                      label: const Text('View Plans (₹299 / ₹499)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
-                      onPressed: _showSubscriptionPlansDialog,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        const Color(0xFF6B926A).withOpacity(0.86),
+                        const Color(0xFF4F754E).withOpacity(0.90),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.white.withOpacity(0.45), width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF1E3A2F).withOpacity(0.22),
+                        blurRadius: 24,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
                   ),
-                ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.18),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white.withOpacity(0.35)),
+                        ),
+                        child: const Icon(Icons.lock_rounded, color: Colors.white, size: 26),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Shop Analytics Locked',
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.2),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(height: 1, width: 110, color: Colors.white.withOpacity(0.45)),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Unlock Analytics Only (₹299/mo) or VIP Combo (₹499/mo) to view 7-day sales charts, top items & category market share.\n\nOr choose Top Priority (₹299/mo) for Search Top, Popular List & 3 Offer Push alerts.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 11.5, color: Colors.white.withOpacity(0.92), height: 1.4),
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 42,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF1E293B),
+                            elevation: 0,
+                            shape: const StadiumBorder(),
+                          ),
+                          icon: const Icon(Icons.workspace_premium_rounded, size: 18, color: Color(0xFF4F754E)),
+                          label: const Text('View Plans (₹299 / ₹499)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                          onPressed: _showSubscriptionPlansDialog,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -3480,11 +3660,18 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
 
   Widget _analyticsKpiCard(String title, String value, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: Colors.white.withOpacity(0.96),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0).withOpacity(0.9), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withOpacity(0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

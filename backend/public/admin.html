@@ -12,15 +12,29 @@
 
     body {
       font-family: 'Inter', sans-serif;
-      background: #F1F5F9;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(254, 243, 199, 0.42) 0%, transparent 45%),
+        radial-gradient(circle at 88% 12%, rgba(224, 231, 255, 0.42) 0%, transparent 45%),
+        #F1F5F9;
       color: #0F172A;
     }
 
     .card {
-      background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 16px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .glass-modal {
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
 
     .nav-item.active {
@@ -57,7 +71,9 @@
       position: sticky;
       top: 0;
       z-index: 15;
-      background: #F8FAFC;
+      background: rgba(248, 250, 252, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       box-shadow: inset 0 -1px 0 #E2E8F0;
     }
   </style>
@@ -67,49 +83,86 @@
 
   <!-- TOAST -->
   <div id="toastBox"
-    class="fixed top-5 right-5 z-[100] hidden px-4 py-3 rounded-xl shadow-xl text-xs font-bold text-white bg-slate-900">
+    class="fixed top-5 right-5 z-[100] hidden px-4 py-3 rounded-xl shadow-xl text-xs font-bold text-white bg-slate-900/90 backdrop-blur-md border border-white/15">
   </div>
 
-  <!-- LOGIN OVERLAY -->
-  <div id="loginGate" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 border border-slate-200">
-      <div class="flex items-center gap-3 mb-6">
-        <div
-          class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-xl shadow-lg">
-          Z</div>
-        <div>
-          <h1 class="text-xl font-black text-slate-900">ZIPPO Express Admin</h1>
-          <p class="text-xs text-slate-500 font-medium">Laptop Control Center • Melapalayam</p>
+  <!-- LOGIN OVERLAY (Glassmorphic Split Layout with 3D Hero) -->
+  <div id="loginGate"
+    class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-5 md:p-10"
+    style="background: radial-gradient(circle at 12% 18%, #FEF9C3 0%, rgba(254,249,195,0) 42%), radial-gradient(circle at 50% 24%, #E0E7FF 0%, rgba(224,231,255,0) 46%), radial-gradient(circle at 88% 35%, #86EFAC 0%, rgba(134,239,172,0) 52%), linear-gradient(135deg, #FEFCE8 0%, #99F6E4 38%, #0D9488 74%, #22C55E 100%);">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center my-auto">
+
+      <!-- Left: Brand + 3D Operations Illustration -->
+      <div class="lg:col-span-6 flex flex-col items-start">
+        <div class="flex items-center gap-3 mb-4 lg:mb-6">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-green-600 flex items-center justify-center text-white font-black text-lg shadow-md">
+            Z
+          </div>
+          <div>
+            <div class="text-xl font-black text-slate-900 leading-tight tracking-tight">ZIPPO Admin</div>
+            <div class="text-xs font-semibold text-slate-600">Melapalayam Operations</div>
+          </div>
+        </div>
+        <div class="w-full flex justify-center lg:justify-start">
+          <img src="admin-login-hero.jpg" alt="ZIPPO Admin Operations"
+            class="w-full max-w-[360px] lg:max-w-[440px] object-contain select-none pointer-events-none"
+            style="mix-blend-mode: multiply;" />
         </div>
       </div>
-      <form id="loginForm" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Backend Server</label>
-          <select id="serverSelect"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-xs font-bold text-slate-700 bg-slate-50">
-            <option value="http://localhost:5000">Local Backend (http://localhost:5000)</option>
-            <option value="https://mpm-exp.onrender.com">Live Render (https://mpm-exp.onrender.com)</option>
-          </select>
+
+      <!-- Right: Frosted Glassmorphic Sign In Card -->
+      <div class="lg:col-span-6 flex justify-center lg:justify-end">
+        <div class="w-full max-w-[420px] rounded-2xl p-8 md:p-10 text-white"
+          style="background: rgba(255, 255, 255, 0.24); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid rgba(255, 255, 255, 0.38); box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);">
+          <h1 class="text-2xl md:text-[28px] font-extrabold text-white tracking-tight leading-tight">Admin Sign In</h1>
+          <p class="text-xs text-white/85 font-medium mt-1.5 mb-8">Sign in to ZIPPO Control Center</p>
+
+          <form id="loginForm" class="space-y-6">
+            <div>
+              <label class="block text-[11px] font-bold text-white/80 uppercase tracking-wider mb-1">Backend Server</label>
+              <select id="serverSelect"
+                class="w-full bg-transparent border-b border-white/60 focus:border-white focus:outline-none text-sm font-semibold text-white py-2 pr-2 cursor-pointer transition">
+                <option value="http://localhost:5000" class="text-slate-900 bg-white">Local Backend (http://localhost:5000)</option>
+                <option value="https://mpm-exp.onrender.com" class="text-slate-900 bg-white">Live Render (https://mpm-exp.onrender.com)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-white/80 uppercase tracking-wider mb-1">Admin Password</label>
+              <div class="relative flex items-center">
+                <input id="adminPasswordInput" type="password" required placeholder="Enter admin password"
+                  class="w-full bg-transparent border-b border-white/60 focus:border-white focus:outline-none text-sm font-semibold text-white placeholder-white/75 py-2.5 pr-9 transition" />
+                <button type="button" onclick="toggleAdminPwdVisibility()" aria-label="Toggle password visibility"
+                  class="absolute right-0 p-1.5 text-white/80 hover:text-white transition">
+                  <svg id="adminPwdEyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="loginError"
+              class="hidden text-xs font-semibold text-red-900 bg-red-100/90 border border-red-300 rounded-lg px-3 py-2"></div>
+
+            <button type="submit" id="loginBtn"
+              class="w-full mt-2 py-3 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] active:scale-[0.99] text-white font-bold text-sm tracking-wide shadow-lg shadow-emerald-950/20 transition">
+              Sign In
+            </button>
+
+            <p class="text-center text-[11px] text-white/85 font-medium pt-1">
+              Melapalayam Control Panel • <span class="font-bold text-white">Authorized Access</span>
+            </p>
+          </form>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Admin Password</label>
-          <input id="adminPasswordInput" type="password" required placeholder="Enter admin password"
-            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm font-semibold" />
-        </div>
-        <div id="loginError"
-          class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
-        <button type="submit" id="loginBtn"
-          class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition shadow-md">
-          Open Admin Dashboard
-        </button>
-      </form>
+      </div>
+
     </div>
   </div>
 
   <!-- MAIN SHELL -->
   <div id="appShell" class="hidden flex min-h-screen">
     <!-- SIDEBAR -->
-    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between sticky top-0 h-screen shrink-0">
+    <aside class="w-64 bg-white/80 backdrop-blur-xl border-r border-white/90 shadow-[4px_0_24px_rgba(15,23,42,0.04)] flex flex-col justify-between sticky top-0 h-screen shrink-0">
       <div>
         <div class="p-5 border-b border-slate-100 flex items-center gap-3">
           <div
@@ -237,19 +290,19 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <div class="bg-white border border-slate-200 rounded-xl p-1 flex items-center gap-1 shadow-sm">
+          <div class="bg-white/80 backdrop-blur-md border border-white/90 rounded-2xl p-1 flex items-center gap-1 shadow-sm">
             <button onclick="setRange('today')" data-range="today"
-              class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Today</button>
+              class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100/80">Today</button>
             <button onclick="setRange('7d')" data-range="7d"
-              class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">7
+              class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100/80">7
               Days</button>
             <button onclick="setRange('30d')" data-range="30d"
-              class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">30
+              class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100/80">30
               Days</button>
             <button onclick="setRange('all')" data-range="all"
-              class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">All Time</button>
+              class="range-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">All Time</button>
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
+          <div class="bg-white/80 backdrop-blur-md border border-white/90 rounded-2xl px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
             <span class="text-[11px] font-bold text-slate-500">📅 Date:</span>
             <input id="overviewDateInput" type="date" onchange="setOverviewDate(this.value)"
               class="text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
@@ -1007,8 +1060,8 @@
 
   <!-- MODAL: HISTORY FULL DETAILS (SHOP / RIDER / PROFIT) -->
   <div id="histDetailModal"
-    class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col p-6">
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-2xl max-h-[85vh] flex flex-col p-6">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200">
         <div>
           <h3 id="histDetailTitle" class="text-base font-black text-slate-900">Details</h3>
@@ -1023,8 +1076,8 @@
 
   <!-- MODAL: EDIT SHOP DETAILS -->
   <div id="editShopModal"
-    class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-lg p-6">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-base font-black text-slate-900">Edit Shop Details</h3>
         <button onclick="closeModal('editShopModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
@@ -1143,8 +1196,8 @@
 
   <!-- MODAL: MANAGE PRODUCTS & PRICES -->
   <div id="productsModal"
-    class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col p-6">
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-4xl max-h-[88vh] flex flex-col p-6">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200">
         <div>
           <h3 id="prodModalTitle" class="text-base font-black text-slate-900">Products & Price Editor</h3>
@@ -1190,8 +1243,8 @@
 
   <!-- MODAL: ADD / EDIT RIDER -->
   <div id="riderModal"
-    class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-md p-6">
       <div class="flex items-center justify-between mb-4">
         <h3 id="riderModalTitle" class="text-base font-black text-slate-900">Rider Details</h3>
         <button onclick="closeModal('riderModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
@@ -1276,6 +1329,17 @@
 
     const loginGate = document.getElementById('loginGate');
     const appShell = document.getElementById('appShell');
+
+    function toggleAdminPwdVisibility() {
+      const inp = document.getElementById('adminPasswordInput');
+      const eye = document.getElementById('adminPwdEyeIcon');
+      if (!inp || !eye) return;
+      const isHidden = inp.type === 'password';
+      inp.type = isHidden ? 'text' : 'password';
+      eye.innerHTML = isHidden
+        ? '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />'
+        : '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />';
+    }
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();

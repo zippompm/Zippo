@@ -1069,7 +1069,7 @@ exports.claimStoreOrder = async (req, res) => {
   }
 };
 
-// 12b. Rider Direct Pickup for Common Categories (Fresh Meat & Stationery — no specific shop PIN needed)
+// 12b. Rider Direct Pickup / Bypass Shop PIN (Common Categories + Trusted Rider Bypass)
 exports.markStoreOrderPickedByRider = async (req, res) => {
   try {
     const { orderId } = req.params;
@@ -1077,15 +1077,10 @@ exports.markStoreOrderPickedByRider = async (req, res) => {
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
-    if (!String(order.shopId || '').startsWith('common-')) {
-      return res.status(400).json({
-        success: false,
-        message: 'Direct pickup is only for common Fresh Meat and Stationery orders.',
-      });
-    }
 
+    const isCommon = String(order.shopId || '').startsWith('common-');
     order.handover.isHandedOver = true;
-    order.handover.verifiedPin = 'RIDER_DIRECT_PICK';
+    order.handover.verifiedPin = isCommon ? 'RIDER_DIRECT_PICK' : 'RIDER_BYPASS_PIN';
     order.handover.handoverTimestamp = new Date();
     order.status = 'PICKED_UP';
     await order.save();

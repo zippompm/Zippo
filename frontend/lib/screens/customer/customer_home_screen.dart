@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -130,6 +131,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   bool _obscureRiderPassword = true;
   DateTime? _lastShieldTap;
   bool _isRiderOnline = true;
+  bool _isRiderHeaderCompact = false;
   bool _isRiderLoading = false;
   List<OrderModel> _riderPoolOrders = [];
   List<Map<String, dynamic>> _riderStorePoolOrders = [];
@@ -6233,24 +6235,40 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF76C457),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFCBEDBC), width: 2),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(top: 3),
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF76C457),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFFCBEDBC), width: 2),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        'PICKUP ADDRESS (பொருளை எடுக்கும் இடம்)',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 10.5, color: Color(0xFF334155)),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: const [
+                              Text(
+                                'PICKUP ADDRESS',
+                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Color(0xFF334155)),
+                              ),
+                              Text(
+                                '(பொருளை எடுக்கும் இடம்)',
+                                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 9.5, color: Color(0xFF64748B)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () => _detectCurrentGPS('pickup'),
                     child: Container(
@@ -6374,24 +6392,40 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF43F5E), // rose-500
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFFECDD3), width: 2),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(top: 3),
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF43F5E), // rose-500
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFFFECDD3), width: 2),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        'DROP ADDRESS (பொருளை சேர்க்கும் இடம்)',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 10.5, color: Color(0xFF334155)),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: const [
+                              Text(
+                                'DROP ADDRESS',
+                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Color(0xFF334155)),
+                              ),
+                              Text(
+                                '(பொருளை சேர்க்கும் இடம்)',
+                                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 9.5, color: Color(0xFF64748B)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () => _detectCurrentGPS('drop'),
                     child: Container(
@@ -8481,14 +8515,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          color: Colors.white.withOpacity(0.96),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFE2E8F0).withOpacity(0.85), width: 1.2),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.035),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
+              color: const Color(0xFF0F172A).withOpacity(0.055),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -8633,58 +8667,64 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   // ── FLOATING BOTTOM NAVIGATION BAR (Delivery & History Only) ──────────────
   Widget _buildCustomerFloatingBottomBar() {
-    return Container(
-      height: 54,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(32),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          height: 54,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.84),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.4),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withOpacity(0.10),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // 1. Delivery Tab
-          Expanded(
-            child: _buildBottomNavTabItem(
-              tabId: 'delivery',
-              icon: Icons.home_rounded,
-              label: 'Delivery',
-              activeIconColor: const Color(0xFFF87171),
-              onTap: () {
-                setState(() {
-                  _activeBottomNavTab = 'delivery';
-                  _activeTab = 'buy';
-                  _storeSelectedShopId = null;
-                  _isBottomNavVisible = true;
-                });
-              },
-            ),
-          ),
-          const SizedBox(width: 4),
+          child: Row(
+            children: [
+              // 1. Delivery Tab
+              Expanded(
+                child: _buildBottomNavTabItem(
+                  tabId: 'delivery',
+                  icon: Icons.home_rounded,
+                  label: 'Delivery',
+                  activeIconColor: const Color(0xFFF87171),
+                  onTap: () {
+                    setState(() {
+                      _activeBottomNavTab = 'delivery';
+                      _activeTab = 'buy';
+                      _storeSelectedShopId = null;
+                      _isBottomNavVisible = true;
+                    });
+                  },
+                ),
+              ),
+              const SizedBox(width: 4),
 
-          // 2. History Tab
-          Expanded(
-            child: _buildBottomNavTabItem(
-              tabId: 'history',
-              icon: Icons.receipt_long_rounded,
-              label: 'History',
-              activeIconColor: const Color(0xFFFB923C),
-              onTap: () {
-                setState(() {
-                  _activeBottomNavTab = 'history';
-                  _isBottomNavVisible = true;
-                });
-              },
-            ),
+              // 2. History Tab
+              Expanded(
+                child: _buildBottomNavTabItem(
+                  tabId: 'history',
+                  icon: Icons.receipt_long_rounded,
+                  label: 'History',
+                  activeIconColor: const Color(0xFFFB923C),
+                  onTap: () {
+                    setState(() {
+                      _activeBottomNavTab = 'history';
+                      _isBottomNavVisible = true;
+                    });
+                  },
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -10248,21 +10288,29 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
     return GestureDetector(
       onTap: () => _openStoreCartSheet(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFEA580C), Color(0xFFFC8019)],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFFC8019).withOpacity(0.35),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  const Color(0xFFEA580C).withOpacity(0.92),
+                  const Color(0xFFFC8019).withOpacity(0.92),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: Colors.white.withOpacity(0.35), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFFC8019).withOpacity(0.32),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
-          ],
-        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -10307,10 +10355,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ],
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
                 children: const [
@@ -10321,6 +10369,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ),
             ),
           ],
+        ),
+          ),
         ),
       ),
     );
@@ -11424,11 +11474,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 Expanded(
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       side: const BorderSide(color: Color(0xFFCBD5E1)),
                     ),
                     onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Close', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                    child: const Text(
+                      'Close',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
+                      style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -12215,8 +12272,91 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   Widget _buildRiderDashboardView() {
     return Column(
       children: [
-        // Top Curved Header (Matching Prototype Organic Curved Header Wave)
-        Container(
+        // Top Curved Header (Collapses smoothly when scrolling orders bottom-to-top)
+        AnimatedCrossFade(
+          duration: const Duration(milliseconds: 240),
+          sizeCurve: Curves.easeOutCubic,
+          crossFadeState: _isRiderHeaderCompact
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
+          secondChild: Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF162A1A)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x28000000),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            padding: EdgeInsets.fromLTRB(14, MediaQuery.of(context).padding.top + 10, 14, 10),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: () => setState(() {
+                    _isRiderHeaderCompact = false;
+                    _currentViewMode = 'customer';
+                  }),
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.arrow_back, color: Colors.white, size: 17),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _loggedInRider?.name ?? 'Rider Partner',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14.5),
+                      ),
+                      Text(
+                        'Orders: $_todayOrdersCount • Cash ₹$_todayCashTotal • UPI ₹$_todayUpiTotal',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 10.5, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => _toggleRiderOnline(!_isRiderOnline),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: _isRiderOnline ? const Color(0xFF76C457).withOpacity(0.22) : Colors.redAccent.withOpacity(0.22),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: _isRiderOnline ? const Color(0xFF76C457) : Colors.redAccent),
+                    ),
+                    child: Text(
+                      _isRiderOnline ? '● ONLINE' : '● OFFLINE',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: _isRiderOnline ? const Color(0xFFA7DF92) : const Color(0xFFFCA5A5),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          firstChild: Container(
           width: double.infinity,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -12413,6 +12553,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ],
           ),
         ),
+        ),
 
         // Bottom Section: 2 Segmented Tabs (Tactile Pill Slider Track)
         Container(
@@ -12527,11 +12668,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
         ),
 
-        // Tab Content Feed
+        // Tab Content Feed (Collapses Rider header when scrolling down, expands when scrolling up)
         Expanded(
-          child: _riderTab == 'active'
-              ? _buildRiderActiveOrdersTab()
-              : _buildRiderCompletedOrdersTab(),
+          child: NotificationListener<UserScrollNotification>(
+            onNotification: (notification) {
+              if (notification.direction == ScrollDirection.reverse && !_isRiderHeaderCompact) {
+                setState(() => _isRiderHeaderCompact = true);
+              } else if (notification.direction == ScrollDirection.forward && _isRiderHeaderCompact) {
+                setState(() => _isRiderHeaderCompact = false);
+              }
+              return false;
+            },
+            child: _riderTab == 'active'
+                ? _buildRiderActiveOrdersTab()
+                : _buildRiderCompletedOrdersTab(),
+          ),
         ),
       ],
     );
@@ -13096,21 +13247,54 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
               )
             else if (!isPicked)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFF59E0B)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Show Shop Pickup PIN:', style: TextStyle(fontSize: 12, color: Color(0xFF92400E), fontWeight: FontWeight.w800)),
-                    Text(pickupPin, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFEA580C), letterSpacing: 3)),
-                  ],
-                ),
+              Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFF59E0B)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Show Shop Pickup PIN:', style: TextStyle(fontSize: 12, color: Color(0xFF92400E), fontWeight: FontWeight.w800)),
+                        Text(pickupPin, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFEA580C), letterSpacing: 3)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFB45309),
+                        side: const BorderSide(color: Color(0xFFF59E0B)),
+                        backgroundColor: const Color(0xFFFFFBEB),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                      icon: const Icon(Icons.fast_forward_rounded, size: 16),
+                      label: const Text('Bypass Shop PIN & Mark Picked →', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                      onPressed: () async {
+                        final res = await _apiService.markStoreOrderPickedByRider(so['_id'].toString());
+                        if (!mounted) return;
+                        if (res['success'] == true) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('📦 PIN Bypassed • Item Picked! Proceed to Customer Delivery.'), backgroundColor: Color(0xFF16A34A)),
+                          );
+                          _fetchRiderPool();
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ],
               )
             else
               SizedBox(
