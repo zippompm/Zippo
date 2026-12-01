@@ -112,6 +112,10 @@ const storeShopSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    location: {
+      lat: { type: Number, default: 8.7235 },
+      lng: { type: Number, default: 77.6910 },
+    },
     phone: {
       type: String,
       default: '+91 98421 11200',

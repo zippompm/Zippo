@@ -106,7 +106,32 @@ const orderSchema = new mongoose.Schema(
       enum: ['Cash', 'UPI'],
       default: 'Cash',
     },
+    paymentConfirmedAt: {
+      type: Date,
+      default: null,
+    },
+    paymentConfirmedByRiderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Rider',
+      default: null,
+    },
     completedAt: {
+      type: Date,
+      default: null,
+    },
+    placedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    assignedAt: {
+      type: Date,
+      default: null,
+    },
+    pickedUpAt: {
+      type: Date,
+      default: null,
+    },
+    outForDeliveryAt: {
       type: Date,
       default: null,
     },
@@ -118,42 +143,28 @@ const orderSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    timeline: {
+      type: [
+        {
+          event: { type: String, required: true },
+          status: { type: String, required: true },
+          timestamp: { type: Date, default: Date.now },
+          note: { type: String, default: '' },
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,
   }
 );
 
-// Auto-generate human-readable order number if not supplied: odr-DDMMYY-0001
+// Auto-generate sequential atomic order number if not supplied: ORD-0001
 orderSchema.pre('validate', async function () {
   if (!this.orderNumber) {
-    const now = new Date();
-    const day = String(now.getDate()).padStart(2, '0');
-    const mon = String(now.getMonth() + 1).padStart(2, '0');
-    const yr = String(now.getFullYear()).slice(-2);
-    const dateStr = `${day}${mon}${yr}`;
-    const prefix = `odr-${dateStr}-`;
-
-    try {
-      const regex = new RegExp(`^${prefix}(\\d+)$`, 'i');
-      const lastOrder = await this.constructor.findOne({ orderNumber: regex }).sort({ orderNumber: -1 });
-      let seq = 1;
-      if (lastOrder && lastOrder.orderNumber) {
-        const match = lastOrder.orderNumber.match(/-(\d+)$/);
-        if (match) {
-          seq = parseInt(match[1], 10) + 1;
-        }
-      }
-      let candidate = `${prefix}${String(seq).padStart(4, '0')}`;
-      while (await this.constructor.exists({ orderNumber: candidate })) {
-        seq++;
-        candidate = `${prefix}${String(seq).padStart(4, '0')}`;
-      }
-      this.orderNumber = candidate;
-    } catch (_) {
-      const fallbackSeq = String(Date.now()).slice(-4);
-      this.orderNumber = `${prefix}${fallbackSeq}`;
-    }
+    const Counter = require('./Counter');
+    this.orderNumber = await Counter.getNextOrderNumber();
   }
   if (!this.deliveryPin) {
     this.deliveryPin = Math.floor(1000 + Math.random() * 9000).toString();

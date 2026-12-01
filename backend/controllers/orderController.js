@@ -2,6 +2,19 @@ const Order = require('../models/Order');
 const Rider = require('../models/Rider');
 const Device = require('../models/Device');
 const Feedback = require('../models/Feedback');
+const Counter = require('../models/Counter');
+const AppSettings = require('../models/AppSettings');
+const {
+  MELAPALAYAM_HUB_COORDS,
+  calculateDistanceKm,
+  calculateDeliveryFeeForDistance,
+} = require('../utils/distanceFeeHelper');
+const {
+  V1_ACTIVE_STATUSES,
+  getMaxActiveOrdersPerRider,
+  getRiderActiveOrderCount,
+  findEligibleAvailableRiders,
+} = require('../utils/riderCapacityHelper');
 const { sendMilestoneNotification, sendBroadcastNotification, sendAdminSupervisorAlert } = require('../services/fcmService');
 
 /**
@@ -28,24 +41,29 @@ const resolveCustomerToken = async (order) => {
 };
 
 /**
- * Helper to broadcast instant push notification to all online riders in parallel
+ * Helper to broadcast instant push notification ONLY to eligible online riders (with remaining capacity)
  */
-const notifyOnlineRiders = async ({ title, body, orderId, orderNumber }) => {
+const notifyOnlineRiders = async ({ title, body, orderId, orderNumber, eligibleRiders = null }) => {
   try {
-    const onlineRiders = await Rider.find({ isOnline: true }).select('fcmToken phone');
-    const onlinePhones = onlineRiders.map((r) => r.phone).filter(Boolean);
+    const targetRiders = Array.isArray(eligibleRiders)
+      ? eligibleRiders
+      : await Rider.find({ isOnline: true, isTemporarilyStopped: { $ne: true } }).select('fcmToken phone');
+    if (targetRiders.length === 0) return;
+
+    const onlinePhones = targetRiders.map((r) => r.phone).filter(Boolean);
     const cleanPhones = onlinePhones.map((p) => p.replace(/\D/g, '').slice(-10)).filter(Boolean);
 
     const riderDevices = await Device.find({
+      role: 'RIDER',
+      notificationsEnabled: true,
       $or: [
-        { role: 'RIDER', notificationsEnabled: true },
-        ...(onlinePhones.length > 0 ? [{ phone: { $in: onlinePhones }, notificationsEnabled: true }] : []),
-        ...(cleanPhones.length > 0 ? [{ phone: { $regex: new RegExp(`(${cleanPhones.join('|')})$`) }, notificationsEnabled: true }] : []),
+        ...(onlinePhones.length > 0 ? [{ phone: { $in: onlinePhones } }] : []),
+        ...(cleanPhones.length > 0 ? [{ phone: { $regex: new RegExp(`(${cleanPhones.join('|')})$`) } }] : []),
       ],
     }).select('fcmToken phone');
 
     const tokenSet = new Set();
-    onlineRiders.forEach((r) => { if (r.fcmToken && r.fcmToken.trim().length > 10) tokenSet.add(r.fcmToken.trim()); });
+    targetRiders.forEach((r) => { if (r.fcmToken && r.fcmToken.trim().length > 10) tokenSet.add(r.fcmToken.trim()); });
     riderDevices.forEach((d) => { if (d.fcmToken && d.fcmToken.trim().length > 10) tokenSet.add(d.fcmToken.trim()); });
 
     const tokens = Array.from(tokenSet);
@@ -68,37 +86,10 @@ const notifyOnlineRiders = async ({ title, body, orderId, orderNumber }) => {
 };
 
 /**
- * Generates sequential order number in format: odr-DDMMYY-0001
- * Example: odr-120226-0001
+ * Generates atomic sequential order number: ORD-0001, ORD-0002, ...
  */
 const generateOrderNumber = async () => {
-  const now = new Date();
-  const day = String(now.getDate()).padStart(2, '0');
-  const mon = String(now.getMonth() + 1).padStart(2, '0');
-  const yr = String(now.getFullYear()).slice(-2);
-  const dateStr = `${day}${mon}${yr}`;
-  const prefix = `odr-${dateStr}-`;
-
-  try {
-    const regex = new RegExp(`^${prefix}(\\d+)$`, 'i');
-    const lastOrder = await Order.findOne({ orderNumber: regex }).sort({ orderNumber: -1 });
-    let seq = 1;
-    if (lastOrder && lastOrder.orderNumber) {
-      const match = lastOrder.orderNumber.match(/-(\d+)$/);
-      if (match) {
-        seq = parseInt(match[1], 10) + 1;
-      }
-    }
-    let candidate = `${prefix}${String(seq).padStart(4, '0')}`;
-    while (await Order.exists({ orderNumber: candidate })) {
-      seq++;
-      candidate = `${prefix}${String(seq).padStart(4, '0')}`;
-    }
-    return candidate;
-  } catch (_) {
-    const fallbackSeq = String(Date.now()).slice(-4);
-    return `${prefix}${fallbackSeq}`;
-  }
+  return Counter.getNextOrderNumber();
 };
 
 /**
@@ -173,57 +164,119 @@ exports.createOrder = async (req, res) => {
       customerFcmToken,
     } = req.body;
 
-    if (!customerName || !customerPhone || !dropAddress) {
-      return res.status(400).json({ success: false, message: 'Missing mandatory customer or drop details' });
+    if (!customerName || !customerName.toString().trim()) {
+      return res.status(400).json({ success: false, message: 'Customer name is required', field: 'customerName' });
     }
-
+    const cleanPhone = String(customerPhone || '').replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      return res.status(400).json({ success: false, message: 'Valid 10-digit customer phone number is required', field: 'customerPhone' });
+    }
+    if (!dropAddress || !dropAddress.toString().trim()) {
+      return res.status(400).json({ success: false, message: 'Delivery drop address is required', field: 'dropAddress' });
+    }
     if (orderType === 'PICKUP_DROP' && (!pickupAddress || pickupAddress.toString().trim().length === 0)) {
-      return res.status(400).json({ success: false, message: 'Pickup address is required for Pickup & Drop' });
+      return res.status(400).json({ success: false, message: 'Pickup address is required for Pick and Deliver', field: 'pickupAddress' });
+    }
+    const parsedItems = Array.isArray(itemsList) ? itemsList.filter((i) => String(i || '').trim()) : [itemsList].filter((i) => String(i || '').trim());
+    if (orderType === 'BUY_FOR_ME' && parsedItems.length === 0) {
+      return res.status(400).json({ success: false, message: 'Please enter at least one item to buy', field: 'itemsList' });
     }
 
-    const distance = estimatedDistanceKm ? Number(estimatedDistanceKm) : 2.0;
-    const computedFare = calculateFare(distance, Boolean(isUrgent));
+    // Recheck eligible rider availability at submission time
+    const { eligible: eligibleRiders } = await findEligibleAvailableRiders();
+    if (eligibleRiders.length === 0) {
+      return res.status(400).json({
+        success: false,
+        code: 'NO_RIDER_AVAILABLE',
+        message: 'No rider is currently available. Please wait until a rider becomes available before placing your order.',
+      });
+    }
+
+    const now = new Date();
+    const serviceLabel = orderType === 'BUY_FOR_ME' ? 'Buy for Me' : 'Pick and Deliver';
+    const appSettings = await AppSettings.getGlobal();
+    let distance = estimatedDistanceKm ? Number(estimatedDistanceKm) : 2.0;
+    if (dropCoords && dropCoords.lat != null && dropCoords.lng != null) {
+      const originLat = pickupCoords?.lat ?? MELAPALAYAM_HUB_COORDS.lat;
+      const originLng = pickupCoords?.lng ?? MELAPALAYAM_HUB_COORDS.lng;
+      const computedDist = calculateDistanceKm(originLat, originLng, dropCoords.lat, dropCoords.lng);
+      if (computedDist !== null) {
+        distance = computedDist;
+      }
+    }
+
+    const slabRes = calculateDeliveryFeeForDistance(
+      distance,
+      appSettings.distanceSlabs,
+      appSettings.maxServiceRadiusKm
+    );
+    if (!slabRes.serviceable) {
+      return res.status(400).json({
+        success: false,
+        code: 'OUT_OF_SERVICE_AREA',
+        distanceKm: slabRes.distanceKm,
+        message: slabRes.message,
+      });
+    }
+
+    const computedFare = slabRes.fee + (isUrgent ? 15 : 0);
     const orderNumber = await generateOrderNumber();
 
     const order = new Order({
       orderNumber,
-      customerName,
-      customerPhone,
-      pickupPhone: pickupPhone || customerPhone,
-      dropPhone: dropPhone || customerPhone,
+      customerName: customerName.toString().trim(),
+      customerPhone: customerPhone.toString().trim(),
+      pickupPhone: (pickupPhone || customerPhone).toString().trim(),
+      dropPhone: (dropPhone || customerPhone).toString().trim(),
       orderType,
       category: category || (orderType === 'BUY_FOR_ME' ? 'BuyForMe' : 'Custom'),
-      itemsList: Array.isArray(itemsList) ? itemsList : [itemsList].filter(Boolean),
+      itemsList: parsedItems,
       shopName: shopName || '',
       budget: budget ? Number(budget) : 0,
       isUrgent: Boolean(isUrgent),
       pickupAddress: (pickupAddress && pickupAddress.trim().length > 0) ? pickupAddress.trim() : ((shopName && shopName.trim().length > 0) ? shopName.trim() : 'Melapalayam Center'),
       pickupCoords: pickupCoords || { lat: null, lng: null },
-      dropAddress,
+      dropAddress: dropAddress.toString().trim(),
       dropCoords: dropCoords || { lat: null, lng: null },
       fare: computedFare,
       estimatedDistanceKm: distance,
       customerFcmToken: customerFcmToken || null,
       status: 'ORDER_PLACED',
+      placedAt: now,
+      timeline: [
+        {
+          event: 'ORDER_PLACED',
+          status: 'ORDER_PLACED',
+          timestamp: now,
+          note: `${serviceLabel} order placed`,
+        },
+      ],
     });
 
     await order.save();
 
-    // Broadcast Instant FCM Push Notification to all Online Riders in parallel
+    // Notify ONLY eligible online riders (after DB commit succeeds)
     notifyOnlineRiders({
       title: order.isUrgent
-        ? '⚡ URGENT New Order Available!'
-        : (order.orderType === 'BUY_FOR_ME' ? '🛒 New Buy For Me Order!' : '🛵 New Order Available!'),
-      body: `Order #${order.orderNumber} (${order.orderType === 'BUY_FOR_ME' ? `${order.category} from ${order.shopName || 'Market'}` : order.category}) - ₹${order.fare}. Tap to accept!`,
+        ? `⚡ URGENT ${serviceLabel} #${order.orderNumber}!`
+        : `🛵 New ${serviceLabel} #${order.orderNumber}!`,
+      body: `Order #${order.orderNumber} (${serviceLabel}) - ₹${order.fare}. Tap to accept!`,
       orderId: order._id,
       orderNumber: order.orderNumber,
+      eligibleRiders,
     });
 
     // Notify Admin Supervisor
     sendAdminSupervisorAlert({
-      title: 'New Order Placed',
-      body: `Order #${order.orderNumber} (${order.orderType === 'PICKUP_DROP' ? order.category : 'Buy For Me'}) placed by ${order.customerName} - ₹${order.fare}`,
-      data: { orderId: order._id.toString(), status: 'ORDER_PLACED' },
+      title: `Order Placed #${order.orderNumber}`,
+      body: `Order #${order.orderNumber} (${serviceLabel}) placed by ${order.customerName} - ₹${order.fare}`,
+      data: {
+        orderId: order._id.toString(),
+        orderNumber: order.orderNumber,
+        eventType: 'ORDER_PLACED',
+        eventTimestamp: now.toISOString(),
+        status: 'ORDER_PLACED',
+      },
     }).catch((e) => console.error('[Admin Alert Error]:', e.message));
 
     const whatsappTicket = formatWhatsAppTicket(order);
@@ -266,12 +319,14 @@ exports.getCustomerOrders = async (req, res) => {
   }
 };
 
-// 3b. Get Latest Ongoing Active Order for Customer Phone
+// 3b. Get All Ongoing Active Orders for Customer Phone
 exports.getCustomerActiveOrder = async (req, res) => {
   try {
     const { phone } = req.params;
-    const activeOrder = await Order.findOne({
-      customerPhone: phone,
+    const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+    const queryPhone = cleanPhone ? { $regex: cleanPhone + '$' } : phone;
+    const activeOrders = await Order.find({
+      customerPhone: queryPhone,
       status: { $in: ['ORDER_PLACED', 'RIDER_ASSIGNED', 'ITEM_PURCHASED', 'ON_THE_WAY'] },
     })
       .populate('assignedRider', 'name phone')
@@ -279,8 +334,31 @@ exports.getCustomerActiveOrder = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      hasActiveOrder: !!activeOrder,
-      order: activeOrder,
+      hasActiveOrder: activeOrders.length > 0,
+      count: activeOrders.length,
+      orders: activeOrders,
+      order: activeOrders[0] || null,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// 3c. Get All Active V1 Orders Assigned to a Rider
+exports.getRiderActiveOrders = async (req, res) => {
+  try {
+    const { riderId } = req.params;
+    const orders = await Order.find({
+      assignedRider: riderId,
+      status: { $in: V1_ACTIVE_STATUSES },
+    })
+      .populate('assignedRider', 'name phone')
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: orders.length,
+      orders,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -315,7 +393,22 @@ exports.claimOrder = async (req, res) => {
     if (!rider) {
       return res.status(404).json({ success: false, message: 'Rider not found' });
     }
+    if (rider.isTemporarilyStopped) {
+      return res.status(403).json({ success: false, message: 'Your rider account is temporarily stopped by Admin.' });
+    }
 
+    const [activeCount, maxCap] = await Promise.all([
+      getRiderActiveOrderCount(riderId),
+      getMaxActiveOrdersPerRider(),
+    ]);
+    if (activeCount >= maxCap) {
+      return res.status(409).json({
+        success: false,
+        message: `Active order capacity reached (${activeCount}/${maxCap}). Deliver an active order before claiming another.`,
+      });
+    }
+
+    const now = new Date();
     // Atomic find-and-update to prevent race condition when two riders tap simultaneously
     const order = await Order.findOneAndUpdate(
       {
@@ -324,8 +417,19 @@ exports.claimOrder = async (req, res) => {
         status: 'ORDER_PLACED',
       },
       {
-        assignedRider: riderId,
-        status: 'RIDER_ASSIGNED',
+        $set: {
+          assignedRider: riderId,
+          status: 'RIDER_ASSIGNED',
+          assignedAt: now,
+        },
+        $push: {
+          timeline: {
+            event: 'RIDER_ASSIGNED',
+            status: 'RIDER_ASSIGNED',
+            timestamp: now,
+            note: `Assigned to ${rider.name} (${rider.phone})`,
+          },
+        },
       },
       { new: true }
     ).populate('assignedRider', 'name phone');
@@ -342,8 +446,8 @@ exports.claimOrder = async (req, res) => {
     if (customerToken) {
       sendMilestoneNotification({
         token: customerToken,
-        title: '🛵 Rider Assigned!',
-        body: `${rider.name} (${rider.phone}) has accepted your order #${order.orderNumber} and is heading to the pickup spot.`,
+        title: `🛵 Rider Assigned (#${order.orderNumber})`,
+        body: `Your order #${order.orderNumber} has been assigned to a rider. ${rider.name} (${rider.phone}) is on the way to pickup.`,
         data: {
           orderId: order._id.toString(),
           orderNumber: order.orderNumber,
@@ -351,9 +455,23 @@ exports.claimOrder = async (req, res) => {
           callerPhone: rider.phone,
         },
         orderId: order._id,
+        orderNumber: order.orderNumber,
+        eventKey: `${order._id}_RIDER_ASSIGNED`,
         recipientPhone: order.customerPhone,
       }).catch((err) => console.error('[Customer Claim Notification Error]:', err.message));
     }
+
+    sendAdminSupervisorAlert({
+      title: `Rider Assigned #${order.orderNumber}`,
+      body: `Order #${order.orderNumber} assigned to ${rider.name} (${rider.phone})`,
+      data: {
+        orderId: order._id.toString(),
+        orderNumber: order.orderNumber,
+        eventType: 'RIDER_ASSIGNED',
+        eventTimestamp: now.toISOString(),
+        status: 'RIDER_ASSIGNED',
+      },
+    }).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -382,16 +500,32 @@ exports.updateMilestone = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Order not found or not assigned to this rider' });
     }
 
+    const now = new Date();
     order.status = status;
+    if (status === 'ITEM_PURCHASED' && !order.pickedUpAt) {
+      order.pickedUpAt = now;
+    }
+    if (status === 'ON_THE_WAY' && !order.outForDeliveryAt) {
+      order.outForDeliveryAt = now;
+    }
+    order.timeline = order.timeline || [];
+    order.timeline.push({
+      event: status,
+      status,
+      timestamp: now,
+      note: status === 'ITEM_PURCHASED' ? 'Order picked up by rider' : 'Rider out for delivery',
+    });
     await order.save();
 
-    const title = status === 'ITEM_PURCHASED' ? '🛍️ Item Picked / Purchased' : '🚀 Rider On The Way!';
+    const title = status === 'ITEM_PURCHASED'
+      ? `🛍️ Order #${order.orderNumber} Picked Up!`
+      : `🚀 Order #${order.orderNumber} On The Way!`;
     const riderName = order.assignedRider ? order.assignedRider.name : 'Rider';
     const riderPhone = order.assignedRider ? order.assignedRider.phone : '';
     const body =
       status === 'ITEM_PURCHASED'
-        ? `${riderName} has picked up/purchased your items and is heading to drop location.`
-        : `${riderName} is on the way to your delivery landmark. Please keep your 4-digit PIN ready: ${order.deliveryPin}`;
+        ? `Your order #${order.orderNumber} has been picked up. Please wait for delivery.`
+        : `${riderName} is on the way for #${order.orderNumber}. Please keep your 4-digit PIN ready: ${order.deliveryPin}`;
 
     const customerToken = await resolveCustomerToken(order);
     if (customerToken) {
@@ -406,9 +540,23 @@ exports.updateMilestone = async (req, res) => {
           callerPhone: riderPhone,
         },
         orderId: order._id,
+        orderNumber: order.orderNumber,
+        eventKey: `${order._id}_${status}`,
         recipientPhone: order.customerPhone,
       }).catch((err) => console.error('[Customer Milestone Notification Error]:', err.message));
     }
+
+    sendAdminSupervisorAlert({
+      title: `${status === 'ITEM_PURCHASED' ? 'Order Picked Up' : 'Out for Delivery'} #${order.orderNumber}`,
+      body: `Order #${order.orderNumber} updated to ${status} by ${riderName}`,
+      data: {
+        orderId: order._id.toString(),
+        orderNumber: order.orderNumber,
+        eventType: status,
+        eventTimestamp: now.toISOString(),
+        status,
+      },
+    }).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -445,13 +593,30 @@ exports.completeDelivery = async (req, res) => {
       }
     }
 
-    const cleanPaymentMode = (paymentMode && paymentMode.toString().trim().toUpperCase() === 'UPI') ? 'UPI' : 'Cash';
+    const rawPayMode = (paymentMode || '').toString().trim().toUpperCase();
+    if (rawPayMode !== 'CASH' && rawPayMode !== 'UPI') {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select payment method (Cash or UPI) before completing delivery.',
+      });
+    }
+    const cleanPaymentMode = rawPayMode === 'UPI' ? 'UPI' : 'Cash';
     const isUpi = cleanPaymentMode === 'UPI';
 
+    const now = new Date();
     order.status = 'DELIVERED';
     order.isOtpBypassed = Boolean(isBypass);
     order.paymentMode = cleanPaymentMode;
-    order.completedAt = new Date();
+    order.paymentConfirmedAt = now;
+    order.paymentConfirmedByRiderId = riderId;
+    order.completedAt = now;
+    order.timeline = order.timeline || [];
+    order.timeline.push({
+      event: 'DELIVERED',
+      status: 'DELIVERED',
+      timestamp: now,
+      note: `${isBypass ? 'Delivered (OTP bypassed)' : 'Delivered with verified PIN'} • Payment: ${cleanPaymentMode}`,
+    });
     await order.save();
 
     // Increment Rider Stats (Total Deliveries + Earnings + Today metrics + Cash/UPI breakdown)
@@ -468,7 +633,7 @@ exports.completeDelivery = async (req, res) => {
         todayUpiOrders: isUpi ? 1 : 0,
       },
       $set: {
-        lastActiveDate: new Date(),
+        lastActiveDate: now,
       },
     });
 
@@ -477,8 +642,8 @@ exports.completeDelivery = async (req, res) => {
     if (customerToken) {
       await sendMilestoneNotification({
         token: customerToken,
-        title: '✅ Order Delivered!',
-        body: `Your order #${order.orderNumber} has been delivered successfully. Thank you for choosing ZIPPO!`,
+        title: `✅ Order #${order.orderNumber} Delivered!`,
+        body: `Your order #${order.orderNumber} has been delivered successfully.`,
         data: {
           orderId: order._id.toString(),
           orderNumber: order.orderNumber,
@@ -486,9 +651,23 @@ exports.completeDelivery = async (req, res) => {
           callerPhone: order.assignedRider ? order.assignedRider.phone : '',
         },
         orderId: order._id,
+        orderNumber: order.orderNumber,
+        eventKey: `${order._id}_DELIVERED`,
         recipientPhone: order.customerPhone,
       }).catch((err) => console.error('[Customer Delivered Notification Error]:', err.message));
     }
+
+    sendAdminSupervisorAlert({
+      title: `Order Delivered #${order.orderNumber}`,
+      body: `Order #${order.orderNumber} delivered by ${order.assignedRider?.name || 'Rider'} (${cleanPaymentMode} • ₹${order.fare})`,
+      data: {
+        orderId: order._id.toString(),
+        orderNumber: order.orderNumber,
+        eventType: 'ORDER_DELIVERED',
+        eventTimestamp: now.toISOString(),
+        status: 'DELIVERED',
+      },
+    }).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -530,9 +709,17 @@ exports.cancelOrder = async (req, res) => {
       }
     }
 
+    const now = new Date();
     order.status = 'CANCELLED';
-    order.cancelledAt = new Date();
+    order.cancelledAt = now;
     order.cancellationReason = reason || (isRiderAction ? 'Closed / Cancelled by rider' : 'Cancelled by customer');
+    order.timeline = order.timeline || [];
+    order.timeline.push({
+      event: 'CANCELLED',
+      status: 'CANCELLED',
+      timestamp: now,
+      note: order.cancellationReason,
+    });
     await order.save();
 
     // Notify ONLY the picked/assigned rider if customer cancelled

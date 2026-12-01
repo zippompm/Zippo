@@ -53,24 +53,58 @@ initFirebase();
  * @param {string} params.orderId - MongoDB Order ObjectId
  * @param {string} params.recipientPhone - Target user phone number
  */
+const FOUR_SECOND_VIBRATION_MS = [0, 1000, 300, 1000, 300, 1400];
+
+const cleanupInvalidToken = async (token) => {
+  if (!token) return;
+  try {
+    const Device = require('../models/Device');
+    const Rider = require('../models/Rider');
+    const StoreShop = require('../models/StoreShop');
+    await Promise.all([
+      Device.deleteOne({ fcmToken: token }).catch(() => {}),
+      Rider.updateMany({ fcmToken: token }, { $set: { fcmToken: null } }).catch(() => {}),
+      StoreShop.updateMany({ fcmToken: token }, { $set: { fcmToken: null } }).catch(() => {}),
+    ]);
+  } catch (_) {}
+};
+
 const sendMilestoneNotification = async ({
   token,
   title,
   body,
   data = {},
   orderId = null,
+  orderNumber = '',
+  eventKey = null,
   recipientPhone = '',
 }) => {
-  // 1. Record in temporary notifications collection (48-hour auto-purge TTL)
+  // 1. Idempotent event deduplication + 48-hour NotificationTemp log
+  if (eventKey) {
+    try {
+      const existing = await NotificationTemp.findOne({ eventKey }).lean();
+      if (existing) {
+        return { success: true, deduplicated: true };
+      }
+    } catch (_) {}
+  }
+
+  let logDoc = null;
   if (orderId && recipientPhone) {
     try {
-      await NotificationTemp.create({
+      logDoc = await NotificationTemp.create({
         orderId,
+        orderNumber: orderNumber || data.orderNumber || '',
+        ...(eventKey ? { eventKey } : {}),
         recipientPhone,
         title,
         message: body,
+        deliveryStatus: !token || !isFirebaseInitialized ? 'SIMULATED' : 'SENT',
       });
     } catch (err) {
+      if (err && err.code === 11000) {
+        return { success: true, deduplicated: true };
+      }
       console.error('[NotificationTemp Log Error]:', err.message);
     }
   }
@@ -87,7 +121,9 @@ const sendMilestoneNotification = async ({
   }
 
   const isRiderAlert = data.isRider === 'true' || data.isRider === true;
+  const isShopAlert = data.isShop === 'true' || data.isShop === true;
   const isAdminAlert = data.isAdmin === 'true' || data.isAdmin === true;
+  const useHeavyVibrate = isRiderAlert || isShopAlert;
 
   const message = {
     token: token,
@@ -100,6 +136,7 @@ const sendMilestoneNotification = async ({
       click_action: 'FLUTTER_NOTIFICATION_CLICK',
       caller_phone: data.callerPhone || '',
       order_id: data.orderId ? data.orderId.toString() : '',
+      order_number: orderNumber || data.orderNumber || '',
       status: data.status || '',
     },
     android: {
@@ -107,6 +144,8 @@ const sendMilestoneNotification = async ({
       notification: {
         channelId: isRiderAlert
           ? 'zippo_rider_dispatch_alerts'
+          : isShopAlert
+          ? 'zippo_shop_order_alerts'
           : isAdminAlert
           ? 'zippo_admin_supervisor_alerts'
           : 'melapalayam_delivery_milestones',
@@ -115,12 +154,9 @@ const sendMilestoneNotification = async ({
         visibility: 'public',
         defaultSound: true,
         ticker: title,
-        color: isRiderAlert ? '#22C55E' : isAdminAlert ? '#F59E0B' : '#76C457',
-        // Distinctive heavy double-vibration for riders so it wakes up pocket even in silence/motion!
-        defaultVibrateTimings: !isRiderAlert,
-        ...(isRiderAlert
-          ? { vibrateTimingsMillis: [0, 600, 200, 600, 200, 600, 400, 800] }
-          : {}),
+        color: isRiderAlert ? '#22C55E' : isShopAlert ? '#EA580C' : isAdminAlert ? '#F59E0B' : '#76C457',
+        defaultVibrateTimings: !useHeavyVibrate,
+        ...(useHeavyVibrate ? { vibrateTimingsMillis: FOUR_SECOND_VIBRATION_MS } : {}),
       },
     },
   };
@@ -131,6 +167,15 @@ const sendMilestoneNotification = async ({
     return { success: true, messageId: response };
   } catch (error) {
     console.error(`[FCM Send Error]: ${error.message}`);
+    if (
+      error.code === 'messaging/registration-token-not-registered' ||
+      error.code === 'messaging/invalid-registration-token'
+    ) {
+      cleanupInvalidToken(token);
+    }
+    if (logDoc) {
+      NotificationTemp.updateOne({ _id: logDoc._id }, { $set: { deliveryStatus: 'FAILED' } }).catch(() => {});
+    }
     return { success: false, error: error.message };
   }
 };
@@ -177,7 +222,9 @@ const sendBroadcastNotification = async ({
   const BATCH_SIZE = 500;
 
   const isRiderAlert = data.isRider === 'true' || data.isRider === true;
+  const isShopAlert = data.isShop === 'true' || data.isShop === true;
   const isAdminAlert = data.isAdmin === 'true' || data.isAdmin === true;
+  const useHeavyVibrate = isRiderAlert || isShopAlert;
 
   for (let i = 0; i < uniqueTokens.length; i += BATCH_SIZE) {
     const batchTokens = uniqueTokens.slice(i, i + BATCH_SIZE);
@@ -199,6 +246,8 @@ const sendBroadcastNotification = async ({
         notification: {
           channelId: isRiderAlert
             ? 'zippo_rider_dispatch_alerts'
+            : isShopAlert
+            ? 'zippo_shop_order_alerts'
             : isAdminAlert
             ? 'zippo_admin_supervisor_alerts'
             : 'melapalayam_delivery_milestones',
@@ -207,11 +256,9 @@ const sendBroadcastNotification = async ({
           visibility: 'public',
           defaultSound: true,
           ticker: title,
-          color: isRiderAlert ? '#22C55E' : isAdminAlert ? '#F59E0B' : '#76C457',
-          defaultVibrateTimings: !isRiderAlert,
-          ...(isRiderAlert
-            ? { vibrateTimingsMillis: [0, 600, 200, 600, 200, 600, 400, 800] }
-            : {}),
+          color: isRiderAlert ? '#22C55E' : isShopAlert ? '#EA580C' : isAdminAlert ? '#F59E0B' : '#76C457',
+          defaultVibrateTimings: !useHeavyVibrate,
+          ...(useHeavyVibrate ? { vibrateTimingsMillis: FOUR_SECOND_VIBRATION_MS } : {}),
         },
       },
     };
@@ -220,6 +267,18 @@ const sendBroadcastNotification = async ({
       const response = await admin.messaging().sendEachForMulticast(message);
       totalSuccess += response.successCount;
       totalFailure += response.failureCount;
+      if (response.failureCount > 0 && Array.isArray(response.responses)) {
+        response.responses.forEach((resp, idx) => {
+          if (
+            !resp.success &&
+            resp.error &&
+            (resp.error.code === 'messaging/registration-token-not-registered' ||
+              resp.error.code === 'messaging/invalid-registration-token')
+          ) {
+            cleanupInvalidToken(batchTokens[idx]);
+          }
+        });
+      }
       console.log(`[FCM Batch Broadcast]: ${response.successCount} sent, ${response.failureCount} failed out of ${batchTokens.length}`);
     } catch (err) {
       console.error(`[FCM Batch Broadcast Error]: ${err.message}`);

@@ -88,20 +88,41 @@ exports.broadcastNotification = async (req, res) => {
       adminPassword,
     } = req.body;
 
-    // Admin authentication (accepts mani2006, admin123, mpm2026, or env)
-    const validPasswords = [process.env.ADMIN_PASSWORD, 'mani2006', 'admin123', 'mpm2026'].filter(Boolean);
-    if (!validPasswords.includes(adminPassword)) {
+    const expectedAdminPwd = process.env.ADMIN_PASSWORD || 'mani2006';
+    if (!adminPassword || adminPassword.toString().trim() !== expectedAdminPwd) {
       return res.status(401).json({ success: false, message: 'Invalid Admin Credentials' });
+    }
+
+    const allowedTargets = ['ALL', 'CUSTOMERS', 'RIDERS', 'SHOPS'];
+    const cleanTarget = String(target || 'ALL').toUpperCase();
+    if (!allowedTargets.includes(cleanTarget)) {
+      return res.status(400).json({ success: false, message: 'Invalid broadcast target category' });
     }
 
     if (!title || !message) {
       return res.status(400).json({ success: false, message: 'Title and message are required' });
     }
 
+    // Prevent accidental duplicate broadcast within 10 seconds
+    const recentDup = await Broadcast.findOne({
+      title: title.trim(),
+      message: message.trim(),
+      target: cleanTarget,
+      createdAt: { $gte: new Date(Date.now() - 10000) },
+    }).lean();
+    if (recentDup) {
+      return res.status(200).json({
+        success: true,
+        deduplicated: true,
+        message: 'Duplicate broadcast prevented (already sent seconds ago).',
+        broadcast: recentDup,
+      });
+    }
+
     let tokens = [];
 
     // 1. Collect Customer tokens (where notificationsEnabled is true)
-    if (target === 'ALL' || target === 'CUSTOMERS') {
+    if (cleanTarget === 'ALL' || cleanTarget === 'CUSTOMERS') {
       const customerDevices = await Device.find({
         role: 'CUSTOMER',
         notificationsEnabled: true,
@@ -110,7 +131,7 @@ exports.broadcastNotification = async (req, res) => {
     }
 
     // 2. Collect Rider tokens
-    if (target === 'ALL' || target === 'RIDERS') {
+    if (cleanTarget === 'ALL' || cleanTarget === 'RIDERS') {
       const riders = await Rider.find({
         fcmToken: { $exists: true, $ne: null },
       }).select('fcmToken');
@@ -124,7 +145,7 @@ exports.broadcastNotification = async (req, res) => {
     }
 
     // 3. Collect Partner Shop tokens
-    if (target === 'ALL' || target === 'SHOPS') {
+    if (cleanTarget === 'ALL' || cleanTarget === 'SHOPS') {
       const shops = await StoreShop.find({
         fcmToken: { $exists: true, $ne: null },
       }).select('fcmToken');
@@ -142,11 +163,11 @@ exports.broadcastNotification = async (req, res) => {
 
     const result = await sendBroadcastNotification({
       tokens: uniqueTokens,
-      title,
-      body: message,
+      title: title.trim(),
+      body: message.trim(),
       data: {
         type,
-        target,
+        target: cleanTarget,
         timestamp: new Date().toISOString(),
       },
       actionUrl: actionUrl || '',
@@ -156,9 +177,9 @@ exports.broadcastNotification = async (req, res) => {
     let savedBroadcast = null;
     try {
       savedBroadcast = await Broadcast.create({
-        title,
-        message,
-        target,
+        title: title.trim(),
+        message: message.trim(),
+        target: cleanTarget,
         type,
         actionUrl: actionUrl || '',
         totalRecipients: result.totalRecipients || uniqueTokens.length,

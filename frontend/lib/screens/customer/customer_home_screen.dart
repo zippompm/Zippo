@@ -114,8 +114,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   bool _isUrgent = false;
   bool _isPlacingOrder = false;
 
-  // Active Order (for live tracking modal)
+  // Active Order (for live tracking modal & multi-order persistence)
   OrderModel? _activeOrder;
+  List<OrderModel> _customerActiveOrders = [];
   String? _activeStoreOrderDbId;
   bool _showTrackingModal = false;
   bool _showNotificationDrawer = false;
@@ -136,7 +137,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   List<OrderModel> _riderPoolOrders = [];
   List<Map<String, dynamic>> _riderStorePoolOrders = [];
   Map<String, dynamic>? _riderActiveStoreOrder;
+  List<Map<String, dynamic>> _riderActiveStoreOrders = [];
   OrderModel? _riderActiveTrip;
+  List<OrderModel> _riderActiveTrips = [];
   final TextEditingController _riderOtpCtrl = TextEditingController();
   String _riderTab = 'active'; // 'active' | 'completed'
   String _closingPaymentMode = 'Cash'; // 'Cash' | 'UPI'
@@ -360,55 +363,48 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
   }
 
-  // Active Order Persistence & Recovery
+  // Active Order Persistence & Multi-Order Recovery from Backend
   Future<void> _recoverCustomerActiveOrder() async {
     try {
+      final List<OrderModel> recovered = [];
+      final phone = _primaryPhoneCtrl.text.trim();
+      if (phone.isNotEmpty) {
+        final v1Active = await _apiService.getCustomerActiveOrders(phone);
+        recovered.addAll(v1Active.where((o) => !o.isDelivered && !o.isCancelled));
+      }
+
       final cachedOrderId = await PreferencesService.getCustomerActiveOrderId();
       if (cachedOrderId != null && cachedOrderId.isNotEmpty) {
-        try {
-          final order = await _apiService.getOrderById(cachedOrderId);
-          if (!order.isDelivered && !order.isCancelled) {
-            if (mounted) {
-              setState(() {
-                _activeOrder = order;
-                _showTrackingModal = true;
-              });
+        final already = recovered.any((o) => o.id == cachedOrderId);
+        if (!already) {
+          try {
+            final order = await _apiService.getOrderById(cachedOrderId);
+            if (!order.isDelivered && !order.isCancelled) {
+              recovered.add(order);
+            } else {
+              await PreferencesService.clearCustomerActiveOrderId();
             }
-            return;
-          } else {
+          } catch (_) {
             await PreferencesService.clearCustomerActiveOrderId();
-          }
-        } catch (_) {
-          await PreferencesService.clearCustomerActiveOrderId();
-          if (mounted) {
-            setState(() {
-              _activeOrder = null;
-              _showTrackingModal = false;
-            });
           }
         }
       }
 
-      final phone = _primaryPhoneCtrl.text.trim();
-      if (phone.isNotEmpty) {
-        final activeOrder = await _apiService.getCustomerActiveOrder(phone);
-        if (activeOrder != null && !activeOrder.isDelivered && !activeOrder.isCancelled) {
-          await PreferencesService.saveCustomerActiveOrderId(activeOrder.id);
-          if (mounted) {
-            setState(() {
-              _activeOrder = activeOrder;
-              _showTrackingModal = true;
-            });
-          }
-        } else {
-          await PreferencesService.clearCustomerActiveOrderId();
-          if (mounted && _activeOrder != null) {
-            setState(() {
-              _activeOrder = null;
-              _showTrackingModal = false;
-            });
-          }
-        }
+      if (!mounted) return;
+      if (recovered.isNotEmpty) {
+        await PreferencesService.saveCustomerActiveOrderId(recovered.first.id);
+        setState(() {
+          _customerActiveOrders = recovered;
+          _activeOrder = recovered.first;
+          _showTrackingModal = true;
+        });
+      } else {
+        await PreferencesService.clearCustomerActiveOrderId();
+        setState(() {
+          _customerActiveOrders = [];
+          _activeOrder = null;
+          _showTrackingModal = false;
+        });
       }
     } catch (_) {}
   }
@@ -416,22 +412,34 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   Future<void> _recoverRiderActiveTrip() async {
     if (_loggedInRider == null) return;
     try {
-      final activeTrip = await _apiService.getRiderActiveOrder(_loggedInRider!.id);
-      if (activeTrip != null && !activeTrip.isDelivered && !activeTrip.isCancelled) {
-        await PreferencesService.saveRiderActiveOrderId(activeTrip.id);
-        if (mounted) {
-          setState(() {
-            _riderActiveTrip = activeTrip;
-            _currentViewMode = 'rider';
-            _riderTab = 'active';
-          });
-        }
-        return;
+      final results = await Future.wait([
+        _apiService.getRiderActiveOrders(_loggedInRider!.id),
+        _apiService.getRiderActiveStoreOrders(_loggedInRider!.id),
+      ]);
+      final v1Trips = (results[0] as List<OrderModel>)
+          .where((o) => !o.isDelivered && !o.isCancelled)
+          .toList();
+      final v2Trips = (results[1] as List<Map<String, dynamic>>)
+          .where((so) => so['status'] != 'DELIVERED' && so['status'] != 'CANCELLED')
+          .toList();
+
+      if (v1Trips.isNotEmpty) {
+        await PreferencesService.saveRiderActiveOrderId(v1Trips.first.id);
+      } else {
+        await PreferencesService.clearRiderActiveOrderId();
       }
 
-      await PreferencesService.clearRiderActiveOrderId();
       if (mounted) {
-        setState(() => _riderActiveTrip = null);
+        setState(() {
+          _riderActiveTrips = v1Trips;
+          _riderActiveTrip = v1Trips.isNotEmpty ? v1Trips.first : null;
+          _riderActiveStoreOrders = v2Trips;
+          _riderActiveStoreOrder = v2Trips.isNotEmpty ? v2Trips.first : null;
+          if (v1Trips.isNotEmpty || v2Trips.isNotEmpty) {
+            _currentViewMode = 'rider';
+            _riderTab = 'active';
+          }
+        });
       }
     } catch (_) {}
   }
@@ -893,8 +901,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Please wait a few minutes for a rider to come online before placing your order, or contact our helpline directly for instant booking.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.4),
+              'No rider is currently available. Please wait until a rider becomes available before placing your order.',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A), height: 1.4),
             ),
             const SizedBox(height: 4),
             const Text(
@@ -1156,6 +1164,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
       setState(() {
         _activeOrder = order;
+        _customerActiveOrders = [order, ..._customerActiveOrders.where((o) => o.id != order.id)];
         _isPlacingOrder = false;
         _showTrackingModal = true;
       });
@@ -1226,7 +1235,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       if (mounted) {
         final wasCancelled = updated.isCancelled;
         final cancelReason = updated.cancellationReason ?? 'Cancelled by Rider';
-        setState(() => _activeOrder = updated);
+        setState(() {
+          _activeOrder = updated;
+          if (updated.isDelivered || updated.isCancelled) {
+            _customerActiveOrders.removeWhere((o) => o.id == updated.id);
+          } else {
+            _customerActiveOrders = _customerActiveOrders.map((o) => o.id == updated.id ? updated : o).toList();
+          }
+        });
         if (updated.isDelivered || updated.isCancelled) {
           _activeStoreOrderDbId = null;
           await PreferencesService.clearCustomerActiveOrderId();
@@ -1757,11 +1773,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       final results = await Future.wait([
         _apiService.getAvailableOrders(),
         _apiService.getRiderStorePool(),
-        if (_loggedInRider != null) _apiService.getRiderActiveStoreOrder(_loggedInRider!.id),
+        if (_loggedInRider != null) _apiService.getRiderActiveStoreOrders(_loggedInRider!.id),
+        if (_loggedInRider != null) _apiService.getRiderActiveOrders(_loggedInRider!.id),
       ]);
       final pool = results[0] as List<OrderModel>;
       final storePool = results[1] as List<Map<String, dynamic>>;
-      final activeStore = results.length > 2 ? results[2] as Map<String, dynamic>? : null;
+      final activeStores = results.length > 2 ? results[2] as List<Map<String, dynamic>> : <Map<String, dynamic>>[];
+      final activeV1s = results.length > 3 ? results[3] as List<OrderModel> : <OrderModel>[];
 
       if (mounted) {
         if (_currentViewMode == 'rider' && _isRiderLoggedIn && _isRiderOnline) {
@@ -1796,7 +1814,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         setState(() {
           _riderPoolOrders = pool;
           _riderStorePoolOrders = storePool;
-          _riderActiveStoreOrder = activeStore;
+          _riderActiveStoreOrders = activeStores;
+          _riderActiveStoreOrder = activeStores.isNotEmpty ? activeStores.first : null;
+          _riderActiveTrips = activeV1s;
+          _riderActiveTrip = activeV1s.isNotEmpty ? activeV1s.first : null;
         });
       }
     } catch (_) {}
@@ -1816,35 +1837,44 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       final storeHistory = results[1] as List<Map<String, dynamic>>;
 
       if (mounted) {
-        final List<Map<String, dynamic>> trips = history.map((o) => {
-          'isStoreOrder': false,
-          'orderNumber': o.orderNumber,
-          'fare': o.fare,
-          'items': o.itemsList.isNotEmpty ? o.itemsList.join(', ') : (o.category.isNotEmpty ? o.category : 'General Items'),
-          'itemsList': o.itemsList,
-          'category': o.category,
-          'orderType': o.orderType,
-          'shopName': o.shopName ?? '',
-          'pickup': o.pickupAddress,
-          'pickupAddress': o.pickupAddress,
-          'pickupPhone': o.pickupPhone ?? '',
-          'drop': o.dropAddress,
-          'dropAddress': o.dropAddress,
-          'dropPhone': o.dropPhone ?? '',
-          'customerName': o.customerName,
-          'customerPhone': o.customerPhone,
-          'riderName': o.riderName ?? (_loggedInRider?.name ?? ''),
-          'riderPhone': o.riderPhone ?? (_loggedInRider?.phone ?? ''),
-          'completedAt': (o.completedAt ?? o.createdAt).toIso8601String(),
-          'createdAt': o.createdAt.toIso8601String(),
-          'paymentMode': o.paymentMode,
-          'status': o.status,
-          'isCancelled': o.status == 'CANCELLED',
-          'reason': o.cancellationReason ?? '',
-          'deliveryPin': o.deliveryPin,
-        }).toList();
+        final seenOrderNumbers = <String>{};
+        final List<Map<String, dynamic>> trips = [];
+
+        for (final o in history) {
+          final ordNo = o.orderNumber.trim();
+          if (ordNo.isNotEmpty && !seenOrderNumbers.add(ordNo)) continue;
+          trips.add({
+            'isStoreOrder': false,
+            'orderNumber': o.orderNumber,
+            'fare': o.fare,
+            'items': o.itemsList.isNotEmpty ? o.itemsList.join(', ') : (o.category.isNotEmpty ? o.category : 'General Items'),
+            'itemsList': o.itemsList,
+            'category': o.category,
+            'orderType': o.orderType,
+            'shopName': o.shopName ?? '',
+            'pickup': o.pickupAddress,
+            'pickupAddress': o.pickupAddress,
+            'pickupPhone': o.pickupPhone ?? '',
+            'drop': o.dropAddress,
+            'dropAddress': o.dropAddress,
+            'dropPhone': o.dropPhone ?? '',
+            'customerName': o.customerName,
+            'customerPhone': o.customerPhone,
+            'riderName': o.riderName ?? (_loggedInRider?.name ?? ''),
+            'riderPhone': o.riderPhone ?? (_loggedInRider?.phone ?? ''),
+            'completedAt': (o.completedAt ?? o.createdAt).toIso8601String(),
+            'createdAt': o.createdAt.toIso8601String(),
+            'paymentMode': o.paymentMode,
+            'status': o.status,
+            'isCancelled': o.status == 'CANCELLED',
+            'reason': o.cancellationReason ?? '',
+            'deliveryPin': o.deliveryPin,
+          });
+        }
 
         for (final so in storeHistory) {
+          final ordNo = (so['orderNumber']?.toString() ?? '').trim();
+          if (ordNo.isNotEmpty && !seenOrderNumbers.add(ordNo)) continue;
           final soItems = (so['items'] as List?) ?? [];
           final itemStrings = soItems
               .map((i) => '${i['qty']}x ${_stripTamil(i['name']?.toString() ?? '')}')
@@ -1908,6 +1938,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       final claimed = await _apiService.claimOrder(order.id, _loggedInRider!.id);
       await PreferencesService.saveRiderActiveOrderId(claimed.id);
       setState(() {
+        _riderActiveTrips = [claimed, ..._riderActiveTrips.where((t) => t.id != claimed.id)];
         _riderActiveTrip = claimed;
         _riderTab = 'active';
         _riderPoolOrders.removeWhere((o) => o.id == order.id);
@@ -1923,11 +1954,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
   }
 
-  Future<void> _riderUpdateMilestone(String status) async {
-    if (_riderActiveTrip == null || _loggedInRider == null) return;
+  Future<void> _riderUpdateMilestone(String status, {OrderModel? targetTrip}) async {
+    final active = targetTrip ?? _riderActiveTrip;
+    if (active == null || _loggedInRider == null) return;
     try {
-      final updated = await _apiService.updateMilestone(_riderActiveTrip!.id, _loggedInRider!.id, status);
-      setState(() => _riderActiveTrip = updated);
+      final updated = await _apiService.updateMilestone(active.id, _loggedInRider!.id, status);
+      setState(() {
+        _riderActiveTrips = _riderActiveTrips.map((t) => t.id == updated.id ? updated : t).toList();
+        if (_riderActiveTrip?.id == updated.id) _riderActiveTrip = updated;
+      });
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.redAccent),
@@ -1935,8 +1970,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
   }
 
-  Future<void> _riderVerifyPin({bool isBypass = false}) async {
-    if (_riderActiveTrip == null || _loggedInRider == null) return;
+  Future<void> _riderVerifyPin({bool isBypass = false, OrderModel? targetTrip}) async {
+    final active = targetTrip ?? _riderActiveTrip;
+    if (active == null || _loggedInRider == null) return;
     final pin = _riderOtpCtrl.text.trim();
 
     if (!isBypass && pin.length != 4) {
@@ -1948,7 +1984,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
     try {
       await _apiService.completeDelivery(
-        _riderActiveTrip!.id,
+        active.id,
         _loggedInRider!.id,
         deliveryPin: pin,
         isBypass: isBypass,
@@ -1958,36 +1994,37 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       await PreferencesService.clearRiderActiveOrderId();
 
       final completedMap = {
-        'orderNumber': _riderActiveTrip!.orderNumber,
-        'items': _riderActiveTrip!.itemsList.isNotEmpty ? _riderActiveTrip!.itemsList.join(', ') : _riderActiveTrip!.category,
-        'itemsList': _riderActiveTrip!.itemsList,
-        'category': _riderActiveTrip!.category,
-        'orderType': _riderActiveTrip!.orderType,
-        'shopName': _riderActiveTrip!.shopName ?? '',
-        'pickup': _riderActiveTrip!.pickupAddress,
-        'pickupAddress': _riderActiveTrip!.pickupAddress,
-        'pickupPhone': _riderActiveTrip!.pickupPhone ?? '',
-        'drop': _riderActiveTrip!.dropAddress,
-        'dropAddress': _riderActiveTrip!.dropAddress,
-        'dropPhone': _riderActiveTrip!.dropPhone ?? '',
-        'customerName': _riderActiveTrip!.customerName,
-        'customerPhone': _riderActiveTrip!.customerPhone,
+        'orderNumber': active.orderNumber,
+        'items': active.itemsList.isNotEmpty ? active.itemsList.join(', ') : active.category,
+        'itemsList': active.itemsList,
+        'category': active.category,
+        'orderType': active.orderType,
+        'shopName': active.shopName ?? '',
+        'pickup': active.pickupAddress,
+        'pickupAddress': active.pickupAddress,
+        'pickupPhone': active.pickupPhone ?? '',
+        'drop': active.dropAddress,
+        'dropAddress': active.dropAddress,
+        'dropPhone': active.dropPhone ?? '',
+        'customerName': active.customerName,
+        'customerPhone': active.customerPhone,
         'riderName': _loggedInRider?.name ?? '',
         'riderPhone': _loggedInRider?.phone ?? '',
-        'fare': _riderActiveTrip!.fare,
+        'fare': active.fare,
         'paymentMode': _closingPaymentMode,
         'completedAt': DateTime.now().toIso8601String(),
-        'createdAt': _riderActiveTrip!.createdAt.toIso8601String(),
+        'createdAt': active.createdAt.toIso8601String(),
         'status': 'DELIVERED',
         'isCancelled': false,
-        'deliveryPin': _riderActiveTrip!.deliveryPin,
+        'deliveryPin': active.deliveryPin,
       };
 
       await PreferencesService.saveRiderCompletedTrip(jsonEncode(completedMap));
 
       setState(() {
         _riderCompletedTrips.insert(0, completedMap);
-        _riderActiveTrip = null;
+        _riderActiveTrips.removeWhere((t) => t.id == active.id);
+        _riderActiveTrip = _riderActiveTrips.isNotEmpty ? _riderActiveTrips.first : null;
         _riderOtpCtrl.clear();
       });
 
@@ -5868,84 +5905,110 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // Floating Active Order Notification Pill
+  // Floating Active Orders Banner (supports multiple concurrent active orders)
   Widget _buildActiveOrderBanner() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        border: Border.all(color: const Color(0xFF76C457).withOpacity(0.4)),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withOpacity(0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF76C457).withOpacity(0.2),
-                  border: Border.all(color: const Color(0xFF76C457).withOpacity(0.4)),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(Icons.alt_route_rounded, color: Color(0xFF76C457), size: 18),
-              ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Text('Active Order', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF76C457),
-                          borderRadius: BorderRadius.circular(9999),
-                        ),
-                        child: Text(
-                          '#${_activeOrder!.orderNumber}',
-                          style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 9.5),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    _activeOrder!.status.replaceAll('_', ' '),
-                    style: const TextStyle(color: Color(0xFFA7DF92), fontSize: 10, fontWeight: FontWeight.w600),
-                  ),
-                ],
+    final ordersToShow = _customerActiveOrders.isNotEmpty
+        ? _customerActiveOrders
+        : (_activeOrder != null ? [_activeOrder!] : <OrderModel>[]);
+    if (ordersToShow.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: ordersToShow.map((ord) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+            border: Border.all(color: const Color(0xFF76C457).withOpacity(0.4)),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withOpacity(0.08),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF76C457),
-              foregroundColor: const Color(0xFF0F172A),
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
-              shadowColor: const Color(0xFF76C457).withOpacity(0.45),
-            ),
-            onPressed: () => setState(() => _showTrackingModal = true),
-            child: const Text('Track', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11)),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF76C457).withOpacity(0.2),
+                        border: Border.all(color: const Color(0xFF76C457).withOpacity(0.4)),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(Icons.alt_route_rounded, color: Color(0xFF76C457), size: 18),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                ord.shopName != null && ord.shopName!.isNotEmpty ? ord.shopName! : 'Active Order',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF76C457),
+                                  borderRadius: BorderRadius.circular(9999),
+                                ),
+                                child: Text(
+                                  '#${ord.orderNumber}',
+                                  style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 9.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '${ord.status.replaceAll('_', ' ')}${ord.riderName != null ? ' • ${ord.riderName}' : ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Color(0xFFA7DF92), fontSize: 10, fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF76C457),
+                  foregroundColor: const Color(0xFF0F172A),
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                  shadowColor: const Color(0xFF76C457).withOpacity(0.45),
+                ),
+                onPressed: () => setState(() {
+                  _activeOrder = ord;
+                  _showTrackingModal = true;
+                }),
+                child: const Text('Track', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11)),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      }).toList(),
     );
   }
 
@@ -10382,7 +10445,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final rawPhone = _primaryPhoneCtrl.text.replaceAll(RegExp(r'\D'), '');
     final initialPhone = rawPhone.length > 10 ? rawPhone.substring(rawPhone.length - 10) : rawPhone;
     final TextEditingController custPhoneCtrl = TextEditingController(text: initialPhone);
-    final TextEditingController custAddrCtrl = TextEditingController(text: _dropAddressCtrl.text);
+    // Keep checkout address empty initially — never auto-populate from background GPS
+    final TextEditingController custAddrCtrl = TextEditingController();
+    final TextEditingController doorNoCtrl = TextEditingController();
+    final TextEditingController streetCtrl = TextEditingController();
+    final TextEditingController subLocalityCtrl = TextEditingController();
+    final TextEditingController localityCtrl = TextEditingController();
+    final TextEditingController cityCtrl = TextEditingController();
+    final TextEditingController stateCtrl = TextEditingController();
+    final TextEditingController pincodeCtrl = TextEditingController();
+    final TextEditingController instructionsCtrl = TextEditingController();
+    bool showDetailedFields = false;
+    double? checkoutLat;
+    double? checkoutLng;
+    String? gpsErrorMsg;
     List<PlaceSuggestion> storeAddrSuggestions = [];
     bool isFetchingStoreGps = false;
     bool isPlacingStoreOrder = false;
@@ -10397,8 +10473,29 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             final cartItems = _storeCartItems.values.toList();
             final itemsTotal = _storeCartItemsTotal;
             final hasHeavy = _storeCartHasHeavy;
-            final deliveryFee = _storeCartDeliveryFee;
-            final grandTotal = _storeCartGrandTotal;
+
+            // Calculate distance & fee slab from Melapalayam hub -> checkout coords
+            final double? liveDistKm = (checkoutLat != null && checkoutLng != null)
+                ? LocationService.calculateRoadDistanceKm(
+                    LocationService.melapalayamLat,
+                    LocationService.melapalayamLng,
+                    checkoutLat!,
+                    checkoutLng!,
+                  )
+                : null;
+            final int? slabBaseFee = liveDistKm != null
+                ? LocationService.resolveDeliveryFeeForDistance(liveDistKm)
+                : 24;
+            final bool isOutOfCoverage = liveDistKm != null && slabBaseFee == null;
+            final bool isOutsideMelapalayam = liveDistKm != null && liveDistKm > 3.0 && !isOutOfCoverage;
+            final int outsideAreaDiscount = (isOutsideMelapalayam && itemsTotal > 219) ? 10 : 0;
+            final int effectiveBaseFee = ((slabBaseFee ?? 24) - outsideAreaDiscount).clamp(0, 9999);
+            final int extraFees = (_rainModeEnabled ? _rainExtraFee : 0) +
+                (_peakModeEnabled ? _peakExtraFee : 0) +
+                (_isLateNightNow ? _lateNightExtraFee : 0) +
+                (hasHeavy ? 15 : 0);
+            final int deliveryFee = effectiveBaseFee + extraFees;
+            final int grandTotal = itemsTotal + deliveryFee;
 
             return Container(
               height: MediaQuery.of(sheetCtx).size.height * 0.85,
@@ -10467,7 +10564,65 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         ],
                       ),
                     ),
-                  if (itemsTotal >= 100)
+                  if (isOutsideMelapalayam)
+                    if (itemsTotal > 219)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF16A34A)),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Outside-area ₹10 OFF delivery unlocked! (Orders above ₹219)',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF7ED),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFFEDD5)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Add ₹${220 - itemsTotal} more (above ₹219) for ₹10 OFF delivery fee',
+                                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                                ),
+                                Text('₹$itemsTotal / ₹220', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8))),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: (itemsTotal / 220.0).clamp(0.0, 1.0),
+                                minHeight: 5,
+                                backgroundColor: const Color(0xFFFFEDD5),
+                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFC8019)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                  else if (!isOutOfCoverage && itemsTotal >= 100)
                     Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -10484,7 +10639,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         ],
                       ),
                     )
-                  else
+                  else if (!isOutOfCoverage)
                     Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(10),
@@ -10671,16 +10826,22 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     'DELIVERY DETAILS',
                                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF0F172A), letterSpacing: 0.5),
                                   ),
-                                  if (_storeDropLat != null && _storeDropLng != null)
+                                  if (checkoutLat != null && checkoutLng != null)
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFDCFCE7),
+                                        color: isOutOfCoverage ? const Color(0xFFFEE2E2) : const Color(0xFFDCFCE7),
                                         borderRadius: BorderRadius.circular(999),
                                       ),
-                                      child: const Text(
-                                        '✓ GPS Pin Ready',
-                                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                                      child: Text(
+                                        isOutOfCoverage
+                                            ? 'Outside 10 km (${liveDistKm!.toStringAsFixed(1)} km)'
+                                            : '✓ ${liveDistKm!.toStringAsFixed(2)} km • Pin Ready',
+                                        style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: isOutOfCoverage ? const Color(0xFFDC2626) : const Color(0xFF15803D),
+                                        ),
                                       ),
                                     ),
                                 ],
@@ -10747,8 +10908,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 minLines: 1,
                                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
                                 onChanged: (val) async {
-                                  _storeDropLat = null;
-                                  _storeDropLng = null;
+                                  checkoutLat = null;
+                                  checkoutLng = null;
+                                  gpsErrorMsg = null;
                                   final q = val.trim();
                                   if (q.isEmpty) {
                                     setModalState(() => storeAddrSuggestions = []);
@@ -10760,21 +10922,73 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   }
                                 },
                                 decoration: InputDecoration(
-                                  hintText: 'Enter Melapalayam street / landmark...',
+                                  hintText: 'Enter delivery address or tap GPS...',
                                   hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
                                   prefixIcon: const Icon(Icons.location_on_outlined, size: 18, color: Color(0xFFEA580C)),
                                   suffixIcon: GestureDetector(
                                     onTap: isFetchingStoreGps
                                         ? null
                                         : () async {
-                                            setModalState(() => isFetchingStoreGps = true);
-                                            await _detectCurrentGPS('storeDrop');
-                                            if (modalCtx.mounted) {
-                                              custAddrCtrl.text = _dropAddressCtrl.text;
-                                              setModalState(() {
-                                                isFetchingStoreGps = false;
-                                                storeAddrSuggestions = [];
-                                              });
+                                            setModalState(() {
+                                              isFetchingStoreGps = true;
+                                              gpsErrorMsg = null;
+                                            });
+                                            try {
+                                              LocationPermission perm = await Geolocator.checkPermission();
+                                              if (perm == LocationPermission.denied) {
+                                                perm = await Geolocator.requestPermission();
+                                              }
+                                              if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+                                                if (modalCtx.mounted) {
+                                                  setModalState(() {
+                                                    isFetchingStoreGps = false;
+                                                    gpsErrorMsg = 'Location permission denied. Please enter address manually.';
+                                                  });
+                                                }
+                                                return;
+                                              }
+                                              Position? pos;
+                                              try {
+                                                pos = await Geolocator.getCurrentPosition(
+                                                  desiredAccuracy: LocationAccuracy.high,
+                                                  timeLimit: const Duration(seconds: 10),
+                                                );
+                                              } catch (_) {
+                                                pos = await Geolocator.getLastKnownPosition();
+                                              }
+                                              if (pos == null) {
+                                                if (modalCtx.mounted) {
+                                                  setModalState(() {
+                                                    isFetchingStoreGps = false;
+                                                    gpsErrorMsg = 'GPS unavailable. Turn on Location Services or enter address manually.';
+                                                  });
+                                                }
+                                                return;
+                                              }
+                                              final detailed = await LocationService.reverseGeocodeDetailed(pos.latitude, pos.longitude);
+                                              if (modalCtx.mounted) {
+                                                custAddrCtrl.text = detailed.formattedAddress;
+                                                doorNoCtrl.text = detailed.doorNo;
+                                                streetCtrl.text = detailed.street;
+                                                subLocalityCtrl.text = detailed.subLocality;
+                                                localityCtrl.text = detailed.locality;
+                                                cityCtrl.text = detailed.city;
+                                                stateCtrl.text = detailed.state;
+                                                pincodeCtrl.text = detailed.pincode;
+                                                checkoutLat = detailed.lat;
+                                                checkoutLng = detailed.lng;
+                                                setModalState(() {
+                                                  isFetchingStoreGps = false;
+                                                  storeAddrSuggestions = [];
+                                                });
+                                              }
+                                            } catch (_) {
+                                              if (modalCtx.mounted) {
+                                                setModalState(() {
+                                                  isFetchingStoreGps = false;
+                                                  gpsErrorMsg = 'Could not capture GPS. You can enter address manually.';
+                                                });
+                                              }
                                             }
                                           },
                                     child: Container(
@@ -10830,9 +11044,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                       return InkWell(
                                         onTap: () {
                                           custAddrCtrl.text = s.fullAddress;
-                                          _dropAddressCtrl.text = s.fullAddress;
-                                          _storeDropLat = s.lat;
-                                          _storeDropLng = s.lng;
+                                          checkoutLat = s.lat;
+                                          checkoutLng = s.lng;
                                           setModalState(() => storeAddrSuggestions = []);
                                         },
                                         child: Padding(
@@ -10872,10 +11085,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 ].map((area) {
                                   return GestureDetector(
                                     onTap: () {
-                                      custAddrCtrl.text = '${area['label']}, Melapalayam';
-                                      _storeDropLat = area['lat'] as double;
-                                      _storeDropLng = area['lng'] as double;
-                                      setModalState(() => storeAddrSuggestions = []);
+                                      custAddrCtrl.text = '${area['label']}, Melapalayam, Tirunelveli';
+                                      localityCtrl.text = 'Melapalayam';
+                                      subLocalityCtrl.text = area['label'] as String;
+                                      cityCtrl.text = 'Tirunelveli';
+                                      stateCtrl.text = 'Tamil Nadu';
+                                      checkoutLat = area['lat'] as double;
+                                      checkoutLng = area['lng'] as double;
+                                      setModalState(() {
+                                        storeAddrSuggestions = [];
+                                        gpsErrorMsg = null;
+                                      });
                                     },
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -10892,6 +11112,92 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   );
                                 }).toList(),
                               ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  GestureDetector(
+                                    onTap: () => setModalState(() => showDetailedFields = !showDetailedFields),
+                                    child: Text(
+                                      showDetailedFields ? 'Hide Address Details ▲' : '+ Door No, Street, Locality & Notes ▼',
+                                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF2563EB)),
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () {
+                                      custAddrCtrl.clear();
+                                      doorNoCtrl.clear();
+                                      streetCtrl.clear();
+                                      subLocalityCtrl.clear();
+                                      localityCtrl.clear();
+                                      cityCtrl.clear();
+                                      stateCtrl.clear();
+                                      pincodeCtrl.clear();
+                                      instructionsCtrl.clear();
+                                      checkoutLat = null;
+                                      checkoutLng = null;
+                                      gpsErrorMsg = null;
+                                      setModalState(() => storeAddrSuggestions = []);
+                                    },
+                                    child: const Text(
+                                      'Clear Address',
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFDC2626), decoration: TextDecoration.underline),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (gpsErrorMsg != null) ...[
+                                const SizedBox(height: 6),
+                                Text(gpsErrorMsg!, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
+                              ],
+                              if (subLocalityCtrl.text.isNotEmpty || localityCtrl.text.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: Text(
+                                    [
+                                      if (subLocalityCtrl.text.isNotEmpty) 'Sub-locality: ${subLocalityCtrl.text}',
+                                      if (localityCtrl.text.isNotEmpty) 'Locality: ${localityCtrl.text}',
+                                      if (cityCtrl.text.isNotEmpty) 'City: ${cityCtrl.text}',
+                                    ].join(' • '),
+                                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                                  ),
+                                ),
+                              ],
+                              if (showDetailedFields) ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(child: TextField(controller: doorNoCtrl, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('Door / House No.'))),
+                                    const SizedBox(width: 6),
+                                    Expanded(child: TextField(controller: streetCtrl, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('Street Name'))),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Expanded(child: TextField(controller: subLocalityCtrl, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('Sub-locality'))),
+                                    const SizedBox(width: 6),
+                                    Expanded(child: TextField(controller: localityCtrl, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('Locality / Area'))),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Expanded(child: TextField(controller: cityCtrl, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('City / District'))),
+                                    const SizedBox(width: 6),
+                                    Expanded(child: TextField(controller: pincodeCtrl, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('PIN Code'))),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                TextField(controller: instructionsCtrl, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('Delivery Instructions (optional)')),
+                              ],
                             ],
                           ),
                         ),
@@ -10899,6 +11205,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         const SizedBox(height: 12),
 
                         // Bill Details
+                        if (isOutOfCoverage)
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF2F2),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFFFCA5A5)),
+                            ),
+                            child: Text(
+                              '⚠️ Delivery unavailable: Selected location is ${liveDistKm!.toStringAsFixed(2)} km away (maximum supported radius is 10 km from Melapalayam).',
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFB91C1C)),
+                            ),
+                          ),
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
@@ -10908,35 +11229,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           ),
                           child: Column(
                             children: [
-                              if (itemsTotal < 100) ...[
-                                Container(
-                                  width: double.infinity,
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFBEB),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: const Color(0xFFFDE68A)),
-                                  ),
-                                  child: Text(
-                                    '💡 Add ₹${100 - itemsTotal} more to drop delivery fee from ₹$_below100DeliveryFee to ₹$_standardDeliveryFee (Save ₹${_below100DeliveryFee - _standardDeliveryFee})',
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFB45309)),
-                                  ),
+                              if (liveDistKm != null && !isOutOfCoverage) ...[
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('📍 Delivery Distance', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                                    Text('${liveDistKm.toStringAsFixed(2)} km', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                                  ],
                                 ),
-                              ] else ...[
-                                Container(
-                                  width: double.infinity,
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFDCFCE7),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    '🎉 ₹100+ order! Standard delivery ₹$_standardDeliveryFee applied',
-                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
-                                  ),
-                                ),
+                                const SizedBox(height: 6),
                               ],
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -10949,13 +11250,34 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('Delivery Fee (Melapalayam)', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
                                   Text(
-                                    '₹${itemsTotal >= 100 ? _standardDeliveryFee : _below100DeliveryFee}',
+                                    liveDistKm != null
+                                        ? 'Delivery Fee (${liveDistKm.toStringAsFixed(2)} km)'
+                                        : 'Delivery Fee (0–3 km)',
+                                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                  ),
+                                  Text(
+                                    '₹${slabBaseFee ?? 24}',
                                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                                   ),
                                 ],
                               ),
+                              if (outsideAreaDiscount > 0) ...[
+                                const SizedBox(height: 4),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text(
+                                      '🎉 Outside Area Discount (>₹219)',
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF15803D)),
+                                    ),
+                                    Text(
+                                      '-₹$outsideAreaDiscount',
+                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF15803D)),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               if (_rainModeEnabled) ...[
                                 const SizedBox(height: 4),
                                 Row(
@@ -11030,7 +11352,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
-                      onPressed: isPlacingStoreOrder
+                      onPressed: (isPlacingStoreOrder || isOutOfCoverage)
                           ? null
                           : () async {
                               final name = custNameCtrl.text.trim();
@@ -11107,6 +11429,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 customerPhone: '+91$phone',
                                 customerAddr: addr,
                                 paymentMethod: 'Cash on Delivery',
+                                dropLat: checkoutLat,
+                                dropLng: checkoutLng,
+                                distanceKm: liveDistKm,
+                                doorNo: doorNoCtrl.text.trim(),
+                                street: streetCtrl.text.trim(),
+                                subLocality: subLocalityCtrl.text.trim(),
+                                locality: localityCtrl.text.trim(),
+                                city: cityCtrl.text.trim(),
+                                state: stateCtrl.text.trim(),
+                                pincode: pincodeCtrl.text.trim(),
+                                instructions: instructionsCtrl.text.trim(),
                               );
                             },
                       child: isPlacingStoreOrder
@@ -11305,6 +11638,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     required String customerAddr,
     required String paymentMethod,
     Map<String, dynamic>? upiDetails,
+    double? dropLat,
+    double? dropLng,
+    double? distanceKm,
+    String doorNo = '',
+    String street = '',
+    String subLocality = '',
+    String locality = '',
+    String city = '',
+    String state = '',
+    String pincode = '',
+    String instructions = '',
   }) async {
     final shopId = _storeCartShopId;
     if (shopId == null || _storeCartItems.isEmpty) return;
@@ -11327,21 +11671,35 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       };
     }).toList();
 
+    final resolvedLat = dropLat ?? _storeDropLat;
+    final resolvedLng = dropLng ?? _storeDropLng;
+    final resolvedArea = locality.isNotEmpty
+        ? locality
+        : (subLocality.isNotEmpty ? subLocality : 'Melapalayam');
+
     final payload = {
       'shopId': shopId,
       'customer': {
         'name': customerName.isNotEmpty ? customerName : 'CUSTOMER',
         'phone': customerPhone,
         'address': customerAddr,
-        'area': 'Melapalayam',
+        'doorNo': doorNo,
+        'street': street,
+        'subLocality': subLocality,
+        'locality': locality,
+        'city': city,
+        'state': state,
+        'pincode': pincode,
+        'instructions': instructions,
+        'area': resolvedArea,
         'dropCoords': {
-          'lat': _storeDropLat,
-          'lng': _storeDropLng,
+          'lat': resolvedLat,
+          'lng': resolvedLng,
         },
       },
       if (fcmToken != null && fcmToken.isNotEmpty) 'customerFcmToken': fcmToken,
       'items': itemsPayload,
-      'distanceKm': shop.distanceKm,
+      'distanceKm': distanceKm ?? shop.distanceKm,
       'paymentMethod': paymentMethod,
       if (upiDetails != null) 'upiDetails': upiDetails,
     };
@@ -11353,7 +11711,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
     if (res['success'] == true && res['order'] != null) {
       final ord = res['order'] as Map<String, dynamic>;
-      final orderNumber = ord['orderNumber']?.toString() ?? 'STR-ORDER';
+      final orderNumber = ord['orderNumber']?.toString() ?? 'ORD-ORDER';
       final deliveryPin = ord['customerDeliveryPin']?.toString() ?? '0000';
       final sName = ord['shopName']?.toString() ?? (_storeCartShopName ?? 'Partner Store');
       final finalTotal = (ord['pricing']?['grandTotal'] as num?)?.toInt() ?? _storeCartGrandTotal;
@@ -11385,9 +11743,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         _storeCartShopId = null;
         _storeCartShopName = null;
         _activeOrder = orderModel;
+        _customerActiveOrders = [orderModel, ..._customerActiveOrders.where((o) => o.id != orderModel.id)];
         _activeStoreOrderDbId = ord['_id']?.toString();
       });
       _showStoreOrderSuccessDialog(orderNumber, deliveryPin, sName, finalTotal);
+    } else if (res['code'] == 'NO_RIDER_AVAILABLE') {
+      _showNoRidersAvailableOrderDialog();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -12723,101 +13084,105 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _buildRiderActiveOrdersTab() {
+    final hasAnyActive = _riderActiveTrips.isNotEmpty || _riderActiveStoreOrders.isNotEmpty;
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        if (_riderActiveTrip != null) ...[
-          _buildRiderActiveTripCard(),
-          const SizedBox(height: 20),
+        if (_riderActiveTrips.isNotEmpty) ...[
+          ..._riderActiveTrips.map((trip) => Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: _buildRiderActiveTripCard(targetTrip: trip),
+              )),
         ],
 
-        if (_riderActiveTrip == null) ...[
-          if (!_isRiderOnline)
+        if (_riderActiveStoreOrders.isNotEmpty) ...[
+          ..._riderActiveStoreOrders.map((so) => Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: _buildRiderActiveStoreOrderCard(so),
+              )),
+        ],
+
+        if (!_isRiderOnline && !hasAnyActive)
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                const Icon(Icons.power_off_rounded, color: Colors.redAccent, size: 36),
+                const SizedBox(height: 10),
+                const Text('You are currently OFFLINE',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF0F172A))),
+                const SizedBox(height: 4),
+                const Text(
+                  'Toggle the Duty switch in the header card above to go ONLINE and receive live orders.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF76C457),
+                    foregroundColor: const Color(0xFF0F172A),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    shadowColor: const Color(0xFF76C457).withOpacity(0.45),
+                  ),
+                  icon: const Icon(Icons.power_settings_new_rounded, size: 16),
+                  label: const Text('Go Online Now', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                  onPressed: () => _toggleRiderOnline(true),
+                ),
+              ],
+            ),
+          )
+        else if (_isRiderOnline) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Order Pool (ZIPPO)',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF0F172A)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5F6DE),
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Text(
+                  '${_riderPoolOrders.length + _riderStorePoolOrders.length} Open',
+                  style: const TextStyle(color: Color(0xFF3A642B), fontWeight: FontWeight.w900, fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_riderPoolOrders.isEmpty && _riderStorePoolOrders.isEmpty && !hasAnyActive)
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(32),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: Column(
-                children: [
-                  const Icon(Icons.power_off_rounded, color: Colors.redAccent, size: 36),
-                  const SizedBox(height: 10),
-                  const Text('You are currently OFFLINE',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF0F172A))),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Toggle the Duty switch in the header card above to go ONLINE and receive live orders.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                  ),
-                  const SizedBox(height: 14),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF76C457),
-                      foregroundColor: const Color(0xFF0F172A),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      shadowColor: const Color(0xFF76C457).withOpacity(0.45),
-                    ),
-                    icon: const Icon(Icons.power_settings_new_rounded, size: 16),
-                    label: const Text('Go Online Now', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-                    onPressed: () => _toggleRiderOnline(true),
-                  ),
+                children: const [
+                  Icon(Icons.inbox_outlined, size: 40, color: Color(0xFF94A3B8)),
+                  SizedBox(height: 10),
+                  Text('No orders in pool right now',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF334155))),
+                  SizedBox(height: 4),
+                  Text('Keep duty ONLINE. New customer requests will appear here instantly.',
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                 ],
               ),
             )
           else ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Order Pool (ZIPPO)',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF0F172A)),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5F6DE),
-                    borderRadius: BorderRadius.circular(9999),
-                  ),
-                  child: Text(
-                    '${_riderPoolOrders.length + _riderStorePoolOrders.length} Open',
-                    style: const TextStyle(color: Color(0xFF3A642B), fontWeight: FontWeight.w900, fontSize: 11),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            if (_riderActiveStoreOrder != null) ...[
-              _buildRiderActiveStoreOrderCard(_riderActiveStoreOrder!),
-              const SizedBox(height: 12),
-            ],
-            if (_riderPoolOrders.isEmpty && _riderStorePoolOrders.isEmpty && _riderActiveStoreOrder == null)
-              Container(
-                padding: const EdgeInsets.all(32),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  children: const [
-                    Icon(Icons.inbox_outlined, size: 40, color: Color(0xFF94A3B8)),
-                    SizedBox(height: 10),
-                    Text('No orders in pool right now',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF334155))),
-                    SizedBox(height: 4),
-                    Text('Keep duty ONLINE. New customer requests will appear here instantly.',
-                        textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                  ],
-                ),
-              )
-            else ...[
-              ..._riderStorePoolOrders.map((so) => _buildRiderStorePoolCard(so)),
-              ..._riderPoolOrders.map((order) => _buildRiderPoolOrderCard(order)),
-            ],
+            ..._riderStorePoolOrders.map((so) => _buildRiderStorePoolCard(so)),
+            ..._riderPoolOrders.map((order) => _buildRiderPoolOrderCard(order)),
           ],
         ],
       ],
@@ -13488,117 +13853,149 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   void _openCompleteStoreOrderDialog(String orderId) {
     final pinCtrl = TextEditingController();
+    String? selectedPayment; // Must be explicitly chosen by rider: 'Cash' or 'UPI'
+    String? paymentError;
+
     showDialog(
       context: context,
-      builder: (dlgCtx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Enter Customer Delivery PIN', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
-        content: TextField(
-          controller: pinCtrl,
-          keyboardType: TextInputType.number,
-          maxLength: 4,
-          decoration: const InputDecoration(hintText: '4-digit PIN from customer', counterText: ''),
+      builder: (dlgCtx) => StatefulBuilder(
+        builder: (dlgCtx, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Complete Delivery & Payment', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '1. Select Payment Method Collected *',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: ['Cash', 'UPI'].map((mode) {
+                  final isSel = selectedPayment == mode;
+                  return Expanded(
+                    child: GestureDetector(
+                      onTap: () => setDlgState(() {
+                        selectedPayment = mode;
+                        paymentError = null;
+                      }),
+                      child: Container(
+                        margin: EdgeInsets.only(right: mode == 'Cash' ? 8 : 0),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSel ? const Color(0xFF16A34A) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSel
+                                ? const Color(0xFF15803D)
+                                : (paymentError != null ? Colors.redAccent : const Color(0xFFCBD5E1)),
+                            width: isSel ? 1.8 : 1.2,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              mode == 'Cash' ? Icons.payments_outlined : Icons.qr_code_2_rounded,
+                              size: 16,
+                              color: isSel ? Colors.white : const Color(0xFF334155),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              mode,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w900,
+                                color: isSel ? Colors.white : const Color(0xFF0F172A),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              if (paymentError != null) ...[
+                const SizedBox(height: 6),
+                Text(paymentError!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
+              ],
+              const SizedBox(height: 14),
+              const Text(
+                '2. Customer 4-Digit Delivery PIN',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: pinCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                decoration: const InputDecoration(hintText: '4-digit PIN from customer', counterText: ''),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dlgCtx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () async {
+                if (selectedPayment == null) {
+                  setDlgState(() => paymentError = 'Please select Cash or UPI before completing delivery.');
+                  return;
+                }
+                final res = await _apiService.completeStoreOrder(
+                  orderId,
+                  bypass: true,
+                  paymentMethod: selectedPayment,
+                  riderId: _loggedInRider?.id,
+                );
+                if (!mounted) return;
+                if (res['success'] == true) {
+                  Navigator.pop(dlgCtx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('✅ Delivered ($selectedPayment)!'), backgroundColor: const Color(0xFF16A34A)),
+                  );
+                  _fetchRiderPool();
+                  _syncRiderCompletedTrips();
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
+                  );
+                }
+              },
+              child: const Text('Bypass PIN', style: TextStyle(color: Color(0xFFEA580C), fontWeight: FontWeight.w800)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
+              onPressed: () async {
+                if (selectedPayment == null) {
+                  setDlgState(() => paymentError = 'Please select Cash or UPI before completing delivery.');
+                  return;
+                }
+                final res = await _apiService.completeStoreOrder(
+                  orderId,
+                  deliveryPin: pinCtrl.text.trim(),
+                  paymentMethod: selectedPayment,
+                  riderId: _loggedInRider?.id,
+                );
+                if (!mounted) return;
+                if (res['success'] == true) {
+                  Navigator.pop(dlgCtx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('✅ Store order delivered ($selectedPayment)!'), backgroundColor: const Color(0xFF16A34A)),
+                  );
+                  _fetchRiderPool();
+                  _syncRiderCompletedTrips();
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
+                  );
+                }
+              },
+              child: const Text('Verify & Deliver'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dlgCtx), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () async {
-              final res = await _apiService.completeStoreOrder(orderId, bypass: true);
-              if (!mounted) return;
-              if (res['success'] == true) {
-                Navigator.pop(dlgCtx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('✅ Store order delivered (PIN Bypassed)!'), backgroundColor: Color(0xFF16A34A)),
-                );
-                if (res['order'] is Map) {
-                  final so = Map<String, dynamic>.from(res['order'] as Map);
-                  final soItems = (so['items'] as List?) ?? [];
-                  final itemStrings = soItems.map((i) => '${i['qty']}x ${_stripTamil(i['name']?.toString() ?? '')}').toList();
-                  setState(() {
-                    _riderCompletedTrips.insert(0, {
-                      'isStoreOrder': true,
-                      'rawStoreOrder': so,
-                      'orderNumber': so['orderNumber']?.toString() ?? '',
-                      'fare': (so['pricing']?['grandTotal'] as num?)?.toInt() ?? 0,
-                      'items': itemStrings.join(', '),
-                      'itemsList': itemStrings,
-                      'category': 'Buy For Me',
-                      'orderType': 'STORE',
-                      'shopName': _stripTamil(so['shopName']?.toString() ?? ''),
-                      'pickup': _stripTamil(so['shopName']?.toString() ?? ''),
-                      'pickupAddress': _stripTamil(so['shopName']?.toString() ?? ''),
-                      'drop': _stripTamil(so['customer']?['address']?.toString() ?? ''),
-                      'dropAddress': _stripTamil(so['customer']?['address']?.toString() ?? ''),
-                      'customerName': so['customer']?['name']?.toString() ?? 'Customer',
-                      'customerPhone': so['customer']?['phone']?.toString() ?? '',
-                      'completedAt': DateTime.now().toIso8601String(),
-                      'createdAt': (so['createdAt'] ?? DateTime.now().toIso8601String()).toString(),
-                      'paymentMode': so['paymentMethod']?.toString() ?? 'Cash on Delivery',
-                      'status': 'DELIVERED',
-                      'isCancelled': false,
-                    });
-                  });
-                }
-                _fetchRiderPool();
-                _syncRiderCompletedTrips();
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
-                );
-              }
-            },
-            child: const Text('Bypass PIN', style: TextStyle(color: Color(0xFFEA580C), fontWeight: FontWeight.w800)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
-            onPressed: () async {
-              final res = await _apiService.completeStoreOrder(orderId, deliveryPin: pinCtrl.text.trim());
-              if (!mounted) return;
-              if (res['success'] == true) {
-                Navigator.pop(dlgCtx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('✅ Store order delivered!'), backgroundColor: Color(0xFF16A34A)),
-                );
-                if (res['order'] is Map) {
-                  final so = Map<String, dynamic>.from(res['order'] as Map);
-                  final soItems = (so['items'] as List?) ?? [];
-                  final itemStrings = soItems.map((i) => '${i['qty']}x ${_stripTamil(i['name']?.toString() ?? '')}').toList();
-                  setState(() {
-                    _riderCompletedTrips.insert(0, {
-                      'isStoreOrder': true,
-                      'rawStoreOrder': so,
-                      'orderNumber': so['orderNumber']?.toString() ?? '',
-                      'fare': (so['pricing']?['grandTotal'] as num?)?.toInt() ?? 0,
-                      'items': itemStrings.join(', '),
-                      'itemsList': itemStrings,
-                      'category': 'Buy For Me',
-                      'orderType': 'STORE',
-                      'shopName': _stripTamil(so['shopName']?.toString() ?? ''),
-                      'pickup': _stripTamil(so['shopName']?.toString() ?? ''),
-                      'pickupAddress': _stripTamil(so['shopName']?.toString() ?? ''),
-                      'drop': _stripTamil(so['customer']?['address']?.toString() ?? ''),
-                      'dropAddress': _stripTamil(so['customer']?['address']?.toString() ?? ''),
-                      'customerName': so['customer']?['name']?.toString() ?? 'Customer',
-                      'customerPhone': so['customer']?['phone']?.toString() ?? '',
-                      'completedAt': DateTime.now().toIso8601String(),
-                      'createdAt': (so['createdAt'] ?? DateTime.now().toIso8601String()).toString(),
-                      'paymentMode': so['paymentMethod']?.toString() ?? 'Cash on Delivery',
-                      'status': 'DELIVERED',
-                      'isCancelled': false,
-                    });
-                  });
-                }
-                _fetchRiderPool();
-                _syncRiderCompletedTrips();
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('⚠️ ${res['message']}'), backgroundColor: Colors.redAccent),
-                );
-              }
-            },
-            child: const Text('Verify & Deliver'),
-          ),
-        ],
       ),
     );
   }
@@ -13756,8 +14153,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  Widget _buildRiderActiveTripCard() {
-    final trip = _riderActiveTrip!;
+  Widget _buildRiderActiveTripCard({OrderModel? targetTrip}) {
+    final trip = targetTrip ?? _riderActiveTrip!;
     final isAssigned = trip.status == 'RIDER_ASSIGNED';
     final isPurchased = trip.status == 'ITEM_PURCHASED';
     final isOnWay = trip.status == 'ON_THE_WAY';
@@ -14001,7 +14398,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
                 icon: const Icon(Icons.shopping_bag_outlined, size: 16),
                 label: const Text('Mark Item Purchased / Picked', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-                onPressed: () => _riderUpdateMilestone('ITEM_PURCHASED'),
+                onPressed: () => _riderUpdateMilestone('ITEM_PURCHASED', targetTrip: trip),
               ),
             ),
 
@@ -14018,7 +14415,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
                 icon: const Icon(Icons.two_wheeler_rounded, size: 16),
                 label: const Text('Heading to Customer Door', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-                onPressed: () => _riderUpdateMilestone('ON_THE_WAY'),
+                onPressed: () => _riderUpdateMilestone('ON_THE_WAY', targetTrip: trip),
               ),
             ),
 
@@ -14121,13 +14518,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         'Verify PIN & Close Order',
                         style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
                       ),
-                      onPressed: () => _riderVerifyPin(isBypass: false),
+                      onPressed: () => _riderVerifyPin(isBypass: false, targetTrip: trip),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Center(
                     child: TextButton(
-                      onPressed: () => _riderVerifyPin(isBypass: true),
+                      onPressed: () => _riderVerifyPin(isBypass: true, targetTrip: trip),
                       child: const Text(
                         'Customer phone unavailable? Emergency Bypass PIN',
                         style: TextStyle(fontSize: 10, color: Color(0xFF64748B), decoration: TextDecoration.underline),

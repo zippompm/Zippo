@@ -2,6 +2,33 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 
+/// Structured address returned by reverse geocoding or manual selection
+class StructuredAddress {
+  final String formattedAddress;
+  final String doorNo;
+  final String street;
+  final String subLocality;
+  final String locality;
+  final String city;
+  final String state;
+  final String pincode;
+  final double lat;
+  final double lng;
+
+  const StructuredAddress({
+    required this.formattedAddress,
+    this.doorNo = '',
+    this.street = '',
+    this.subLocality = '',
+    this.locality = '',
+    this.city = '',
+    this.state = '',
+    this.pincode = '',
+    required this.lat,
+    required this.lng,
+  });
+}
+
 /// Represents a place suggestion for autocomplete and manual search
 class PlaceSuggestion {
   final String displayName; // Short label for dropdown
@@ -478,10 +505,11 @@ class LocationService {
     },
   ];
 
-  /// Reverse geocode a GPS position to a clean, readable text format.
-  /// If Nominatim API fails or gives raw coordinates, finds closest Melapalayam
-  /// landmark so riders and customers always have a human-readable address.
-  static Future<String> reverseGeocode(double lat, double lng) async {
+  /// Detailed reverse geocoding preserving exact coordinates and structured locality components.
+  static Future<StructuredAddress> reverseGeocodeDetailed(double lat, double lng) async {
+    final distFromHub = calculateRoadDistanceKm(melapalayamLat, melapalayamLng, lat, lng);
+    final isInMelapalayamCore = distFromHub <= 3.0;
+
     try {
       final uri = Uri.parse(
         'https://nominatim.openstreetmap.org/reverse'
@@ -494,19 +522,69 @@ class LocationService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         final address = data['address'] as Map<String, dynamic>?;
+        final placeName = (data['name'] ?? '').toString().trim();
         if (address != null) {
-          final formatted = _buildFullAddress(address, data['display_name'] as String? ?? '');
-          if (formatted.isNotEmpty && !formatted.contains('null')) {
-            return formatted;
+          final doorNo = (address['house_number'] ?? '').toString().trim();
+          final street = (address['road'] ??
+                  address['street'] ??
+                  address['pedestrian'] ??
+                  address['footway'] ??
+                  address['path'] ??
+                  '')
+              .toString()
+              .trim();
+          final landmark = (address['amenity'] ??
+                  address['shop'] ??
+                  address['building'] ??
+                  address['place_of_worship'] ??
+                  address['historic'] ??
+                  address['tourism'] ??
+                  address['office'] ??
+                  placeName)
+              .toString()
+              .trim();
+          String subLocality = (address['neighbourhood'] ??
+                  address['quarter'] ??
+                  address['hamlet'] ??
+                  address['residential'] ??
+                  address['city_district'] ??
+                  '')
+              .toString()
+              .trim();
+          if (subLocality.isEmpty &&
+              landmark.isNotEmpty &&
+              landmark.toLowerCase() != street.toLowerCase()) {
+            subLocality = landmark;
           }
-        }
-        if (data['display_name'] != null && (data['display_name'] as String).isNotEmpty) {
-          return _cleanDisplayName(data['display_name'] as String);
+          String locality = (address['suburb'] ?? address['village'] ?? address['town'] ?? '').toString().trim();
+          if (locality.isEmpty && isInMelapalayamCore) locality = 'Melapalayam';
+          final city = (address['city'] ?? address['state_district'] ?? 'Tirunelveli').toString().trim();
+          final state = (address['state'] ?? 'Tamil Nadu').toString().trim();
+          final pincode = (address['postcode'] ?? '').toString().trim();
+
+          final formatted = _buildFullAddress(
+            address,
+            data['display_name'] as String? ?? '',
+            placeName: placeName,
+            fallbackLocality: isInMelapalayamCore ? 'Melapalayam' : '',
+          );
+          return StructuredAddress(
+            formattedAddress: formatted.isNotEmpty ? formatted : _getClosestLocalAddressFallback(lat, lng),
+            doorNo: doorNo,
+            street: street,
+            subLocality: subLocality,
+            locality: locality,
+            city: city,
+            state: state,
+            pincode: pincode,
+            lat: lat,
+            lng: lng,
+          );
         }
       }
     } catch (_) {}
 
-    // Backup fast reverse geocoder (BigDataCloud free client API)
+    // Backup fast reverse geocoder (BigDataCloud)
     try {
       final bdcUri = Uri.parse(
         'https://api.bigdatacloud.net/data/reverse-geocode-client'
@@ -515,20 +593,46 @@ class LocationService {
       final bdcRes = await http.get(bdcUri).timeout(const Duration(seconds: 6));
       if (bdcRes.statusCode == 200) {
         final bdc = jsonDecode(bdcRes.body) as Map<String, dynamic>;
+        final bdcLoc = (bdc['locality'] ?? '').toString().trim();
+        final city = (bdc['city'] ?? 'Tirunelveli').toString().trim();
+        final subdiv = (bdc['principalSubdivision'] ?? 'Tamil Nadu').toString().trim();
+        final locality = (bdcLoc.isNotEmpty && bdcLoc.toLowerCase() != city.toLowerCase())
+            ? bdcLoc
+            : (isInMelapalayamCore ? 'Melapalayam' : bdcLoc);
         final parts = <String>[];
-        final locality = (bdc['locality'] ?? '').toString().trim();
-        final city = (bdc['city'] ?? '').toString().trim();
-        final subdiv = (bdc['principalSubdivision'] ?? '').toString().trim();
         if (locality.isNotEmpty) parts.add(locality);
         if (city.isNotEmpty && !parts.contains(city)) parts.add(city);
         if (subdiv.isNotEmpty && !parts.contains(subdiv)) parts.add(subdiv);
         if (parts.isNotEmpty) {
-          return parts.join(', ');
+          return StructuredAddress(
+            formattedAddress: parts.join(', '),
+            locality: locality,
+            city: city,
+            state: subdiv,
+            lat: lat,
+            lng: lng,
+          );
         }
       }
     } catch (_) {}
 
-    return _getClosestLocalAddressFallback(lat, lng);
+    final fallback = _getClosestLocalAddressFallback(lat, lng);
+    return StructuredAddress(
+      formattedAddress: fallback,
+      locality: isInMelapalayamCore ? 'Melapalayam' : '',
+      city: 'Tirunelveli',
+      state: 'Tamil Nadu',
+      lat: lat,
+      lng: lng,
+    );
+  }
+
+  /// Reverse geocode a GPS position to a clean, readable text format.
+  /// If Nominatim API fails or gives raw coordinates, finds closest Melapalayam
+  /// landmark so riders and customers always have a human-readable address.
+  static Future<String> reverseGeocode(double lat, double lng) async {
+    final detailed = await reverseGeocodeDetailed(lat, lng);
+    return detailed.formattedAddress;
   }
 
   /// Search for places matching [query], prioritizing Melapalayam and ~10 km surroundings.
@@ -651,48 +755,83 @@ class LocationService {
     return parts.join(', ');
   }
 
-  static String _buildFullAddress(Map<String, dynamic>? address, String rawDisplay) {
+  static String _buildFullAddress(
+    Map<String, dynamic>? address,
+    String rawDisplay, {
+    String placeName = '',
+    String fallbackLocality = '',
+  }) {
     if (address == null) return _cleanDisplayName(rawDisplay);
 
     final parts = <String>[];
-
-    // 1. Landmark / Shop / Building
-    final landmark = address['amenity'] as String? ??
-        address['shop'] as String? ??
-        address['building'] as String? ??
-        address['office'] as String?;
-    if (landmark != null && landmark.isNotEmpty) {
-      parts.add(landmark);
+    void addUnique(String? val) {
+      final v = (val ?? '').trim();
+      if (v.isEmpty) return;
+      final lower = v.toLowerCase();
+      if (!parts.any((p) => p.toLowerCase() == lower)) {
+        parts.add(v);
+      }
     }
+
+    // 1. Landmark / Shop / Building / POI Name
+    final landmark = (address['amenity'] as String? ??
+            address['shop'] as String? ??
+            address['building'] as String? ??
+            address['place_of_worship'] as String? ??
+            address['historic'] as String? ??
+            address['tourism'] as String? ??
+            address['office'] as String? ??
+            placeName)
+        .trim();
 
     // 2. House number & Street/Road
-    final houseNumber = address['house_number'] as String?;
-    final road = address['road'] as String? ?? address['street'] as String? ?? address['pedestrian'] as String?;
-    if (houseNumber != null && road != null) {
-      parts.add('$houseNumber, $road');
-    } else if (road != null && road.isNotEmpty && !parts.contains(road)) {
-      parts.add(road);
+    final houseNumber = (address['house_number'] as String? ?? '').trim();
+    final road = (address['road'] as String? ??
+            address['street'] as String? ??
+            address['pedestrian'] as String? ??
+            address['footway'] as String? ??
+            address['path'] as String? ??
+            '')
+        .trim();
+    if (houseNumber.isNotEmpty && road.isNotEmpty) {
+      addUnique('$houseNumber, $road');
+    } else if (road.isNotEmpty) {
+      addUnique(road);
     }
 
-    // 3. Area / Suburb / Neighbourhood
-    final suburb = address['suburb'] as String? ??
-        address['neighbourhood'] as String? ??
-        address['residential'] as String? ??
-        address['hamlet'] as String? ??
-        address['village'] as String?;
-    if (suburb != null && suburb.isNotEmpty && !parts.contains(suburb)) {
-      parts.add(suburb);
+    // Include landmark if distinct from street
+    if (landmark.isNotEmpty && landmark.toLowerCase() != road.toLowerCase()) {
+      addUnique(landmark);
     }
 
-    // 4. City / Town
-    final city = address['town'] as String? ?? address['city'] as String? ?? 'Tirunelveli';
-    if (!parts.contains(city)) {
-      parts.add(city);
-    }
+    // 3. Sub-locality / Neighbourhood / Quarter (e.g. Kodimaram, Anna Nagar)
+    final subLocality = (address['neighbourhood'] as String? ??
+            address['quarter'] as String? ??
+            address['hamlet'] as String? ??
+            address['residential'] as String? ??
+            address['city_district'] as String? ??
+            '')
+        .trim();
+    addUnique(subLocality);
 
-    // 5. Postcode
-    final postcode = address['postcode'] as String?;
-    if (postcode != null && postcode.isNotEmpty) {
+    // 4. Locality / Suburb / Village / Town (e.g. Melapalayam, Palayamkottai)
+    final locality = (address['suburb'] as String? ??
+            address['village'] as String? ??
+            address['town'] as String? ??
+            fallbackLocality)
+        .trim();
+    addUnique(locality);
+
+    // 5. City / District
+    final city = (address['city'] as String? ??
+            address['state_district'] as String? ??
+            'Tirunelveli')
+        .trim();
+    addUnique(city);
+
+    // 6. Postcode
+    final postcode = (address['postcode'] as String? ?? '').trim();
+    if (postcode.isNotEmpty) {
       return '${parts.join(', ')} - $postcode';
     }
 
@@ -726,7 +865,24 @@ class LocationService {
     return 'Melapalayam, Tirunelveli - 627005';
   }
 
-  // ─── Haversine distance ────────────────────────────────────────────────────
+  // ─── Distance & Slab Helpers (Matching Backend distanceFeeHelper.js) ───────
+
+  /// Road-adjusted distance (1.25x Haversine), rounded to 2 decimal places.
+  static double calculateRoadDistanceKm(double lat1, double lng1, double lat2, double lng2) {
+    final straight = _haversineKm(lat1, lng1, lat2, lng2);
+    final road = straight * 1.25;
+    return (road * 100).round() / 100.0;
+  }
+
+  /// Returns base delivery fee for distance slabs, or null if > 10.00 km (unserviceable).
+  static int? resolveDeliveryFeeForDistance(double distanceKm) {
+    final d = (distanceKm * 100).round() / 100.0;
+    if (d > 10.0) return null;
+    if (d <= 3.0) return 24;
+    if (d <= 5.0) return 34;
+    if (d <= 7.0) return 44;
+    return 55;
+  }
 
   static double _haversineKm(double lat1, double lng1, double lat2, double lng2) {
     const r = 6371.0;

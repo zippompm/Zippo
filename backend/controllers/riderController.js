@@ -2,6 +2,12 @@ const Rider = require('../models/Rider');
 const Order = require('../models/Order');
 const Device = require('../models/Device');
 const { sendBroadcastNotification } = require('../services/fcmService');
+const {
+  V1_ACTIVE_STATUSES,
+  getMaxActiveOrdersPerRider,
+  getRiderActiveOrderCount,
+  findEligibleAvailableRiders,
+} = require('../utils/riderCapacityHelper');
 
 let lastRiderOnlineBroadcast = 0;
 
@@ -103,13 +109,15 @@ exports.toggleOnlineStatus = async (req, res) => {
   }
 };
 
-// 3. Get Active Online Riders Count (for Customer Top Bar Counter)
+// 3. Get Active Online Riders Count (with remaining capacity check for Customer Top Bar Counter)
 exports.getActiveRidersCount = async (req, res) => {
   try {
-    const activeCount = await Rider.countDocuments({ isOnline: true });
+    const { eligible, onlineCount, maxCap } = await findEligibleAvailableRiders();
     return res.status(200).json({
       success: true,
-      activeRidersCount: activeCount,
+      activeRidersCount: eligible.length,
+      onlineRidersCount: onlineCount,
+      maxActiveOrdersPerRider: maxCap,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -120,34 +128,48 @@ exports.getActiveRidersCount = async (req, res) => {
 exports.getRiderProfile = async (req, res) => {
   try {
     const { riderId } = req.params;
-    const rider = await Rider.findById(riderId);
+    const rider = await Rider.findById(riderId).lean();
 
     if (!rider) {
       return res.status(404).json({ success: false, message: 'Rider not found' });
     }
 
+    const [activeOrdersCount, maxActiveOrdersPerRider] = await Promise.all([
+      getRiderActiveOrderCount(riderId),
+      getMaxActiveOrdersPerRider(),
+    ]);
+
     return res.status(200).json({
       success: true,
-      rider,
+      rider: {
+        ...rider,
+        activeOrdersCount,
+        maxActiveOrdersPerRider,
+        remainingCapacity: Math.max(0, maxActiveOrdersPerRider - activeOrdersCount),
+      },
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
 
-// 5. Get Rider Current Active Order
+// 5. Get All Rider Current Active Orders (Multi-Order Support)
 exports.getRiderActiveOrder = async (req, res) => {
   try {
     const { riderId } = req.params;
-    const activeOrder = await Order.findOne({
+    const activeOrders = await Order.find({
       assignedRider: riderId,
-      status: { $in: ['RIDER_ASSIGNED', 'ITEM_PURCHASED', 'ON_THE_WAY'] },
-    }).populate('assignedRider', 'name phone');
+      status: { $in: V1_ACTIVE_STATUSES },
+    })
+      .populate('assignedRider', 'name phone')
+      .sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
-      hasActiveOrder: !!activeOrder,
-      order: activeOrder,
+      hasActiveOrder: activeOrders.length > 0,
+      count: activeOrders.length,
+      orders: activeOrders,
+      order: activeOrders[0] || null,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

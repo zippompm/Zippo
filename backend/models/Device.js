@@ -10,7 +10,7 @@ const deviceSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['CUSTOMER', 'RIDER', 'ADMIN'],
+      enum: ['CUSTOMER', 'RIDER', 'SHOP', 'ADMIN'],
       default: 'CUSTOMER',
     },
     phone: {

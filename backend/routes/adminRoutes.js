@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { requireAdminAuth } = require('../utils/adminAuth');
 const {
   loginAdmin,
   getDashboardStats,
@@ -14,6 +15,7 @@ const {
   createRiderAdmin,
   updateRiderAdmin,
   updateOrderAdmin,
+  getOrderTrackingAdmin,
   getOrderHistoryReport,
   getAppSettingsAdmin,
   updateAppSettingsAdmin,
@@ -41,14 +43,15 @@ router.get('/riders', getAllRiders);
 router.get('/analytics', getAdminAnalytics);
 router.get('/history', getOrderHistoryReport);
 
-// Admin Direct Operations (Shops, Products, Riders, Orders)
-router.patch('/shops/:shopId', updateShopDetailsAdmin);
-router.post('/shops/:shopId/products', addShopProductAdmin);
-router.delete('/shops/:shopId/products/:productId', deleteShopProductAdmin);
-router.post('/riders', createRiderAdmin);
-router.patch('/riders/:riderId', updateRiderAdmin);
-router.patch('/orders/:source/:orderId', updateOrderAdmin);
+// Admin Direct Operations (Protected by signed Admin session token)
+router.patch('/shops/:shopId', requireAdminAuth, updateShopDetailsAdmin);
+router.post('/shops/:shopId/products', requireAdminAuth, addShopProductAdmin);
+router.delete('/shops/:shopId/products/:productId', requireAdminAuth, deleteShopProductAdmin);
+router.post('/riders', requireAdminAuth, createRiderAdmin);
+router.patch('/riders/:riderId', requireAdminAuth, updateRiderAdmin);
+router.get('/orders/:source/:orderId/tracking', requireAdminAuth, getOrderTrackingAdmin);
+router.patch('/orders/:source/:orderId', requireAdminAuth, updateOrderAdmin);
 router.get('/settings', getAppSettingsAdmin);
-router.patch('/settings', updateAppSettingsAdmin);
+router.patch('/settings', requireAdminAuth, updateAppSettingsAdmin);
 
 module.exports = router;

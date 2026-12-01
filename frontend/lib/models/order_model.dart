@@ -45,8 +45,13 @@ class OrderModel {
   final double estimatedDistanceKm;
   final String paymentMode; // 'Cash' | 'UPI'
   final DateTime createdAt;
+  final DateTime? placedAt;
+  final DateTime? assignedAt;
+  final DateTime? pickedUpAt;
+  final DateTime? outForDeliveryAt;
   final DateTime? completedAt;
   final String? cancellationReason;
+  final List<Map<String, dynamic>> timeline;
 
   OrderModel({
     required this.id,
@@ -73,8 +78,13 @@ class OrderModel {
     required this.estimatedDistanceKm,
     this.paymentMode = 'Cash',
     required this.createdAt,
+    this.placedAt,
+    this.assignedAt,
+    this.pickedUpAt,
+    this.outForDeliveryAt,
     this.completedAt,
     this.cancellationReason,
+    this.timeline = const [],
   });
 
   bool get isPlaced => status == 'ORDER_PLACED';
@@ -130,10 +140,19 @@ class OrderModel {
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt']) ?? DateTime.now()
           : DateTime.now(),
+      placedAt: json['placedAt'] != null ? DateTime.tryParse(json['placedAt']) : null,
+      assignedAt: json['assignedAt'] != null ? DateTime.tryParse(json['assignedAt']) : null,
+      pickedUpAt: json['pickedUpAt'] != null ? DateTime.tryParse(json['pickedUpAt']) : null,
+      outForDeliveryAt: json['outForDeliveryAt'] != null ? DateTime.tryParse(json['outForDeliveryAt']) : null,
       completedAt: json['completedAt'] != null
           ? DateTime.tryParse(json['completedAt'])
           : null,
       cancellationReason: json['cancellationReason'] ?? json['reason'],
+      timeline: (json['timeline'] is List)
+          ? List<Map<String, dynamic>>.from(
+              (json['timeline'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+            )
+          : const [],
     );
   }
 }

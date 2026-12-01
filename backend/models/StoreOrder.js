@@ -87,6 +87,14 @@ const storeOrderSchema = new mongoose.Schema(
         default: 'Melapalayam',
         trim: true,
       },
+      doorNo: { type: String, default: '', trim: true },
+      street: { type: String, default: '', trim: true },
+      subLocality: { type: String, default: '', trim: true },
+      locality: { type: String, default: '', trim: true },
+      city: { type: String, default: 'Tirunelveli', trim: true },
+      state: { type: String, default: 'Tamil Nadu', trim: true },
+      pincode: { type: String, default: '', trim: true },
+      instructions: { type: String, default: '', trim: true },
       dropCoords: {
         lat: { type: Number, default: null },
         lng: { type: Number, default: null },
@@ -157,8 +165,17 @@ const storeOrderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ['Cash on Delivery', 'UPI on Delivery', 'UPI'],
+      enum: ['Cash on Delivery', 'UPI on Delivery', 'UPI', 'Cash'],
       default: 'Cash on Delivery',
+    },
+    paymentConfirmedAt: {
+      type: Date,
+      default: null,
+    },
+    paymentConfirmedByRiderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Rider',
+      default: null,
     },
     upiDetails: {
       scannerIndex: { type: Number, default: null },
@@ -210,8 +227,33 @@ const storeOrderSchema = new mongoose.Schema(
         type: Date,
       },
     },
+    placedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    pickedUpAt: {
+      type: Date,
+    },
     deliveredAt: {
       type: Date,
+    },
+    cancelledAt: {
+      type: Date,
+    },
+    cancellationReason: {
+      type: String,
+      default: '',
+    },
+    timeline: {
+      type: [
+        {
+          event: { type: String, required: true },
+          status: { type: String, required: true },
+          timestamp: { type: Date, default: Date.now },
+          note: { type: String, default: '' },
+        },
+      ],
+      default: [],
     },
   },
   {

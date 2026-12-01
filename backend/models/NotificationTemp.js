@@ -8,6 +8,15 @@ const notificationTempSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    orderNumber: {
+      type: String,
+      default: '',
+    },
+    eventKey: {
+      type: String,
+      sparse: true,
+      unique: true,
+    },
     recipientPhone: {
       type: String,
       required: true,
@@ -19,6 +28,11 @@ const notificationTempSchema = new mongoose.Schema(
     message: {
       type: String,
       required: true,
+    },
+    deliveryStatus: {
+      type: String,
+      enum: ['SENT', 'SIMULATED', 'FAILED'],
+      default: 'SENT',
     },
     createdAt: {
       type: Date,

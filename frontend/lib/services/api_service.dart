@@ -156,6 +156,44 @@ class ApiService {
     throw Exception('Order not found');
   }
 
+  // 4b. Get ALL Ongoing Active Orders for Customer Phone
+  Future<List<OrderModel>> getCustomerActiveOrders(String phone) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/orders/customer/$phone/active'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null) {
+        if (data['orders'] is List) {
+          final list = (data['orders'] as List)
+              .map((e) => OrderModel.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+          for (final raw in (data['orders'] as List)) {
+            if (raw is Map<String, dynamic>) {
+              await PreferencesService.saveOrderToStore(raw);
+            }
+          }
+          return list;
+        }
+        if (data['hasActiveOrder'] == true && data['order'] != null) {
+          await PreferencesService.saveOrderToStore(data['order']);
+          return [OrderModel.fromJson(data['order'])];
+        }
+        return [];
+      }
+    } catch (_) {}
+
+    final stored = await PreferencesService.getStoredOrders();
+    return stored
+        .where((s) =>
+            (s['customerPhone'] == phone || s['dropPhone'] == phone) &&
+            s['status'] != 'DELIVERED' &&
+            s['status'] != 'CANCELLED')
+        .map((s) => OrderModel.fromJson(s))
+        .toList();
+  }
+
   // 4. Get Latest Ongoing Active Order for Customer Phone
   Future<OrderModel?> getCustomerActiveOrder(String phone) async {
     try {
@@ -439,6 +477,42 @@ class ApiService {
       }
     }
     throw Exception('Failed to complete delivery');
+  }
+
+  // 12b. Get ALL Rider Active V1 Orders
+  Future<List<OrderModel>> getRiderActiveOrders(String riderId) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/riders/$riderId/active-order'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null) {
+        if (data['orders'] is List) {
+          final list = (data['orders'] as List)
+              .map((e) => OrderModel.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+          for (final raw in (data['orders'] as List)) {
+            if (raw is Map<String, dynamic>) {
+              await PreferencesService.saveOrderToStore(raw);
+            }
+          }
+          return list;
+        }
+        if (data['hasActiveOrder'] == true && data['order'] != null) {
+          await PreferencesService.saveOrderToStore(data['order']);
+          return [OrderModel.fromJson(data['order'])];
+        }
+        return [];
+      }
+    } catch (_) {}
+
+    final stored = await PreferencesService.getStoredOrders();
+    return stored.where((s) {
+      final assigned = s['assignedRider'];
+      final assignedId = (assigned is Map) ? (assigned['_id'] ?? assigned['id']) : null;
+      return assignedId == riderId && s['status'] != 'DELIVERED' && s['status'] != 'CANCELLED';
+    }).map((s) => OrderModel.fromJson(s)).toList();
   }
 
   // 12. Get Rider Active Order
@@ -1170,6 +1244,26 @@ class ApiService {
     return [];
   }
 
+  Future<List<Map<String, dynamic>>> getRiderActiveStoreOrders(String riderId) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/store/orders/rider/$riderId/active'), headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = _safeJsonDecode(response.body);
+      if (response.statusCode == 200 && data != null) {
+        if (data['orders'] is List) {
+          return List<Map<String, dynamic>>.from(
+            (data['orders'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+          );
+        }
+        if (data['order'] != null) {
+          return [Map<String, dynamic>.from(data['order'])];
+        }
+      }
+    } catch (_) {}
+    return [];
+  }
+
   Future<Map<String, dynamic>?> getRiderActiveStoreOrder(String riderId) async {
     try {
       final response = await http
@@ -1248,6 +1342,8 @@ class ApiService {
     String orderId, {
     String? deliveryPin,
     bool bypass = false,
+    String? paymentMethod,
+    String? riderId,
   }) async {
     try {
       final response = await http
@@ -1257,6 +1353,8 @@ class ApiService {
             body: jsonEncode({
               if (deliveryPin != null) 'deliveryPin': deliveryPin,
               'bypass': bypass,
+              if (paymentMethod != null) 'paymentMethod': paymentMethod,
+              if (riderId != null) 'riderId': riderId,
             }),
           )
           .timeout(const Duration(seconds: 10));

@@ -3,6 +3,18 @@ const StoreOrder = require('../models/StoreOrder');
 const Rider = require('../models/Rider');
 const Device = require('../models/Device');
 const AppSettings = require('../models/AppSettings');
+const Counter = require('../models/Counter');
+const {
+  MELAPALAYAM_HUB_COORDS,
+  calculateDistanceKm,
+  calculateDeliveryFeeForDistance,
+} = require('../utils/distanceFeeHelper');
+const {
+  V2_ACTIVE_STATUSES,
+  getMaxActiveOrdersPerRider,
+  getRiderActiveOrderCount,
+  findEligibleAvailableRiders,
+} = require('../utils/riderCapacityHelper');
 const cacheManager = require('../utils/cacheManager');
 const cloudinaryService = require('../services/cloudinaryService');
 const { calculateUserPrice, resolveUserPrice } = require('../utils/pricingHelper');
@@ -48,9 +60,12 @@ async function resolveCurrentUpiScanner() {
   };
 }
 
-async function notifyOnlineRidersStore({ title, body, orderId, orderNumber, shopName }) {
+async function notifyOnlineRidersStore({ title, body, orderId, orderNumber, shopName, eligibleRiders = null }) {
   try {
-    const onlineRiders = await Rider.find({ isOnline: true }).select('fcmToken phone');
+    const onlineRiders = Array.isArray(eligibleRiders)
+      ? eligibleRiders
+      : await Rider.find({ isOnline: true, isTemporarilyStopped: { $ne: true } }).select('fcmToken phone');
+    if (onlineRiders.length === 0) return;
     const cleanPhones = onlineRiders
       .map((r) => (r.phone || '').replace(/\D/g, '').slice(-10))
       .filter(Boolean);
@@ -82,6 +97,7 @@ async function notifyOnlineRidersStore({ title, body, orderId, orderNumber, shop
           orderId: String(orderId),
           orderNumber,
           shopName: shopName || '',
+          isRider: 'true',
         },
       });
     }
@@ -105,7 +121,10 @@ async function notifyShopOwner(shopOrId, { title, body, orderId, orderNumber }) 
           orderId: String(orderId),
           orderNumber,
           shopId: shop.shopId,
+          isShop: 'true',
         },
+        orderId,
+        orderNumber,
       });
     }
   } catch (e) {
@@ -797,10 +816,38 @@ exports.createStoreOrder = async (req, res) => {
       });
     }
 
-    // Calculate delivery pricing: ₹24 standard (orders >= ₹100), ₹34 below ₹100, +₹15 Rain, +₹10 Peak/Traffic, +₹10 Late Night (after 10 PM IST)
+    // Calculate distance-based delivery pricing using Shop/Melapalayam Hub -> Customer Drop Coords
     const appSettings = await AppSettings.getGlobal();
-    const dist = parseFloat(distanceKm) || shop.distanceKm || 1.5;
-    const baseDeliveryFee = computedItemsTotal >= 100 ? appSettings.standardDeliveryFee : appSettings.below100DeliveryFee;
+    const pickupLat = shop.location?.lat ?? MELAPALAYAM_HUB_COORDS.lat;
+    const pickupLng = shop.location?.lng ?? MELAPALAYAM_HUB_COORDS.lng;
+    const dropLat = customer.dropCoords?.lat;
+    const dropLng = customer.dropCoords?.lng;
+
+    let dist = parseFloat(distanceKm) || 1.5;
+    if (dropLat !== null && dropLat !== undefined && dropLng !== null && dropLng !== undefined) {
+      const computedDist = calculateDistanceKm(pickupLat, pickupLng, dropLat, dropLng);
+      if (computedDist !== null) {
+        dist = computedDist;
+      }
+    }
+
+    const slabRes = calculateDeliveryFeeForDistance(
+      dist,
+      appSettings.distanceSlabs,
+      appSettings.maxServiceRadiusKm
+    );
+    if (!slabRes.serviceable) {
+      return res.status(400).json({
+        success: false,
+        code: 'OUT_OF_SERVICE_AREA',
+        distanceKm: slabRes.distanceKm,
+        message: slabRes.message,
+      });
+    }
+
+    const isOutsideMelapalayam = slabRes.distanceKm > 3.0 && slabRes.serviceable;
+    const outsideAreaDiscount = isOutsideMelapalayam && computedItemsTotal > 219 ? 10 : 0;
+    const baseDeliveryFee = Math.max(0, slabRes.fee - outsideAreaDiscount);
     const distanceFee = 0;
     const rainFee = appSettings.rainMode ? appSettings.rainExtraFee : 0;
     const peakFee = appSettings.peakMode ? (appSettings.peakExtraFee ?? 10) : 0;
@@ -811,10 +858,21 @@ exports.createStoreOrder = async (req, res) => {
     const totalDeliveryFee = baseDeliveryFee + distanceFee + rainFee + peakFee + lateNightFee + heavyLoadFee;
     const grandTotal = computedItemsTotal + totalDeliveryFee;
 
-    // Generate random 4-digit PINs
+    // Check eligible rider availability before creating order
+    const { eligible: eligibleRiders } = await findEligibleAvailableRiders();
+    if (eligibleRiders.length === 0) {
+      return res.status(400).json({
+        success: false,
+        code: 'NO_RIDER_AVAILABLE',
+        message: 'No rider is currently available. Please wait until a rider becomes available before placing your order.',
+      });
+    }
+
+    const now = new Date();
+    // Generate random 4-digit PINs + atomic sequential ORD-0001 order number
     const shopPickupPin = generate4DigitPin();
     const customerDeliveryPin = generate4DigitPin();
-    const orderNumber = `STR-${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 90)}`;
+    const orderNumber = await Counter.getNextOrderNumber();
 
     const finalPaymentMethod = paymentMethod || 'Cash on Delivery';
     let resolvedUpiDetails = undefined;
@@ -836,7 +894,15 @@ exports.createStoreOrder = async (req, res) => {
         name: customer.name.trim(),
         phone: customer.phone.trim(),
         address: customer.address.trim(),
-        area: customer.area ? customer.area.trim() : 'Melapalayam',
+        area: (customer.locality || customer.area || 'Melapalayam').toString().trim(),
+        doorNo: (customer.doorNo || '').toString().trim(),
+        street: (customer.street || '').toString().trim(),
+        subLocality: (customer.subLocality || '').toString().trim(),
+        locality: (customer.locality || customer.area || '').toString().trim(),
+        city: (customer.city || 'Tirunelveli').toString().trim(),
+        state: (customer.state || 'Tamil Nadu').toString().trim(),
+        pincode: (customer.pincode || '').toString().trim(),
+        instructions: (customer.instructions || '').toString().trim(),
         dropCoords: customer.dropCoords || { lat: null, lng: null },
       },
       customerFcmToken: customerFcmToken || null,
@@ -862,17 +928,27 @@ exports.createStoreOrder = async (req, res) => {
       status: 'PLACED',
       shopPickupPin,
       customerDeliveryPin,
+      placedAt: now,
+      timeline: [
+        {
+          event: 'ORDER_PLACED',
+          status: 'PLACED',
+          timestamp: now,
+          note: `Order placed at ${shop.name}`,
+        },
+      ],
     });
 
     await newOrder.save();
 
-    // Dual Broadcast FCM Notifications: 1) All Online Riders, 2) Particular Shop, 3) Admin Supervisor
+    // Dual Broadcast FCM Notifications: 1) Eligible Online Riders, 2) Particular Shop, 3) Admin Supervisor
     notifyOnlineRidersStore({
-      title: `🛒 New Store Order #${orderNumber}!`,
-      body: `${shop.name} → ${customer.area || customer.address} • ₹${grandTotal} (${finalPaymentMethod})`,
+      title: `🛒 New Buy for Me Order #${orderNumber}!`,
+      body: `Order #${orderNumber} (Buy for Me • ${shop.name}) → ${customer.area || customer.address} • ₹${grandTotal}`,
       orderId: newOrder._id,
       orderNumber,
       shopName: shop.name,
+      eligibleRiders,
     });
 
     notifyShopOwner(shop, {
@@ -883,9 +959,16 @@ exports.createStoreOrder = async (req, res) => {
     });
 
     sendAdminSupervisorAlert({
-      title: `🛒 Store Order #${orderNumber}`,
-      body: `${shop.name} • ₹${grandTotal} (${finalPaymentMethod})`,
-      data: { orderId: String(newOrder._id), orderNumber, shopId: shop.shopId },
+      title: `Order Placed #${orderNumber}`,
+      body: `Order #${orderNumber} (Buy for Me • ${shop.name}) • ₹${grandTotal} (${finalPaymentMethod})`,
+      data: {
+        orderId: String(newOrder._id),
+        orderNumber,
+        shopId: shop.shopId,
+        eventType: 'ORDER_PLACED',
+        eventTimestamp: now.toISOString(),
+        status: 'PLACED',
+      },
     }).catch(() => {});
 
     return res.status(201).json({
@@ -954,19 +1037,40 @@ exports.verifyPickupPin = async (req, res) => {
       });
     }
 
+    const now = new Date();
     // Mark Handed Over and transition status (closes on Shop side)
     order.handover.isHandedOver = true;
     order.handover.verifiedPin = bypass ? 'BYPASS' : pickupPin.toString().trim();
-    order.handover.handoverTimestamp = new Date();
+    order.handover.handoverTimestamp = now;
+    if (!order.pickedUpAt) order.pickedUpAt = now;
     order.status = 'PICKED_UP';
+    order.timeline = order.timeline || [];
+    order.timeline.push({
+      event: 'ORDER_PICKED_UP',
+      status: 'PICKED_UP',
+      timestamp: now,
+      note: bypass ? 'Handed over by shop (PIN bypassed)' : 'Handed over by shop (PIN verified)',
+    });
 
     await order.save();
 
-    // Notify Customer that rider picked up from shop & is on the way
+    // Notify Customer & Admin that rider picked up from shop
     notifyCustomerStore(order, {
       title: `📦 Order #${order.orderNumber} Picked Up!`,
-      body: `${order.rider?.name || 'Rider'} picked up your parcel from ${order.shopName}. Delivery PIN: ${order.customerDeliveryPin}`,
+      body: `Your order #${order.orderNumber} has been picked up. Please wait for delivery. Delivery PIN: ${order.customerDeliveryPin}`,
     });
+
+    sendAdminSupervisorAlert({
+      title: `Order Picked Up #${order.orderNumber}`,
+      body: `Order #${order.orderNumber} picked up from ${order.shopName} by ${order.rider?.name || 'Rider'}`,
+      data: {
+        orderId: String(order._id),
+        orderNumber: order.orderNumber,
+        eventType: 'ORDER_PICKED_UP',
+        eventTimestamp: now.toISOString(),
+        status: 'PICKED_UP',
+      },
+    }).catch(() => {});
 
     console.log(`[Shop Handover Verified]: Order ${order.orderNumber} handed over at ${order.handover.handoverTimestamp}`);
 
@@ -1013,8 +1117,19 @@ exports.claimStoreOrder = async (req, res) => {
           message: 'Your rider account is temporarily stopped by Admin.',
         });
       }
+      const [activeCount, maxCap] = await Promise.all([
+        getRiderActiveOrderCount(riderId),
+        getMaxActiveOrdersPerRider(),
+      ]);
+      if (activeCount >= maxCap) {
+        return res.status(409).json({
+          success: false,
+          message: `Active order capacity reached (${activeCount}/${maxCap}). Complete an active order before accepting another.`,
+        });
+      }
     }
 
+    const now = new Date();
     // Atomic findOneAndUpdate locking status: 'PLACED' and no rider assigned
     const lockedOrder = await StoreOrder.findOneAndUpdate(
       {
@@ -1029,7 +1144,15 @@ exports.claimStoreOrder = async (req, res) => {
             riderId: riderId.match(/^[0-9a-fA-F]{24}$/) ? riderId : null,
             name: riderName || 'ZIPPO Rider',
             phone: riderPhone || '+91 98421 11299',
-            assignedAt: new Date(),
+            assignedAt: now,
+          },
+        },
+        $push: {
+          timeline: {
+            event: 'RIDER_ASSIGNED',
+            status: 'ASSIGNED',
+            timestamp: now,
+            note: `Assigned to ${riderName || 'ZIPPO Rider'}`,
           },
         },
       },
@@ -1045,10 +1168,10 @@ exports.claimStoreOrder = async (req, res) => {
 
     console.log(`[Rider Claim Atomic Lock]: Order ${lockedOrder.orderNumber} locked by Rider ${riderName || riderId}`);
 
-    // Notify Customer & Particular Shop (skip shop notification for common Meat/Stationery categories)
+    // Notify Customer, Particular Shop & Admin
     notifyCustomerStore(lockedOrder, {
       title: `🛵 Rider Assigned (#${lockedOrder.orderNumber})`,
-      body: `${lockedOrder.rider.name} accepted your order from ${lockedOrder.shopName}.`,
+      body: `Your order #${lockedOrder.orderNumber} has been assigned to a rider. ${lockedOrder.rider.name} (${lockedOrder.rider.phone}) is heading to ${lockedOrder.shopName}.`,
     });
     if (!String(lockedOrder.shopId || '').startsWith('common-')) {
       notifyShopOwner(lockedOrder.shopId, {
@@ -1058,6 +1181,17 @@ exports.claimStoreOrder = async (req, res) => {
         orderNumber: lockedOrder.orderNumber,
       });
     }
+    sendAdminSupervisorAlert({
+      title: `Rider Assigned #${lockedOrder.orderNumber}`,
+      body: `Order #${lockedOrder.orderNumber} assigned to ${lockedOrder.rider.name} (${lockedOrder.rider.phone})`,
+      data: {
+        orderId: String(lockedOrder._id),
+        orderNumber: lockedOrder.orderNumber,
+        eventType: 'RIDER_ASSIGNED',
+        eventTimestamp: now.toISOString(),
+        status: 'ASSIGNED',
+      },
+    }).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -1078,17 +1212,38 @@ exports.markStoreOrderPickedByRider = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
+    const now = new Date();
     const isCommon = String(order.shopId || '').startsWith('common-');
     order.handover.isHandedOver = true;
     order.handover.verifiedPin = isCommon ? 'RIDER_DIRECT_PICK' : 'RIDER_BYPASS_PIN';
-    order.handover.handoverTimestamp = new Date();
+    order.handover.handoverTimestamp = now;
+    if (!order.pickedUpAt) order.pickedUpAt = now;
     order.status = 'PICKED_UP';
+    order.timeline = order.timeline || [];
+    order.timeline.push({
+      event: 'ORDER_PICKED_UP',
+      status: 'PICKED_UP',
+      timestamp: now,
+      note: isCommon ? 'Picked up directly by rider' : 'Picked up by rider (PIN bypassed)',
+    });
     await order.save();
 
     notifyCustomerStore(order, {
       title: `📦 Order #${order.orderNumber} Picked Up!`,
-      body: `${order.rider?.name || 'Rider'} picked up your ${order.shopName} items. Delivery PIN: ${order.customerDeliveryPin}`,
+      body: `Your order #${order.orderNumber} has been picked up. Please wait for delivery. Delivery PIN: ${order.customerDeliveryPin}`,
     });
+
+    sendAdminSupervisorAlert({
+      title: `Order Picked Up #${order.orderNumber}`,
+      body: `Order #${order.orderNumber} picked up from ${order.shopName} by ${order.rider?.name || 'Rider'}`,
+      data: {
+        orderId: String(order._id),
+        orderNumber: order.orderNumber,
+        eventType: 'ORDER_PICKED_UP',
+        eventTimestamp: now.toISOString(),
+        status: 'PICKED_UP',
+      },
+    }).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -1100,11 +1255,11 @@ exports.markStoreOrderPickedByRider = async (req, res) => {
   }
 };
 
-// 13. Rider Customer Delivery Completion (Verifies Customer Delivery PIN)
+// 13. Rider Customer Delivery Completion (Verifies Customer Delivery PIN & Payment Method)
 exports.completeStoreOrder = async (req, res) => {
   try {
     const { orderId } = req.params;
-    const { deliveryPin, bypass } = req.body;
+    const { deliveryPin, bypass, paymentMethod, riderId } = req.body;
 
     const order = await StoreOrder.findById(orderId);
     if (!order) {
@@ -1115,6 +1270,22 @@ exports.completeStoreOrder = async (req, res) => {
       return res.status(200).json({ success: true, message: 'Order already delivered', order });
     }
 
+    if (riderId && order.rider?.riderId && order.rider.riderId.toString() !== riderId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized: You are not the assigned rider for this order.',
+      });
+    }
+
+    const rawPay = (paymentMethod || '').toString().trim().toUpperCase();
+    if (rawPay !== 'CASH' && rawPay !== 'UPI' && rawPay !== 'CASH ON DELIVERY' && rawPay !== 'UPI ON DELIVERY') {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select payment method (Cash or UPI) before completing delivery.',
+      });
+    }
+    const cleanPayment = rawPay.includes('UPI') ? 'UPI' : 'Cash';
+
     // Verify 4-digit Customer Delivery PIN (or bypass for offline test)
     if (!bypass && order.customerDeliveryPin !== deliveryPin?.toString().trim()) {
       return res.status(400).json({
@@ -1123,21 +1294,45 @@ exports.completeStoreOrder = async (req, res) => {
       });
     }
 
+    const now = new Date();
     order.status = 'DELIVERED';
-    order.deliveredAt = new Date();
+    order.paymentMethod = cleanPayment;
+    order.paymentConfirmedAt = now;
+    order.paymentConfirmedByRiderId = order.rider?.riderId || (riderId && String(riderId).match(/^[0-9a-fA-F]{24}$/) ? riderId : null);
+    order.deliveredAt = now;
+    order.timeline = order.timeline || [];
+    order.timeline.push({
+      event: 'DELIVERED',
+      status: 'DELIVERED',
+      timestamp: now,
+      note: `${bypass ? 'Delivered (PIN bypassed)' : 'Delivered with verified PIN'} • Payment: ${cleanPayment}`,
+    });
     await order.save();
 
-    // Increment rider deliveries if rider exists
+    // Increment rider deliveries & Cash/UPI earnings if rider exists
     if (order.rider && order.rider.riderId) {
+      const delivFee = order.pricing?.totalDeliveryFee || 0;
+      const isUpi = cleanPayment === 'UPI';
       await Rider.findByIdAndUpdate(order.rider.riderId, {
-        $inc: { totalDeliveries: 1, totalOrders: 1, todayOrders: 1 },
+        $inc: {
+          totalDeliveries: 1,
+          totalOrders: 1,
+          todayOrders: 1,
+          totalEarnings: delivFee,
+          todayEarnings: delivFee,
+          cashEarnings: isUpi ? 0 : delivFee,
+          upiEarnings: isUpi ? delivFee : 0,
+          todayCashOrders: isUpi ? 0 : 1,
+          todayUpiOrders: isUpi ? 1 : 0,
+        },
+        $set: { lastActiveDate: now },
       }).catch(() => {});
     }
 
-    // Notify Customer & Shop of final completion
+    // Notify Customer, Shop & Admin of final completion
     notifyCustomerStore(order, {
       title: `✅ Order #${order.orderNumber} Delivered!`,
-      body: `Your order from ${order.shopName} has been delivered. Thank you for choosing ZIPPO!`,
+      body: `Your order #${order.orderNumber} has been delivered successfully.`,
     });
     notifyShopOwner(order.shopId, {
       title: `✅ Delivered #${order.orderNumber}`,
@@ -1145,6 +1340,17 @@ exports.completeStoreOrder = async (req, res) => {
       orderId: order._id,
       orderNumber: order.orderNumber,
     });
+    sendAdminSupervisorAlert({
+      title: `Order Delivered #${order.orderNumber}`,
+      body: `Order #${order.orderNumber} from ${order.shopName} delivered by ${order.rider?.name || 'Rider'}`,
+      data: {
+        orderId: String(order._id),
+        orderNumber: order.orderNumber,
+        eventType: 'ORDER_DELIVERED',
+        eventTimestamp: now.toISOString(),
+        status: 'DELIVERED',
+      },
+    }).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -1246,16 +1452,21 @@ exports.registerShopFcmToken = async (req, res) => {
   }
 };
 
-// 17. Get Rider Active Store Order (ASSIGNED or PICKED_UP)
+// 17. Get All Rider Active Store Orders (ASSIGNED or PICKED_UP)
 exports.getRiderActiveStoreOrder = async (req, res) => {
   try {
     const { riderId } = req.params;
-    const order = await StoreOrder.findOne({
+    const orders = await StoreOrder.find({
       'rider.riderId': riderId,
-      status: { $in: ['ASSIGNED', 'PICKED_UP'] },
+      status: { $in: V2_ACTIVE_STATUSES },
     }).sort({ createdAt: -1 }).lean();
 
-    return res.status(200).json({ success: true, order: order || null });
+    return res.status(200).json({
+      success: true,
+      count: orders.length,
+      orders,
+      order: orders[0] || null,
+    });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -1291,16 +1502,37 @@ exports.cancelStoreOrder = async (req, res) => {
       });
     }
 
+    const now = new Date();
     order.status = 'CANCELLED';
+    order.cancelledAt = now;
+    order.cancellationReason = req.body?.reason || 'Cancelled by customer';
+    order.timeline = order.timeline || [];
+    order.timeline.push({
+      event: 'CANCELLED',
+      status: 'CANCELLED',
+      timestamp: now,
+      note: order.cancellationReason,
+    });
     await order.save();
 
-    // Notify Shop Owner so they do not pack a cancelled order
+    // Notify Shop Owner & Admin so they do not pack a cancelled order
     notifyShopOwner(order.shopId, {
       title: `❌ Order #${order.orderNumber} Cancelled`,
       body: `Customer cancelled order #${order.orderNumber} before rider pickup.`,
       orderId: order._id,
       orderNumber: order.orderNumber,
     });
+    sendAdminSupervisorAlert({
+      title: `Order Cancelled #${order.orderNumber}`,
+      body: `Order #${order.orderNumber} (${order.shopName}) cancelled by customer`,
+      data: {
+        orderId: String(order._id),
+        orderNumber: order.orderNumber,
+        eventType: 'ORDER_CANCELLED',
+        eventTimestamp: now.toISOString(),
+        status: 'CANCELLED',
+      },
+    }).catch(() => {});
 
     return res.status(200).json({
       success: true,

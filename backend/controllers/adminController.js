@@ -6,8 +6,16 @@ const StoreShop = require('../models/StoreShop');
 const AppSettings = require('../models/AppSettings');
 const cacheManager = require('../utils/cacheManager');
 const { calculateUserPrice } = require('../utils/pricingHelper');
+const { signAdminToken, getAdminPassword } = require('../utils/adminAuth');
+const { buildOrderTracking } = require('../utils/orderTrackingHelper');
+const {
+  V1_ACTIVE_STATUSES,
+  V2_ACTIVE_STATUSES,
+  getMaxActiveOrdersPerRider,
+  getAllRidersActiveOrderCounts,
+} = require('../utils/riderCapacityHelper');
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'mani2006';
+const ADMIN_PASSWORD = getAdminPassword();
 
 // 1. Admin Authentication
 exports.loginAdmin = async (req, res) => {
@@ -22,10 +30,11 @@ exports.loginAdmin = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Incorrect admin password' });
     }
 
+    const token = signAdminToken({ role: 'SUPER_ADMIN' });
     return res.status(200).json({
       success: true,
       message: 'Admin authenticated successfully',
-      token: 'admin_token_' + Date.now(),
+      token,
       admin: {
         role: 'SUPER_ADMIN',
         title: 'ZIPPO Head Administrator',
@@ -109,30 +118,60 @@ exports.getDashboardStats = async (req, res) => {
       }
     }
 
-    // Attach active trip info to each rider if any
-    const activeOrders = await Order.find({
-      status: { $in: ['RIDER_ASSIGNED', 'ITEM_PURCHASED', 'ON_THE_WAY'] },
-      assignedRider: { $ne: null },
-    }).lean();
+    // Attach active trips & capacity info to each rider across both V1 & V2
+    const [activeV1Orders, activeV2Orders, maxCap] = await Promise.all([
+      Order.find({
+        status: { $in: V1_ACTIVE_STATUSES },
+        assignedRider: { $ne: null },
+      }).lean(),
+      StoreOrder.find({
+        status: { $in: V2_ACTIVE_STATUSES },
+        'rider.riderId': { $ne: null },
+      }).lean(),
+      getMaxActiveOrdersPerRider(),
+    ]);
 
-    const riderActiveTripMap = {};
-    for (const ord of activeOrders) {
-      if (ord.assignedRider) {
-        riderActiveTripMap[ord.assignedRider.toString()] = {
-          orderId: ord._id,
-          orderNumber: ord.orderNumber,
-          status: ord.status,
-          customerName: ord.customerName,
-          dropAddress: ord.dropAddress,
-          fare: ord.fare,
-        };
-      }
+    const riderActiveTripsMap = {};
+    for (const ord of activeV1Orders) {
+      const rKey = ord.assignedRider?.toString();
+      if (!rKey) continue;
+      riderActiveTripsMap[rKey] = riderActiveTripsMap[rKey] || [];
+      riderActiveTripsMap[rKey].push({
+        source: 'ERRAND',
+        orderId: ord._id,
+        orderNumber: ord.orderNumber,
+        status: ord.status,
+        customerName: ord.customerName,
+        dropAddress: ord.dropAddress,
+        fare: ord.fare,
+      });
+    }
+    for (const so of activeV2Orders) {
+      const rKey = so.rider?.riderId?.toString();
+      if (!rKey) continue;
+      riderActiveTripsMap[rKey] = riderActiveTripsMap[rKey] || [];
+      riderActiveTripsMap[rKey].push({
+        source: 'STORE',
+        orderId: so._id,
+        orderNumber: so.orderNumber,
+        status: so.status,
+        customerName: so.customer?.name || '',
+        dropAddress: so.customer?.address || '',
+        fare: so.pricing?.grandTotal || 0,
+      });
     }
 
-    const enhancedRiders = riders.map((r) => ({
-      ...r,
-      activeTrip: riderActiveTripMap[r._id.toString()] || null,
-    }));
+    const enhancedRiders = riders.map((r) => {
+      const trips = riderActiveTripsMap[r._id.toString()] || [];
+      return {
+        ...r,
+        activeTrip: trips[0] || null,
+        activeTrips: trips,
+        activeOrdersCount: trips.length,
+        maxActiveOrdersPerRider: maxCap,
+        remainingCapacity: Math.max(0, maxCap - trips.length),
+      };
+    });
 
     // Customer Post-Order Feedback Metrics
     const recentFeedbacks = await Feedback.find({}).sort({ createdAt: -1 }).limit(10).lean();
@@ -175,19 +214,61 @@ exports.getDashboardStats = async (req, res) => {
   }
 };
 
-// 3. Admin Live Orders View (all ongoing orders with assigned rider tracking)
+// 3. Admin Live Orders View (Unified V1 + V2 ongoing orders with full timestamps & delay flag)
 exports.getLiveOrders = async (req, res) => {
   try {
-    const liveOrders = await Order.find({
-      status: { $in: ['ORDER_PLACED', 'RIDER_ASSIGNED', 'ITEM_PURCHASED', 'ON_THE_WAY'] },
-    })
-      .populate('assignedRider', 'name phone isOnline totalDeliveries')
-      .sort({ createdAt: -1 });
+    const [v1Orders, v2Orders] = await Promise.all([
+      Order.find({
+        status: { $in: ['ORDER_PLACED', 'RIDER_ASSIGNED', 'ITEM_PURCHASED', 'ON_THE_WAY'] },
+      })
+        .populate('assignedRider', 'name phone isOnline totalDeliveries')
+        .sort({ createdAt: -1 })
+        .lean(),
+      StoreOrder.find({
+        status: { $in: ['PLACED', 'ASSIGNED', 'PICKED_UP'] },
+      })
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
+
+    const nowMs = Date.now();
+    const DELAY_THRESHOLD_MS = 35 * 60 * 1000;
+
+    const unifiedV1 = v1Orders.map((o) => {
+      const placed = o.placedAt || o.createdAt;
+      return {
+        ...o,
+        source: 'ERRAND',
+        orderTypeLabel: o.orderType === 'BUY_FOR_ME' ? 'Buy for Me' : 'Pick and Deliver',
+        placedAt: placed,
+        isDelayed: placed ? (nowMs - new Date(placed).getTime()) > DELAY_THRESHOLD_MS : false,
+      };
+    });
+
+    const unifiedV2 = v2Orders.map((so) => {
+      const placed = so.placedAt || so.createdAt;
+      return {
+        ...so,
+        source: 'STORE',
+        orderTypeLabel: 'Buy for Me (Store)',
+        customerName: so.customer?.name || '',
+        customerPhone: so.customer?.phone || '',
+        dropAddress: so.customer?.address || '',
+        assignedRider: so.rider?.riderId ? { _id: so.rider.riderId, name: so.rider.name, phone: so.rider.phone } : null,
+        assignedAt: so.rider?.assignedAt || null,
+        placedAt: placed,
+        isDelayed: placed ? (nowMs - new Date(placed).getTime()) > DELAY_THRESHOLD_MS : false,
+      };
+    });
+
+    const combined = [...unifiedV1, ...unifiedV2].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
 
     return res.status(200).json({
       success: true,
-      count: liveOrders.length,
-      orders: liveOrders,
+      count: combined.length,
+      orders: combined,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -277,11 +358,24 @@ exports.getRiderHistory = async (req, res) => {
   }
 };
 
-// 5. Admin List of All Riders
+// 5. Admin List of All Riders (including active order counts & remaining capacity)
 exports.getAllRiders = async (req, res) => {
   try {
-    const riders = await Rider.find({}).sort({ isOnline: -1, totalDeliveries: -1 });
-    return res.status(200).json({ success: true, riders });
+    const [riders, activeCounts, maxCap] = await Promise.all([
+      Rider.find({}).sort({ isOnline: -1, totalDeliveries: -1 }).lean(),
+      getAllRidersActiveOrderCounts(),
+      getMaxActiveOrdersPerRider(),
+    ]);
+    const enhanced = riders.map((r) => {
+      const activeOrdersCount = activeCounts[r._id.toString()] || 0;
+      return {
+        ...r,
+        activeOrdersCount,
+        maxActiveOrdersPerRider: maxCap,
+        remainingCapacity: Math.max(0, maxCap - activeOrdersCount),
+      };
+    });
+    return res.status(200).json({ success: true, riders: enhanced, maxActiveOrdersPerRider: maxCap });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -479,7 +573,11 @@ exports.getAdminAnalytics = async (req, res) => {
         customerName: so.customer?.name || 'Customer',
         customerPhone: so.customer?.phone || '',
         customerArea: so.customer?.area || '',
+        customerLocality: so.customer?.locality || so.customer?.area || '',
+        customerSubLocality: so.customer?.subLocality || '',
         customerAddress: so.customer?.address || so.customer?.area || 'Melapalayam',
+        dropCoords: so.customer?.dropCoords || null,
+        distanceKm: so.pricing?.distanceKm ?? null,
         riderName: so.rider?.name || 'Unassigned',
         riderPhone: so.rider?.phone || '',
         status: so.status,
@@ -496,6 +594,7 @@ exports.getAdminAnalytics = async (req, res) => {
         })),
         itemsSummary: itemsSummary || 'Store Order',
         createdAt: so.createdAt,
+        tracking: buildOrderTracking(so, 'STORE'),
       });
     }
 
@@ -521,6 +620,9 @@ exports.getAdminAnalytics = async (req, res) => {
         customerPhone: lo.customerPhone || '',
         customerArea: '',
         customerAddress: lo.dropAddress || 'Melapalayam',
+        pickupLocation: lo.pickupAddress || '',
+        dropCoords: lo.dropCoords || null,
+        distanceKm: lo.estimatedDistanceKm ?? null,
         riderName: lo.assignedRider ? lo.assignedRider.name : 'Unassigned',
         riderPhone: lo.assignedRider ? lo.assignedRider.phone : '',
         status: lo.status,
@@ -531,6 +633,7 @@ exports.getAdminAnalytics = async (req, res) => {
         items: (lo.itemsList || []).map((txt) => ({ name: txt, qty: 1, unitLabel: '', price: 0, total: 0 })),
         itemsSummary: (lo.itemsList && lo.itemsList.length > 0) ? lo.itemsList.slice(0, 3).join(', ') : (lo.pickupAddress || 'Parcel'),
         createdAt: lo.createdAt,
+        tracking: buildOrderTracking(lo, lo.orderType || 'PICKUP_DROP'),
       });
     }
 
@@ -913,6 +1016,8 @@ exports.updateAppSettingsAdmin = async (req, res) => {
       lateNightExtraFee,
       standardDeliveryFee,
       below100DeliveryFee,
+      maxActiveOrdersPerRider,
+      delayThresholds,
     } = req.body;
     const updates = {};
     if (rainMode !== undefined) updates.rainMode = Boolean(rainMode);
@@ -922,6 +1027,23 @@ exports.updateAppSettingsAdmin = async (req, res) => {
     if (lateNightExtraFee !== undefined && !isNaN(lateNightExtraFee)) updates.lateNightExtraFee = Number(lateNightExtraFee);
     if (standardDeliveryFee !== undefined && !isNaN(standardDeliveryFee)) updates.standardDeliveryFee = Number(standardDeliveryFee);
     if (below100DeliveryFee !== undefined && !isNaN(below100DeliveryFee)) updates.below100DeliveryFee = Number(below100DeliveryFee);
+    if (maxActiveOrdersPerRider !== undefined && !isNaN(maxActiveOrdersPerRider)) {
+      updates.maxActiveOrdersPerRider = Math.max(1, Math.min(20, Number(maxActiveOrdersPerRider)));
+    }
+    if (delayThresholds && typeof delayThresholds === 'object') {
+      if (delayThresholds.waitingMinutes !== undefined && !isNaN(delayThresholds.waitingMinutes)) {
+        updates['delayThresholds.waitingMinutes'] = Math.max(1, Number(delayThresholds.waitingMinutes));
+      }
+      if (delayThresholds.pickupMinutes !== undefined && !isNaN(delayThresholds.pickupMinutes)) {
+        updates['delayThresholds.pickupMinutes'] = Math.max(1, Number(delayThresholds.pickupMinutes));
+      }
+      if (delayThresholds.deliveryMinutes !== undefined && !isNaN(delayThresholds.deliveryMinutes)) {
+        updates['delayThresholds.deliveryMinutes'] = Math.max(1, Number(delayThresholds.deliveryMinutes));
+      }
+      if (delayThresholds.totalMinutes !== undefined && !isNaN(delayThresholds.totalMinutes)) {
+        updates['delayThresholds.totalMinutes'] = Math.max(1, Number(delayThresholds.totalMinutes));
+      }
+    }
 
     const doc = await AppSettings.findOneAndUpdate(
       { key: 'global' },
@@ -947,32 +1069,66 @@ exports.updateOrderAdmin = async (req, res) => {
       if (!riderObj) return res.status(404).json({ success: false, message: 'Rider not found' });
     }
 
+    const now = new Date();
     if (source === 'STORE') {
       const updates = {};
+      const timelineEvents = [];
       if (status) {
         updates.status = status;
-        if (status === 'DELIVERED') updates.deliveredAt = new Date();
+        if (status === 'PICKED_UP') {
+          updates.pickedUpAt = now;
+          updates['handover.isHandedOver'] = true;
+          updates['handover.handoverTimestamp'] = now;
+        } else if (status === 'DELIVERED') {
+          updates.deliveredAt = now;
+        } else if (status === 'CANCELLED') {
+          updates.cancelledAt = now;
+          updates.cancellationReason = req.body.cancellationReason || 'Cancelled by Admin';
+        }
+        timelineEvents.push({ event: status, status, timestamp: now, note: 'Updated by Admin' });
       }
       if (riderObj) {
         updates.rider = {
           riderId: riderObj._id,
           name: riderObj.name,
           phone: riderObj.phone,
-          assignedAt: new Date(),
+          assignedAt: now,
         };
-        if (!status) updates.status = 'ASSIGNED';
+        if (!status) {
+          updates.status = 'ASSIGNED';
+          timelineEvents.push({ event: 'RIDER_ASSIGNED', status: 'ASSIGNED', timestamp: now, note: `Assigned to ${riderObj.name} by Admin` });
+        }
       }
-      const updated = await StoreOrder.findByIdAndUpdate(orderId, { $set: updates }, { new: true });
+      const updateOp = { $set: updates };
+      if (timelineEvents.length > 0) updateOp.$push = { timeline: { $each: timelineEvents } };
+      const updated = await StoreOrder.findByIdAndUpdate(orderId, updateOp, { new: true });
       if (!updated) return res.status(404).json({ success: false, message: 'Store order not found' });
       return res.status(200).json({ success: true, order: updated });
     } else {
       const updates = {};
-      if (status) updates.status = status;
+      const timelineEvents = [];
+      if (status) {
+        updates.status = status;
+        if (status === 'ITEM_PURCHASED') updates.pickedUpAt = now;
+        else if (status === 'ON_THE_WAY') updates.outForDeliveryAt = now;
+        else if (status === 'DELIVERED') updates.completedAt = now;
+        else if (status === 'CANCELLED') {
+          updates.cancelledAt = now;
+          updates.cancellationReason = req.body.cancellationReason || 'Cancelled by Admin';
+        }
+        timelineEvents.push({ event: status, status, timestamp: now, note: 'Updated by Admin' });
+      }
       if (riderObj) {
         updates.assignedRider = riderObj._id;
-        if (!status) updates.status = 'RIDER_ASSIGNED';
+        updates.assignedAt = now;
+        if (!status) {
+          updates.status = 'RIDER_ASSIGNED';
+          timelineEvents.push({ event: 'RIDER_ASSIGNED', status: 'RIDER_ASSIGNED', timestamp: now, note: `Assigned to ${riderObj.name} by Admin` });
+        }
       }
-      const updated = await Order.findByIdAndUpdate(orderId, { $set: updates }, { new: true });
+      const updateOp = { $set: updates };
+      if (timelineEvents.length > 0) updateOp.$push = { timeline: { $each: timelineEvents } };
+      const updated = await Order.findByIdAndUpdate(orderId, updateOp, { new: true });
       if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
       return res.status(200).json({ success: true, order: updated });
     }
@@ -981,7 +1137,35 @@ exports.updateOrderAdmin = async (req, res) => {
   }
 };
 
-// 14. Admin Order History & Shop/Rider Payouts Report (Single/Multi Day & Single/Multi/All Shops)
+// 15. Admin Single-Order Detailed Tracking & Stage Durations
+exports.getOrderTrackingAdmin = async (req, res) => {
+  try {
+    const { source, orderId } = req.params;
+    const settings = await AppSettings.getGlobal();
+    const thresholds = settings.delayThresholds;
+
+    let doc = null;
+    const resolvedSource = String(source || '').toUpperCase();
+    if (resolvedSource === 'STORE') {
+      doc = await StoreOrder.findById(orderId).lean();
+    } else {
+      doc = await Order.findById(orderId).populate('assignedRider', 'name phone').lean();
+    }
+
+    if (!doc) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    const tracking = buildOrderTracking(doc, resolvedSource === 'STORE' ? 'STORE' : (doc.orderType || 'PICKUP_DROP'), thresholds);
+    return res.status(200).json({
+      success: true,
+      tracking,
+      order: doc,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
 exports.getOrderHistoryReport = async (req, res) => {
   try {
     const { startDate: qStart, endDate: qEnd, shopIds } = req.query;
@@ -1084,7 +1268,11 @@ exports.getOrderHistoryReport = async (req, res) => {
         shopName: so.shopName,
         customerName: so.customer?.name || 'Customer',
         customerPhone: so.customer?.phone || '',
+        customerLocality: so.customer?.locality || so.customer?.area || '',
+        customerSubLocality: so.customer?.subLocality || '',
         customerAddress: so.customer?.address || so.customer?.area || 'Melapalayam',
+        dropCoords: so.customer?.dropCoords || null,
+        distanceKm: so.pricing?.distanceKm ?? null,
         riderName: so.rider?.name || 'Unassigned',
         riderPhone: so.rider?.phone || '',
         status: so.status,
@@ -1103,6 +1291,7 @@ exports.getOrderHistoryReport = async (req, res) => {
         productMarkup,
         grandTotal,
         createdAt: so.createdAt,
+        tracking: buildOrderTracking(so, 'STORE'),
       });
     }
 
@@ -1126,6 +1315,9 @@ exports.getOrderHistoryReport = async (req, res) => {
         customerName: lo.customerName || 'Customer',
         customerPhone: lo.customerPhone || '',
         customerAddress: lo.dropAddress || 'Melapalayam',
+        pickupLocation: lo.pickupAddress || '',
+        dropCoords: lo.dropCoords || null,
+        distanceKm: lo.estimatedDistanceKm ?? null,
         riderName: lo.assignedRider ? lo.assignedRider.name : 'Unassigned',
         riderPhone: lo.assignedRider ? lo.assignedRider.phone : '',
         status: lo.status,
@@ -1135,6 +1327,7 @@ exports.getOrderHistoryReport = async (req, res) => {
         deliveryFee,
         grandTotal,
         createdAt: lo.createdAt,
+        tracking: buildOrderTracking(lo, lo.orderType || 'PICKUP_DROP'),
       });
     }
 
