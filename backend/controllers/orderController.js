@@ -6,8 +6,9 @@ const Counter = require('../models/Counter');
 const AppSettings = require('../models/AppSettings');
 const {
   MELAPALAYAM_HUB_COORDS,
-  calculateDistanceKm,
+  getRoadDistanceKm,
   calculateDeliveryFeeForDistance,
+  resolveZoneFeeByAddress,
 } = require('../utils/distanceFeeHelper');
 const {
   V1_ACTIVE_STATUSES,
@@ -199,7 +200,7 @@ exports.createOrder = async (req, res) => {
     if (dropCoords && dropCoords.lat != null && dropCoords.lng != null) {
       const originLat = pickupCoords?.lat ?? MELAPALAYAM_HUB_COORDS.lat;
       const originLng = pickupCoords?.lng ?? MELAPALAYAM_HUB_COORDS.lng;
-      const computedDist = calculateDistanceKm(originLat, originLng, dropCoords.lat, dropCoords.lng);
+      const computedDist = await getRoadDistanceKm(originLat, originLng, dropCoords.lat, dropCoords.lng);
       if (computedDist !== null) {
         distance = computedDist;
       }

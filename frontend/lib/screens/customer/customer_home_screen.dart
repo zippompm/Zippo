@@ -10458,7 +10458,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     bool showDetailedFields = false;
     double? checkoutLat;
     double? checkoutLng;
+    double? osrmDistKm;
     String? gpsErrorMsg;
+    String? checkoutErrorMsg;
     List<PlaceSuggestion> storeAddrSuggestions = [];
     bool isFetchingStoreGps = false;
     bool isPlacingStoreOrder = false;
@@ -10474,20 +10476,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             final itemsTotal = _storeCartItemsTotal;
             final hasHeavy = _storeCartHasHeavy;
 
-            // Calculate distance & fee slab from Melapalayam hub -> checkout coords
+            // Calculate distance & fee slab from Melapalayam hub -> checkout coords (OSRM road km with Haversine fallback)
             final double? liveDistKm = (checkoutLat != null && checkoutLng != null)
-                ? LocationService.calculateRoadDistanceKm(
-                    LocationService.melapalayamLat,
-                    LocationService.melapalayamLng,
-                    checkoutLat!,
-                    checkoutLng!,
-                  )
+                ? (osrmDistKm ??
+                    LocationService.calculateRoadDistanceKm(
+                      LocationService.melapalayamLat,
+                      LocationService.melapalayamLng,
+                      checkoutLat!,
+                      checkoutLng!,
+                    ))
                 : null;
-            final int? slabBaseFee = liveDistKm != null
-                ? LocationService.resolveDeliveryFeeForDistance(liveDistKm)
-                : 24;
-            final bool isOutOfCoverage = liveDistKm != null && slabBaseFee == null;
-            final bool isOutsideMelapalayam = liveDistKm != null && liveDistKm > 3.0 && !isOutOfCoverage;
+            final int? zoneBaseFee = LocationService.resolveZoneFeeByAddress(custAddrCtrl.text);
+            final int? slabBaseFee = zoneBaseFee ??
+                (liveDistKm != null ? LocationService.resolveDeliveryFeeForDistance(liveDistKm) : 24);
+            final bool isOutOfCoverage = zoneBaseFee == null && liveDistKm != null && slabBaseFee == null;
+            final bool isOutsideMelapalayam = (zoneBaseFee != null ? zoneBaseFee > 24 : (liveDistKm != null && liveDistKm > 3.0)) && !isOutOfCoverage;
             final int outsideAreaDiscount = (isOutsideMelapalayam && itemsTotal > 219) ? 10 : 0;
             final int effectiveBaseFee = ((slabBaseFee ?? 24) - outsideAreaDiscount).clamp(0, 9999);
             final int extraFees = (_rainModeEnabled ? _rainExtraFee : 0) +
@@ -10910,6 +10913,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 onChanged: (val) async {
                                   checkoutLat = null;
                                   checkoutLng = null;
+                                  osrmDistKm = null;
                                   gpsErrorMsg = null;
                                   final q = val.trim();
                                   if (q.isEmpty) {
@@ -10977,9 +10981,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                                 pincodeCtrl.text = detailed.pincode;
                                                 checkoutLat = detailed.lat;
                                                 checkoutLng = detailed.lng;
+                                                osrmDistKm = null;
                                                 setModalState(() {
                                                   isFetchingStoreGps = false;
                                                   storeAddrSuggestions = [];
+                                                });
+                                                LocationService.fetchOsrmRoadDistanceKm(
+                                                  LocationService.melapalayamLat,
+                                                  LocationService.melapalayamLng,
+                                                  detailed.lat,
+                                                  detailed.lng,
+                                                ).then((km) {
+                                                  if (modalCtx.mounted && checkoutLat == detailed.lat && checkoutLng == detailed.lng) {
+                                                    setModalState(() => osrmDistKm = km);
+                                                  }
                                                 });
                                               }
                                             } catch (_) {
@@ -11046,7 +11061,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                           custAddrCtrl.text = s.fullAddress;
                                           checkoutLat = s.lat;
                                           checkoutLng = s.lng;
+                                          osrmDistKm = null;
                                           setModalState(() => storeAddrSuggestions = []);
+                                          LocationService.fetchOsrmRoadDistanceKm(
+                                            LocationService.melapalayamLat,
+                                            LocationService.melapalayamLng,
+                                            s.lat,
+                                            s.lng,
+                                          ).then((km) {
+                                            if (modalCtx.mounted && checkoutLat == s.lat && checkoutLng == s.lng) {
+                                              setModalState(() => osrmDistKm = km);
+                                            }
+                                          });
                                         },
                                         child: Padding(
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -11078,10 +11104,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 spacing: 6,
                                 runSpacing: 4,
                                 children: [
-                                  {'label': 'Periya Pallivasal', 'lat': 8.7235, 'lng': 77.6910},
-                                  {'label': 'Hameempuram', 'lat': 8.7210, 'lng': 77.6940},
-                                  {'label': 'Bazaar Main Road', 'lat': 8.7225, 'lng': 77.6920},
-                                  {'label': 'Al-Ameen Nagar', 'lat': 8.7195, 'lng': 77.6895},
+                                  {'label': 'Periya Pallivasal', 'lat': 8.7052, 'lng': 77.7058},
+                                  {'label': 'Hameempuram', 'lat': 8.7025, 'lng': 77.7085},
+                                  {'label': 'Bazaar Main Road', 'lat': 8.7047, 'lng': 77.7058},
+                                  {'label': 'Al-Ameen Nagar', 'lat': 8.7010, 'lng': 77.7030},
                                 ].map((area) {
                                   return GestureDetector(
                                     onTap: () {
@@ -11092,9 +11118,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                       stateCtrl.text = 'Tamil Nadu';
                                       checkoutLat = area['lat'] as double;
                                       checkoutLng = area['lng'] as double;
+                                      osrmDistKm = null;
                                       setModalState(() {
                                         storeAddrSuggestions = [];
                                         gpsErrorMsg = null;
+                                      });
+                                      LocationService.fetchOsrmRoadDistanceKm(
+                                        LocationService.melapalayamLat,
+                                        LocationService.melapalayamLng,
+                                        checkoutLat!,
+                                        checkoutLng!,
+                                      ).then((km) {
+                                        if (modalCtx.mounted) {
+                                          setModalState(() => osrmDistKm = km);
+                                        }
                                       });
                                     },
                                     child: Container(
@@ -11112,6 +11149,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   );
                                 }).toList(),
                               ),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: doorNoCtrl,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                                decoration: InputDecoration(
+                                  hintText: 'Door No. / House Name / Landmark (e.g. No 14, Near Masjid)',
+                                  hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                  prefixIcon: const Icon(Icons.home_outlined, size: 17, color: Color(0xFF64748B)),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFC8019), width: 1.4)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                                ),
+                              ),
                               const SizedBox(height: 6),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -11119,7 +11171,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   GestureDetector(
                                     onTap: () => setModalState(() => showDetailedFields = !showDetailedFields),
                                     child: Text(
-                                      showDetailedFields ? 'Hide Address Details ▲' : '+ Door No, Street, Locality & Notes ▼',
+                                      showDetailedFields ? 'Hide Extra Fields ▲' : '+ Street, Locality & Notes ▼',
                                       style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF2563EB)),
                                     ),
                                   ),
@@ -11136,6 +11188,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                       instructionsCtrl.clear();
                                       checkoutLat = null;
                                       checkoutLng = null;
+                                      osrmDistKm = null;
                                       gpsErrorMsg = null;
                                       setModalState(() => storeAddrSuggestions = []);
                                     },
@@ -11172,13 +11225,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               ],
                               if (showDetailedFields) ...[
                                 const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    Expanded(child: TextField(controller: doorNoCtrl, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('Door / House No.'))),
-                                    const SizedBox(width: 6),
-                                    Expanded(child: TextField(controller: streetCtrl, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('Street Name'))),
-                                  ],
-                                ),
+                                TextField(controller: streetCtrl, style: const TextStyle(fontSize: 11.5), decoration: _cleanInputDecoration('Street Name')),
                                 const SizedBox(height: 6),
                                 Row(
                                   children: [
@@ -11341,6 +11388,24 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
                   ),
 
+                  // Inline Validation / 0-Rider Alert Banner (visible inside modal)
+                  if (checkoutErrorMsg != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                      ),
+                      child: Text(
+                        checkoutErrorMsg!,
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFB91C1C)),
+                      ),
+                    ),
+                  ],
+
                   // Confirm Order Button (Asks Confirmation before placing COD order)
                   const SizedBox(height: 10),
                   SizedBox(
@@ -11356,19 +11421,51 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           ? null
                           : () async {
                               final name = custNameCtrl.text.trim();
-                              final phone = custPhoneCtrl.text.trim();
+                              final phone = custPhoneCtrl.text.replaceAll(RegExp(r'\D'), '');
                               final addr = custAddrCtrl.text.trim();
 
+                              if (name.isEmpty) {
+                                setModalState(() => checkoutErrorMsg = '⚠️ Please enter your Name to place the order.');
+                                return;
+                              }
                               if (phone.length < 10) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('⚠️ Please enter a valid 10-digit phone number'), backgroundColor: Colors.redAccent),
-                                );
+                                setModalState(() => checkoutErrorMsg = '⚠️ Please enter a valid 10-digit Mobile Number.');
                                 return;
                               }
                               if (addr.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('⚠️ Please enter your delivery address in Melapalayam'), backgroundColor: Colors.redAccent),
-                                );
+                                setModalState(() => checkoutErrorMsg = '⚠️ Please enter or select your Delivery Address.');
+                                return;
+                              }
+                              setModalState(() => checkoutErrorMsg = null);
+
+                              // Check live online rider availability
+                              int onlineCount = _activeRidersCount;
+                              try {
+                                onlineCount = await _apiService.getActiveRidersCount();
+                                if (mounted) setState(() => _activeRidersCount = onlineCount);
+                              } catch (_) {}
+                              if (onlineCount <= 0) {
+                                if (modalCtx.mounted) {
+                                  setModalState(() => checkoutErrorMsg = '🛵 No rider online right now. Wait for a rider to become available.');
+                                  await showDialog<void>(
+                                    context: modalCtx,
+                                    builder: (dlgCtx) => AlertDialog(
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                      title: const Text('No Rider Online', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFB91C1C))),
+                                      content: const Text(
+                                        'No rider online right now. Please wait for a rider to become available and try again.',
+                                        style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                                      ),
+                                      actions: [
+                                        ElevatedButton(
+                                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
+                                          onPressed: () => Navigator.pop(dlgCtx),
+                                          child: const Text('OK'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
                                 return;
                               }
 

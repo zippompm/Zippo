@@ -48,9 +48,9 @@ class PlaceSuggestion {
 /// Focused primarily on Melapalayam and surrounding areas (within ~10 km:
 /// Palayamkottai, Vannarpettai, Tirunelveli Town, New Bus Stand)
 class LocationService {
-  // Center of Melapalayam, Tirunelveli
-  static const double melapalayamLat = 8.7235;
-  static const double melapalayamLng = 77.6910;
+  // Center of Melapalayam Hub, Tirunelveli (aligned with 3.3 km Kurukkuthurai route)
+  static const double melapalayamLat = 8.7115;
+  static const double melapalayamLng = 77.7025;
 
   // ~10 km radius in degrees (≈ 0.09°)
   static const double radiusDeg = 0.09;
@@ -75,20 +75,7 @@ class LocationService {
       'lat': 8.7230,
       'lng': 77.6912,
     },
-    {
-      'name': 'Kodimaram North Street (கொடிமரம் வடக்கு தெரு)',
-      'area': 'Melapalayam',
-      'full': 'Kodimaram North Street, Melapalayam, Tirunelveli - 627005',
-      'lat': 8.7235,
-      'lng': 77.6914,
-    },
-    {
-      'name': 'Kodimaram South Street (கொடிமரம் தெற்கு தெரு)',
-      'area': 'Melapalayam',
-      'full': 'Kodimaram South Street, Melapalayam, Tirunelveli - 627005',
-      'lat': 8.7226,
-      'lng': 77.6910,
-    },
+ 
     {
       'name': 'Anna Street (அண்ணா தெரு)',
       'area': 'Melapalayam',
@@ -96,27 +83,7 @@ class LocationService {
       'lat': 8.7240,
       'lng': 77.6925,
     },
-    {
-      'name': 'Anna Nagar Main Road (அண்ணா நகர்)',
-      'area': 'Melapalayam',
-      'full': 'Anna Nagar Main Road, Melapalayam, Tirunelveli - 627005',
-      'lat': 8.7245,
-      'lng': 77.6930,
-    },
-    {
-      'name': 'Anna Nagar 1st Street',
-      'area': 'Melapalayam',
-      'full': 'Anna Nagar 1st Street, Melapalayam, Tirunelveli - 627005',
-      'lat': 8.7247,
-      'lng': 77.6932,
-    },
-    {
-      'name': 'Anna Nagar 2nd Street',
-      'area': 'Melapalayam',
-      'full': 'Anna Nagar 2nd Street, Melapalayam, Tirunelveli - 627005',
-      'lat': 8.7249,
-      'lng': 77.6935,
-    },
+
     {
       'name': 'Jinnah Nagar (ஜின்னா நகர்)',
       'area': 'Melapalayam',
@@ -306,13 +273,7 @@ class LocationService {
       'lat': 8.7228,
       'lng': 77.6895,
     },
-    {
-      'name': 'Santhaipettai (சந்தைப்பேட்டை)',
-      'area': 'Melapalayam',
-      'full': 'Santhaipettai, Melapalayam, Tirunelveli - 627005',
-      'lat': 8.7260,
-      'lng': 77.6925,
-    },
+   
     {
       'name': 'Periya Thaikka Mosque',
       'area': 'Melapalayam',
@@ -500,9 +461,53 @@ class LocationService {
       'name': 'Tirunelveli Railway Junction (Nellai Jn)',
       'area': 'Tirunelveli Junction',
       'full': 'Junction Main Road, Tirunelveli - 627001',
-      'lat': 8.7310,
-      'lng': 77.7050,
+      'aliases': 'junction railway station nellai jn train station',
+      'lat': 8.7346,
+      'lng': 77.7093,
     },
+    {
+      'name': 'Kurukkuthurai (குறுக்குத்துறை)',
+      'area': 'Kurukkuthurai',
+      'full': 'Kurukkuthurai, Tirunelveli - 627001',
+      'aliases': 'kurukudurai kurukuthurai kurukkuthurai kurukku thurai murugan temple',
+      'lat': 8.7260,
+      'lng': 77.7055,
+    },
+    // Zone 1 (0–3 km -> ₹24)
+    {'name': 'Kurichi (குறிச்சி)', 'area': 'Kurichi', 'full': 'Kurichi, Melapalayam, Tirunelveli - 627005', 'aliases': 'kurichi kuruchi', 'lat': 8.7130, 'lng': 77.7110},
+    {'name': 'Melanatham (மேலநத்தம்)', 'area': 'Melanatham', 'full': 'Melanatham, Melapalayam, Tirunelveli - 627005', 'aliases': 'melanatham', 'lat': 8.7025, 'lng': 77.6975},
+    {'name': 'Karungulam (கருங்குளம்)', 'area': 'Karungulam', 'full': 'Karungulam, Melapalayam, Tirunelveli - 627005', 'aliases': 'karungulam', 'lat': 8.7030, 'lng': 77.7160},
+    {'name': 'Hameempuram (ஹமீம்புரம்)', 'area': 'Hameempuram', 'full': 'Hameempuram, Melapalayam, Tirunelveli - 627005', 'aliases': 'hameempuram hammepuram', 'lat': 8.7085, 'lng': 77.7075},
+    {'name': 'Raja Nagar (ராஜா நகர்)', 'area': 'Raja Nagar', 'full': 'Raja Nagar, Melapalayam, Tirunelveli - 627005', 'aliases': 'raja nagar rajanagar', 'lat': 8.7095, 'lng': 77.6980},
+    {'name': 'Reliance Petrol Bunk, Melapalayam', 'area': 'Melapalayam', 'full': 'Reliance Petrol Bunk, Melapalayam, Tirunelveli - 627005', 'aliases': 'reliance petrol bunk petrol pump', 'lat': 8.7070, 'lng': 77.7090},
+    // Zone 2 (3–6 km -> ₹34)
+    {'name': 'New Bus Stand (புதிய பேருந்து நிலையம்)', 'area': 'New Bus Stand', 'full': 'New Bus Stand, Tirunelveli - 627007', 'aliases': 'new bus stand new bustand bustand mofussil', 'lat': 8.7050, 'lng': 77.7340},
+    {'name': 'Palayamkottai (பாளையங்கோட்டை)', 'area': 'Palayamkottai', 'full': 'Palayamkottai, Tirunelveli - 627002', 'aliases': 'palayamkottai palai murugankurichi', 'lat': 8.7160, 'lng': 77.7330},
+    {'name': 'Tirunelveli Town (டவுன்)', 'area': 'Tirunelveli Town', 'full': 'Tirunelveli Town, Tirunelveli - 627006', 'aliases': 'town nellaiappar car street', 'lat': 8.7285, 'lng': 77.6880},
+    {'name': 'Vannarpettai (வண்ணார்பேட்டை)', 'area': 'Vannarpettai', 'full': 'Vannarpettai, Tirunelveli - 627003', 'aliases': 'vannarpettai vannar pettai vannarpet', 'lat': 8.7320, 'lng': 77.7215},
+    {'name': 'Kokkirakulam (கொக்கிரகுளம்)', 'area': 'Kokkirakulam', 'full': 'Kokkirakulam, Tirunelveli - 627009', 'aliases': 'kokkirakulam', 'lat': 8.7305, 'lng': 77.7160},
+    {'name': 'Perumalpuram (பெருமாள்புரம்)', 'area': 'Perumalpuram', 'full': 'Perumalpuram, Tirunelveli - 627007', 'aliases': 'perumalpuram perumal puram', 'lat': 8.6980, 'lng': 77.7360},
+    {'name': 'Thakkalmalpuram (தக்கமால்புரம்)', 'area': 'Thakkalmalpuram', 'full': 'Thakkalmalpuram, Tirunelveli - 627007', 'aliases': 'takkalmalpuram thakkalmalpuram', 'lat': 8.7100, 'lng': 77.7420},
+    {'name': 'NGO Colony (என்ஜிஓ காலனி)', 'area': 'NGO Colony', 'full': 'NGO Colony, Tirunelveli - 627007', 'aliases': 'ngo colony', 'lat': 8.6940, 'lng': 77.7340},
+    {'name': 'Xavier Colony (சேவியர் காலனி)', 'area': 'Xavier Colony', 'full': 'Xavier Colony, Tirunelveli - 627005', 'aliases': 'xavier colony xevier colony', 'lat': 8.7075, 'lng': 77.7240},
+    {'name': 'Kunnathur (குன்னத்தூர்)', 'area': 'Kunnathur', 'full': 'Kunnathur, Tirunelveli - 627006', 'aliases': 'kunnathur', 'lat': 8.7220, 'lng': 77.6780},
+    {'name': 'Munnerpallam (முன்னீர்பள்ளம்)', 'area': 'Munnerpallam', 'full': 'Munnerpallam, Tirunelveli - 627356', 'aliases': 'munnerpalam munneerpallam', 'lat': 8.6850, 'lng': 77.7100},
+    // Zone 3 (6–10 km -> ₹44)
+    {'name': 'Reddiyarpatti (ரெட்டியார்பட்டி)', 'area': 'Reddiyarpatti', 'full': 'Reddiyarpatti, Tirunelveli - 627007', 'aliases': 'reddiyarpatti reddiarpatti', 'lat': 8.6860, 'lng': 77.7380},
+    {'name': 'Pettai / Town Pettai (பேட்டை)', 'area': 'Pettai', 'full': 'Pettai, Tirunelveli - 627004', 'aliases': 'pettai town pettai town-pettai', 'lat': 8.7320, 'lng': 77.6650},
+    {'name': 'Palayapettai (பாளையப்பேட்டை)', 'area': 'Palayapettai', 'full': 'Palayapettai, Tirunelveli - 627008', 'aliases': 'palaya pettai palayapettai', 'lat': 8.7380, 'lng': 77.6740},
+    {'name': 'Gandhi Nagar (காந்தி நகர்)', 'area': 'Gandhi Nagar', 'full': 'Gandhi Nagar, Tirunelveli - 627008', 'aliases': 'gandhi nagar gandhinagar', 'lat': 8.7420, 'lng': 77.6980},
+    {'name': 'Samathanapuram (சமாதானபுரம்)', 'area': 'Samathanapuram', 'full': 'Samathanapuram, Palayamkottai, Tirunelveli - 627002', 'aliases': 'samathana puram samathanapuram', 'lat': 8.7210, 'lng': 77.7420},
+    {'name': "St. Xavier's College (சேவியர் கல்லூரி)", 'area': 'Palayamkottai', 'full': "St. Xavier's College, Palayamkottai, Tirunelveli - 627002", 'aliases': 'xaviers college xavier college', 'lat': 8.7195, 'lng': 77.7385},
+    {'name': 'Anna Stadium (அண்ணா ஸ்டேடியம்)', 'area': 'Palayamkottai', 'full': 'Anna Stadium, Palayamkottai, Tirunelveli - 627002', 'aliases': 'anna stadium anna statium', 'lat': 8.7235, 'lng': 77.7395},
+    {'name': 'High Ground / Medical College (ஹை கிரவுண்ட்)', 'area': 'High Ground', 'full': 'High Ground, Palayamkottai, Tirunelveli - 627011', 'aliases': 'high ground highground medical college tvsh', 'lat': 8.7110, 'lng': 77.7510},
+    {'name': 'Tirunelveli District Court (நீதிமன்றம்)', 'area': 'Kokkirakulam', 'full': 'District Court, Kokkirakulam, Tirunelveli - 627009', 'aliases': 'court district court', 'lat': 8.7330, 'lng': 77.7180},
+    {'name': 'NGO A Colony (என்ஜிஓ ஏ காலனி)', 'area': 'NGO A Colony', 'full': 'NGO A Colony, Tirunelveli - 627007', 'aliases': 'ngo a colony', 'lat': 8.6910, 'lng': 77.7410},
+    {'name': 'NGO B Colony (என்ஜிஓ பி காலனி)', 'area': 'NGO B Colony', 'full': 'NGO B Colony, Tirunelveli - 627007', 'aliases': 'ngo b colony', 'lat': 8.6885, 'lng': 77.7435},
+    {'name': 'Tharuvai (தருவை)', 'area': 'Tharuvai', 'full': 'Tharuvai, Tirunelveli - 627356', 'aliases': 'tharuvai', 'lat': 8.6720, 'lng': 77.7120},
+    {'name': 'Araikulam (அரைகுளம்)', 'area': 'Araikulam', 'full': 'Araikulam, Tirunelveli - 627356', 'aliases': 'araikulam', 'lat': 8.6740, 'lng': 77.6940},
+    {'name': 'Udaiyarpatti (உடையார்பட்டி)', 'area': 'Udaiyarpatti', 'full': 'Udaiyarpatti, Tirunelveli - 627001', 'aliases': 'udaiyarppati udaiyarpatti', 'lat': 8.7520, 'lng': 77.7160},
+    {'name': 'Thachanallur (தச்சநல்லூர்)', 'area': 'Thachanallur', 'full': 'Thachanallur, Tirunelveli - 627358', 'aliases': 'thachanallur', 'lat': 8.7560, 'lng': 77.7120},
   ];
 
   /// Detailed reverse geocoding preserving exact coordinates and structured locality components.
@@ -636,10 +641,19 @@ class LocationService {
   }
 
   /// Search for places matching [query], prioritizing Melapalayam and ~10 km surroundings.
-  /// Matches local database instantly (zero lag) and merges with Nominatim search.
+  static String _fuzzyNormalize(String input) {
+    return input
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]'), '')
+        .replaceAll('th', 'd')
+        .replaceAll(RegExp(r'(.)\1+'), r'$1');
+  }
+
+  /// Matches local database instantly (with spelling-alias & fuzzy matching) and merges with Nominatim search.
   static Future<List<PlaceSuggestion>> searchPlaces(String query) async {
     final cleanQuery = query.trim().toLowerCase();
     if (cleanQuery.length < 2) return [];
+    final fuzzyQ = _fuzzyNormalize(cleanQuery);
 
     final suggestions = <PlaceSuggestion>[];
     final seenAddresses = <String>{};
@@ -649,8 +663,18 @@ class LocationService {
       final name = (place['name'] as String).toLowerCase();
       final area = (place['area'] as String).toLowerCase();
       final full = (place['full'] as String).toLowerCase();
+      final aliases = (place['aliases'] as String? ?? '').toLowerCase();
 
-      if (name.contains(cleanQuery) || area.contains(cleanQuery) || full.contains(cleanQuery)) {
+      final directMatch = name.contains(cleanQuery) ||
+          area.contains(cleanQuery) ||
+          full.contains(cleanQuery) ||
+          aliases.contains(cleanQuery);
+      final fuzzyMatch = fuzzyQ.length >= 4 &&
+          (_fuzzyNormalize(name).contains(fuzzyQ) ||
+              _fuzzyNormalize(area).contains(fuzzyQ) ||
+              _fuzzyNormalize(aliases).contains(fuzzyQ));
+
+      if (directMatch || fuzzyMatch) {
         final fullAddr = place['full'] as String;
         if (!seenAddresses.contains(fullAddr)) {
           seenAddresses.add(fullAddr);
@@ -664,9 +688,9 @@ class LocationService {
       }
     }
 
-    // 2. Fetch live OpenStreetMap Nominatim results biased to Melapalayam
+    // 2. Fetch live OpenStreetMap Nominatim results across Tirunelveli (biased to Melapalayam via viewbox)
     try {
-      final encoded = Uri.encodeQueryComponent('$cleanQuery, Melapalayam, Tirunelveli');
+      final encoded = Uri.encodeQueryComponent('$cleanQuery, Tirunelveli');
       final uri = Uri.parse(
         'https://nominatim.openstreetmap.org/search'
         '?q=$encoded'
@@ -867,6 +891,35 @@ class LocationService {
 
   // ─── Distance & Slab Helpers (Matching Backend distanceFeeHelper.js) ───────
 
+  static final Map<String, double> _osrmCache = {};
+
+  /// Queries OSRM public routing API for real road distance (km), falling back to Haversine * 1.25.
+  static Future<double> fetchOsrmRoadDistanceKm(double lat1, double lng1, double lat2, double lng2) async {
+    final fallback = calculateRoadDistanceKm(lat1, lng1, lat2, lng2);
+    if (fallback < 0.05) return fallback;
+    final key = '${lat1.toStringAsFixed(4)},${lng1.toStringAsFixed(4)}_${lat2.toStringAsFixed(4)},${lng2.toStringAsFixed(4)}';
+    if (_osrmCache.containsKey(key)) return _osrmCache[key]!;
+
+    try {
+      final uri = Uri.parse(
+        'https://router.project-osrm.org/route/v1/driving/'
+        '${lng1.toStringAsFixed(6)},${lat1.toStringAsFixed(6)};'
+        '${lng2.toStringAsFixed(6)},${lat2.toStringAsFixed(6)}?overview=false',
+      );
+      final res = await http.get(uri, headers: {'User-Agent': _userAgent}).timeout(const Duration(seconds: 3));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final meters = data?['routes']?[0]?['distance'];
+        if (meters is num && meters > 0) {
+          final km = ((meters.toDouble() / 1000.0) * 100).round() / 100.0;
+          _osrmCache[key] = km;
+          return km;
+        }
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
   /// Road-adjusted distance (1.25x Haversine), rounded to 2 decimal places.
   static double calculateRoadDistanceKm(double lat1, double lng1, double lat2, double lng2) {
     final straight = _haversineKm(lat1, lng1, lat2, lng2);
@@ -879,9 +932,38 @@ class LocationService {
     final d = (distanceKm * 100).round() / 100.0;
     if (d > 10.0) return null;
     if (d <= 3.0) return 24;
-    if (d <= 5.0) return 34;
-    if (d <= 7.0) return 44;
-    return 55;
+    if (d <= 6.0) return 34;
+    return 44;
+  }
+
+  /// Resolves fixed zone base delivery fee (₹24 / ₹34 / ₹44) by area name, or null if unknown.
+  static int? resolveZoneFeeByAddress(String addressText) {
+    final txt = addressText.toLowerCase().replaceAll(RegExp(r'[-_]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (txt.isEmpty) return null;
+    const zone3 = [
+      'ngo a colony', 'ngo b colony', 'palaya pettai', 'palayapettai',
+      'town pettai', 'pettai', 'reddiyarpatti', 'reddiarpatti',
+      'gandhi nagar', 'gandhinagar', 'samathana puram', 'samathanapuram',
+      'xaviers college', 'xavier college', 'st xavier', 'anna stadium', 'anna statium',
+      'high ground', 'highground', 'court', 'tharuvai', 'araikulam',
+      'udaiyarppati', 'udaiyarpatti', 'thachanallur',
+    ];
+    const zone1 = [
+      'melapalayam', 'kurichi', 'kuruchi', 'melanatham', 'karungulam',
+      'hameempuram', 'hammepuram', 'raja nagar', 'rajanagar',
+      'reliance petrol', 'petrol bunk',
+    ];
+    const zone2 = [
+      'new bus stand', 'new bustand', 'bustand', 'junction', 'railway station', 'nellai jn',
+      'kurukkuthurai', 'kurukudurai', 'kurukuthurai', 'palayamkottai', 'palai',
+      'tirunelveli town', 'town', 'vannarpettai', 'vannar pettai', 'vannarpet',
+      'kokkirakulam', 'perumalpuram', 'perumal puram', 'takkalmalpuram', 'thakkalmalpuram',
+      'ngo colony', 'xavier colony', 'xevier colony', 'kunnathur', 'munnerpalam', 'munneerpallam',
+    ];
+    if (zone3.any((k) => txt.contains(k))) return 44;
+    if (zone1.any((k) => txt.contains(k))) return 24;
+    if (zone2.any((k) => txt.contains(k))) return 34;
+    return null;
   }
 
   static double _haversineKm(double lat1, double lng1, double lat2, double lng2) {

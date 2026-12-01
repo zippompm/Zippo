@@ -1,17 +1,48 @@
-// Melapalayam Bazaar / Hub Center reference coordinates
+// Melapalayam North / Hub reference coordinates (aligned with 3.3 km Kurukkuthurai route)
 const MELAPALAYAM_HUB_COORDS = {
-  lat: 8.7235,
-  lng: 77.6910,
+  lat: 8.7115,
+  lng: 77.7025,
 };
 
 const DEFAULT_MAX_SERVICE_RADIUS_KM = 10;
 
 const DEFAULT_DISTANCE_SLABS = [
   { maxKm: 3, fee: 24 },
-  { maxKm: 5, fee: 34 },
-  { maxKm: 7, fee: 44 },
-  { maxKm: 10, fee: 55 },
+  { maxKm: 6, fee: 34 },
+  { maxKm: 10, fee: 44 },
 ];
+
+const ZONE_1_KEYWORDS = [
+  'melapalayam', 'kurichi', 'kuruchi', 'melanatham', 'karungulam',
+  'hameempuram', 'hammepuram', 'raja nagar', 'rajanagar',
+  'reliance petrol', 'petrol bunk',
+];
+
+const ZONE_3_KEYWORDS = [
+  'ngo a colony', 'ngo b colony', 'palaya pettai', 'palayapettai',
+  'town pettai', 'town-pettai', 'pettai', 'reddiyarpatti', 'reddiarpatti',
+  'gandhi nagar', 'gandhinagar', 'samathana puram', 'samathanapuram',
+  'xaviers college', 'xavier college', 'st xavier', 'anna stadium', 'anna statium',
+  'high ground', 'highground', 'court', 'tharuvai', 'araikulam',
+  'udaiyarppati', 'udaiyarpatti', 'thachanallur',
+];
+
+const ZONE_2_KEYWORDS = [
+  'new bus stand', 'new bustand', 'bustand', 'junction', 'railway station', 'nellai jn',
+  'kurukkuthurai', 'kurukudurai', 'kurukuthurai', 'palayamkottai', 'palai',
+  'tirunelveli town', 'town', 'vannarpettai', 'vannar pettai', 'vannarpet',
+  'kokkirakulam', 'perumalpuram', 'perumal puram', 'takkalmalpuram', 'thakkalmalpuram',
+  'ngo colony', 'xavier colony', 'xevier colony', 'kunnathur', 'munnerpalam', 'munneerpallam',
+];
+
+function resolveZoneFeeByAddress(addressText) {
+  const txt = String(addressText || '').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!txt) return null;
+  if (ZONE_3_KEYWORDS.some((k) => txt.includes(k))) return 44;
+  if (ZONE_1_KEYWORDS.some((k) => txt.includes(k))) return 24;
+  if (ZONE_2_KEYWORDS.some((k) => txt.includes(k))) return 34;
+  return null;
+}
 
 function toRad(deg) {
   return (deg * Math.PI) / 180;
@@ -48,6 +79,33 @@ function calculateDistanceKm(lat1, lng1, lat2, lng2) {
   const straightKm = R * c;
   const roadKm = straightKm * 1.25;
   return Math.round(roadKm * 100) / 100;
+}
+
+/**
+ * Queries OSRM public routing API for real road distance (km) with 3s timeout,
+ * falling back cleanly to Haversine * 1.25 if offline/unreachable.
+ */
+async function getRoadDistanceKm(lat1, lng1, lat2, lng2) {
+  const fallback = calculateDistanceKm(lat1, lng1, lat2, lng2);
+  if (fallback === null) return null;
+  if (fallback < 0.05) return fallback;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const url = `https://router.project-osrm.org/route/v1/driving/${Number(lng1)},${Number(lat1)};${Number(lng2)},${Number(lat2)}?overview=false`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      const meters = data?.routes?.[0]?.distance;
+      if (typeof meters === 'number' && Number.isFinite(meters) && meters > 0) {
+        return Math.round((meters / 1000) * 100) / 100;
+      }
+    }
+  } catch (_) {}
+
+  return fallback;
 }
 
 /**
@@ -102,5 +160,7 @@ module.exports = {
   DEFAULT_MAX_SERVICE_RADIUS_KM,
   DEFAULT_DISTANCE_SLABS,
   calculateDistanceKm,
+  getRoadDistanceKm,
   calculateDeliveryFeeForDistance,
+  resolveZoneFeeByAddress,
 };

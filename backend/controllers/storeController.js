@@ -6,8 +6,9 @@ const AppSettings = require('../models/AppSettings');
 const Counter = require('../models/Counter');
 const {
   MELAPALAYAM_HUB_COORDS,
-  calculateDistanceKm,
+  getRoadDistanceKm,
   calculateDeliveryFeeForDistance,
+  resolveZoneFeeByAddress,
 } = require('../utils/distanceFeeHelper');
 const {
   V2_ACTIVE_STATUSES,
@@ -825,7 +826,7 @@ exports.createStoreOrder = async (req, res) => {
 
     let dist = parseFloat(distanceKm) || 1.5;
     if (dropLat !== null && dropLat !== undefined && dropLng !== null && dropLng !== undefined) {
-      const computedDist = calculateDistanceKm(pickupLat, pickupLng, dropLat, dropLng);
+      const computedDist = await getRoadDistanceKm(pickupLat, pickupLng, dropLat, dropLng);
       if (computedDist !== null) {
         dist = computedDist;
       }
@@ -845,9 +846,11 @@ exports.createStoreOrder = async (req, res) => {
       });
     }
 
-    const isOutsideMelapalayam = slabRes.distanceKm > 3.0 && slabRes.serviceable;
+    const zoneFee = resolveZoneFeeByAddress(`${customer.address || ''} ${customer.area || ''}`);
+    const slabFee = zoneFee !== null ? zoneFee : slabRes.fee;
+    const isOutsideMelapalayam = (zoneFee !== null ? zoneFee > 24 : slabRes.distanceKm > 3.0) && slabRes.serviceable;
     const outsideAreaDiscount = isOutsideMelapalayam && computedItemsTotal > 219 ? 10 : 0;
-    const baseDeliveryFee = Math.max(0, slabRes.fee - outsideAreaDiscount);
+    const baseDeliveryFee = Math.max(0, slabFee - outsideAreaDiscount);
     const distanceFee = 0;
     const rainFee = appSettings.rainMode ? appSettings.rainExtraFee : 0;
     const peakFee = appSettings.peakMode ? (appSettings.peakExtraFee ?? 10) : 0;
