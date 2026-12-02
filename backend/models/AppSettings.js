@@ -61,9 +61,8 @@ const appSettingsSchema = new mongoose.Schema(
       ],
       default: [
         { maxKm: 3, fee: 24 },
-        { maxKm: 5, fee: 34 },
-        { maxKm: 7, fee: 44 },
-        { maxKm: 10, fee: 55 },
+        { maxKm: 6, fee: 34 },
+        { maxKm: 10, fee: 44 },
       ],
     },
   },

@@ -6,9 +6,68 @@ const compression = require('compression');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const connectDB = require('./config/db');
+const StoreShop = require('./models/StoreShop');
+const Rider = require('./models/Rider');
+const AppSettings = require('./models/AppSettings');
+const cacheManager = require('./utils/cacheManager');
 
-// Connect to MongoDB Atlas
-connectDB();
+// Connect to MongoDB Atlas and auto-seed StoreShops/Riders if running on a fresh/separate DB
+connectDB().then(async () => {
+  try {
+    const shopCount = await StoreShop.countDocuments();
+    if (shopCount === 0) {
+      console.log('[Auto-Seed] StoreShop collection is empty — seeding all Melapalayam stores...');
+      const { shopsData } = require('./seedStore');
+      for (const shop of shopsData) {
+        await StoreShop.findOneAndUpdate(
+          { shopId: shop.shopId },
+          { $set: shop },
+          { upsert: true, new: true }
+        );
+      }
+      await AppSettings.findOneAndUpdate(
+        { key: 'global' },
+        {
+          $setOnInsert: { key: 'global' },
+          $set: {
+            distanceSlabs: [
+              { maxKm: 3, fee: 24 },
+              { maxKm: 6, fee: 34 },
+              { maxKm: 10, fee: 44 },
+            ],
+          },
+        },
+        { upsert: true }
+      );
+      cacheManager.flush();
+      console.log(`[Auto-Seed] ✅ Seeded ${shopsData.length} partner stores & 3-tier distance slabs.`);
+    }
+
+    const riderCount = await Rider.countDocuments();
+    if (riderCount === 0) {
+      console.log('[Auto-Seed] Rider collection is empty — seeding default riders...');
+      const { defaultRiders } = require('./seedStore');
+      for (const r of defaultRiders) {
+        await Rider.findOneAndUpdate(
+          { phone: r.phone },
+          {
+            $set: {
+              name: r.name,
+              phone: r.phone,
+              password: r.password,
+              isOnline: true,
+              lastActiveDate: new Date(),
+            },
+          },
+          { upsert: true }
+        );
+      }
+      console.log(`[Auto-Seed] ✅ Seeded ${defaultRiders.length} default riders (online).`);
+    }
+  } catch (err) {
+    console.error('[Auto-Seed Error]:', err.message);
+  }
+});
 
 const app = express();
 

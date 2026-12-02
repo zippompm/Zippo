@@ -5959,6 +5959,16 @@ if (_lazzyRef && _darbarRef) {
   _darbarRef.products = _lazzyRef.products.map((p) => ({ ...p, id: p.id.replace('laz-', 'dar-') }));
 }
 
+// Default riders for fresh DB initialization
+const defaultRiders = [
+  { name: 'V Mani', phone: '7639483476', password: '83476', isOnline: true },
+  { name: 'Kaja', phone: '9842111221', password: '11221', isOnline: true },
+  { name: 'Mohammed', phone: '9842111222', password: '11222', isOnline: true },
+  { name: 'Sheik', phone: '9842111223', password: '11223', isOnline: true },
+  { name: 'Vishnu', phone: '9842111224', password: '11224', isOnline: true },
+  { name: 'Sankar', phone: '9842111225', password: '11225', isOnline: true },
+];
+
 async function seedDatabase() {
   try {
     console.log('[Seed] Connecting to MongoDB Atlas...');
@@ -5974,15 +5984,6 @@ async function seedDatabase() {
 
     // 2. Ensure at least 6 active online riders exist for online-count check & testing
     console.log('[Seed] Ensuring online test riders in Rider collection...');
-    const defaultRiders = [
-      { name: 'V Mani', phone: '7639483476', password: '83476', isOnline: true },
-      { name: 'Kaja', phone: '9842111221', password: '11221', isOnline: true },
-      { name: 'Mohammed', phone: '9842111222', password: '11222', isOnline: true },
-      { name: 'Sheik', phone: '9842111223', password: '11223', isOnline: true },
-      { name: 'Vishnu', phone: '9842111224', password: '11224', isOnline: true },
-      { name: 'Sankar', phone: '9842111225', password: '11225', isOnline: true },
-    ];
-
     for (const r of defaultRiders) {
       await Rider.findOneAndUpdate(
         { phone: r.phone },
@@ -6015,7 +6016,7 @@ async function seedDatabase() {
   }
 }
 
-module.exports = { shopsData };
+module.exports = { shopsData, defaultRiders };
 
 if (require.main === module) {
   seedDatabase();
