@@ -89,6 +89,7 @@ function normalizeOfferProducts(rawProducts, shopProducts = []) {
  */
 exports.getActiveOffers = async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     const cached = cacheManager.get(OFFERS_CACHE_KEY);
     if (cached) {
       return res.status(200).json(cached);

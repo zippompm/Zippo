@@ -339,6 +339,7 @@ exports.getShops = async (req, res) => {
     const cacheKey = `store_shops_${category || 'all'}_${(search || '').trim().toLowerCase()}`;
 
     // 1. High-Concurrency Cache Check
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     const cachedResponse = cacheManager.get(cacheKey);
     if (cachedResponse) {
       res.set('X-Cache', 'HIT');
