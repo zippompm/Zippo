@@ -65,10 +65,11 @@ connectDB().then(async () => {
       console.log(`[Auto-Seed] ✅ Seeded ${defaultRiders.length} default riders (online).`);
     }
 
-    // Sync Leezy Cafe menu & profile logo from seedStore
-    const leezy = await StoreShop.findOne({ shopId: 'cafe-lazzy' }).select('name coverUrl').lean();
+    // Sync Leezy Cafe menu, profile logo & product images from seedStore
+    const leezy = await StoreShop.findOne({ shopId: 'cafe-lazzy' }).select('name coverUrl products.imgUrl').lean();
     const leezyProfile = 'https://res.cloudinary.com/pyinpnev/image/upload/v1796484669/zippo-store/Cafe/leezy_cafe_profile.jpg';
-    if (leezy && (leezy.name !== 'Leezy Cafe (லீஸி கஃபே)' || leezy.coverUrl !== leezyProfile)) {
+    const leezyMissingImgs = leezy && Array.isArray(leezy.products) && leezy.products.some((p) => !p.imgUrl);
+    if (leezy && (leezy.name !== 'Leezy Cafe (லீஸி கஃபே)' || leezy.coverUrl !== leezyProfile || leezyMissingImgs)) {
       const { shopsData } = require('./seedStore');
       const leezySeed = shopsData.find((s) => s.shopId === 'cafe-lazzy');
       if (leezySeed) {

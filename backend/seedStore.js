@@ -3908,7 +3908,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#D97706",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486396/zippo-store/Cafe/Daily_Combo/daily_combo_1.jpg"
       },
       {
         "id": "leezy-combo-2",
@@ -3921,7 +3921,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#D97706",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486396/zippo-store/Cafe/Daily_Combo/daily_combo_2.jpg"
       },
       {
         "id": "leezy-combo-3",
@@ -3934,7 +3934,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#D97706",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486396/zippo-store/Cafe/Daily_Combo/daily_combo_3.jpg"
       },
       {
         "id": "leezy-combo-4",
@@ -3947,7 +3947,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#D97706",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486396/zippo-store/Cafe/Daily_Combo/daily_combo_4.jpg"
       },
       {
         "id": "leezy-combo-5",
@@ -3960,7 +3960,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#D97706",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486396/zippo-store/Cafe/Daily_Combo/daily_combo_5.jpg"
       },
       {
         "id": "leezy-combo-6",
@@ -3973,7 +3973,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#D97706",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486396/zippo-store/Cafe/Daily_Combo/daily_combo_6.jpg"
       },
       {
         "id": "leezy-str-1",
@@ -3999,7 +3999,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486411/zippo-store/Cafe/Starters/peri_peri_french_fries.jpg"
       },
       {
         "id": "leezy-str-3",
@@ -4012,7 +4012,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486413/zippo-store/Cafe/Starters/smiley.jpg"
       },
       {
         "id": "leezy-str-4",
@@ -4025,7 +4025,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486411/zippo-store/Cafe/Starters/potato_cheese_balls.jpg"
       },
       {
         "id": "leezy-str-5",
@@ -4038,7 +4038,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486411/zippo-store/Cafe/Starters/potato_garlic_balls.jpg"
       },
       {
         "id": "leezy-str-6",
@@ -4051,7 +4051,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486411/zippo-store/Cafe/Starters/chicken_nuggets_mini.jpg"
       },
       {
         "id": "leezy-str-7",
@@ -4064,7 +4064,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486410/zippo-store/Cafe/Starters/chicken_nuggets_jumbo.jpg"
       },
       {
         "id": "leezy-str-8",
@@ -4077,7 +4077,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486411/zippo-store/Cafe/Starters/chicken_popcorn.jpg"
       },
       {
         "id": "leezy-str-9",
@@ -4090,7 +4090,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486411/zippo-store/Cafe/Starters/fried_chicken_popcorn.jpg"
       },
       {
         "id": "leezy-str-10",
@@ -4103,7 +4103,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486410/zippo-store/Cafe/Starters/chicken_cheese_balls.jpg"
       },
       {
         "id": "leezy-str-11",
@@ -4116,7 +4116,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486410/zippo-store/Cafe/Starters/chicken_fingers.jpg"
       },
       {
         "id": "leezy-str-12",
@@ -4129,7 +4129,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486411/zippo-store/Cafe/Starters/fish_fingers.jpg"
       },
       {
         "id": "leezy-str-13",
@@ -4142,7 +4142,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486412/zippo-store/Cafe/Starters/veg_fingers.jpg"
       },
       {
         "id": "leezy-str-14",
@@ -4155,7 +4155,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486411/zippo-store/Cafe/Starters/crab_lollipop.jpg"
       },
       {
         "id": "leezy-str-15",
@@ -4194,7 +4194,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486405/zippo-store/Cafe/Momos/veg_momos.jpg"
       },
       {
         "id": "leezy-momo-2",
@@ -4207,7 +4207,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486405/zippo-store/Cafe/Momos/panneer_momos.jpg"
       },
       {
         "id": "leezy-momo-3",
@@ -4220,7 +4220,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486405/zippo-store/Cafe/Momos/veg_kurkure_momos.jpg"
       },
       {
         "id": "leezy-momo-4",
@@ -4233,7 +4233,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486404/zippo-store/Cafe/Momos/chicken_momos.jpg"
       },
       {
         "id": "leezy-momo-5",
@@ -4246,7 +4246,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486406/zippo-store/Cafe/Momos/chicken_tikka_momos.jpg"
       },
       {
         "id": "leezy-momo-6",
@@ -4259,7 +4259,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486404/zippo-store/Cafe/Momos/chicken_bbq_momos.jpg"
       },
       {
         "id": "leezy-momo-7",
@@ -4272,7 +4272,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486404/zippo-store/Cafe/Momos/butter_chicken_momos.jpg"
       },
       {
         "id": "leezy-sand-1",
@@ -4298,7 +4298,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486408/zippo-store/Cafe/Sandwiches_and_Burgers/panneer_sandwich.jpg"
       },
       {
         "id": "leezy-sand-3",
@@ -4350,7 +4350,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486409/zippo-store/Cafe/Sandwiches_and_Burgers/veg_burger.jpg"
       },
       {
         "id": "leezy-sand-7",
@@ -4363,7 +4363,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486408/zippo-store/Cafe/Sandwiches_and_Burgers/panneer_burger.jpg"
       },
       {
         "id": "leezy-sand-8",
@@ -4376,7 +4376,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486406/zippo-store/Cafe/Sandwiches_and_Burgers/chicken_burger.jpg"
       },
       {
         "id": "leezy-sand-9",
@@ -4389,7 +4389,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486409/zippo-store/Cafe/Sandwiches_and_Burgers/veg_cheese_burger.jpg"
       },
       {
         "id": "leezy-sand-10",
@@ -4402,7 +4402,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486408/zippo-store/Cafe/Sandwiches_and_Burgers/chicken_cheese_burger.jpg"
       },
       {
         "id": "leezy-sand-11",
@@ -4415,7 +4415,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486405/zippo-store/Cafe/Sandwiches_and_Burgers/bread_cutlet.jpg"
       },
       {
         "id": "leezy-sand-12",
@@ -4428,7 +4428,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486406/zippo-store/Cafe/Sandwiches_and_Burgers/cheese_bread_omlet.jpg"
       },
       {
         "id": "leezy-sand-13",
@@ -4441,7 +4441,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486406/zippo-store/Cafe/Sandwiches_and_Burgers/chicken_bread_omlet.jpg"
       },
       {
         "id": "leezy-sand-14",
@@ -4454,7 +4454,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486409/zippo-store/Cafe/Sandwiches_and_Burgers/chicken_cheese_bread_omlet.jpg"
       },
       {
         "id": "leezy-sand-15",
@@ -4467,7 +4467,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486409/zippo-store/Cafe/Sandwiches_and_Burgers/veg_maggi.jpg"
       },
       {
         "id": "leezy-sand-16",
@@ -4480,7 +4480,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486408/zippo-store/Cafe/Sandwiches_and_Burgers/chicken_maggi.jpg"
       },
       {
         "id": "leezy-snk-1",
@@ -4545,7 +4545,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#CA8A04",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486410/zippo-store/Cafe/Snacks/egg_samosa.jpg"
       },
       {
         "id": "leezy-snk-6",
@@ -4558,7 +4558,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#CA8A04",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486410/zippo-store/Cafe/Snacks/chicken_samosa.jpg"
       },
       {
         "id": "leezy-snk-7",
@@ -4571,7 +4571,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#CA8A04",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486410/zippo-store/Cafe/Snacks/bullet_chicken.jpg"
       },
       {
         "id": "leezy-snk-8",
@@ -4584,7 +4584,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#CA8A04",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486410/zippo-store/Cafe/Snacks/chicken_cutlet.jpg"
       },
       {
         "id": "leezy-snk-9",
@@ -4597,7 +4597,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#CA8A04",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486410/zippo-store/Cafe/Snacks/chicken_roll.jpg"
       },
       {
         "id": "leezy-hot-1",
@@ -4610,7 +4610,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#78350F",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486397/zippo-store/Cafe/Coffee_and_Hot_Drinks/black_coffee.jpg"
       },
       {
         "id": "leezy-hot-2",
@@ -4649,7 +4649,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#78350F",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486396/zippo-store/Cafe/Coffee_and_Hot_Drinks/horlics.jpg"
       },
       {
         "id": "leezy-hot-5",
@@ -4688,7 +4688,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486398/zippo-store/Cafe/Fresh_Juices/lemon_mint_juice.jpg"
       },
       {
         "id": "leezy-juc-3",
@@ -4714,7 +4714,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486400/zippo-store/Cafe/Fresh_Juices/water_melon_juice.jpg"
       },
       {
         "id": "leezy-juc-5",
@@ -4740,7 +4740,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486399/zippo-store/Cafe/Fresh_Juices/papaya_juice.jpg"
       },
       {
         "id": "leezy-juc-7",
@@ -4753,7 +4753,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486399/zippo-store/Cafe/Fresh_Juices/grapes_juice.jpg"
       },
       {
         "id": "leezy-juc-8",
@@ -4805,7 +4805,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486399/zippo-store/Cafe/Fresh_Juices/guava_juice.jpg"
       },
       {
         "id": "leezy-juc-12",
@@ -4844,7 +4844,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486399/zippo-store/Cafe/Fresh_Juices/sappotta_juice.jpg"
       },
       {
         "id": "leezy-juc-15",
@@ -4857,7 +4857,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486400/zippo-store/Cafe/Fresh_Juices/sathukudi_juice.jpg"
       },
       {
         "id": "leezy-juc-16",
@@ -4896,7 +4896,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486398/zippo-store/Cafe/Fresh_Juices/avocado_juice.jpg"
       },
       {
         "id": "leezy-juc-19",
@@ -4909,7 +4909,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486398/zippo-store/Cafe/Fresh_Juices/fig_fresh_juice.jpg"
       },
       {
         "id": "leezy-juc-20",
@@ -5013,7 +5013,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#16A34A",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486399/zippo-store/Cafe/Fresh_Juices/jack_fruits_juice.jpg"
       },
       {
         "id": "leezy-shk-1",
@@ -5026,7 +5026,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#9333EA",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486402/zippo-store/Cafe/Milk_Shakes/kadalaimittai_shake.jpg"
       },
       {
         "id": "leezy-shk-2",
@@ -5039,7 +5039,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#9333EA",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486402/zippo-store/Cafe/Milk_Shakes/jackfruit_shake.jpg"
       },
       {
         "id": "leezy-shk-3",
@@ -5208,7 +5208,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#9333EA",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486402/zippo-store/Cafe/Milk_Shakes/chikoo_shake_sappota.jpg"
       },
       {
         "id": "leezy-shk-16",
@@ -5234,7 +5234,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#9333EA",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486402/zippo-store/Cafe/Milk_Shakes/avocado_shake.jpg"
       },
       {
         "id": "leezy-shk-18",
@@ -5247,7 +5247,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#9333EA",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486403/zippo-store/Cafe/Milk_Shakes/masth_shake.jpg"
       },
       {
         "id": "leezy-shk-19",
@@ -5260,7 +5260,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#9333EA",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486401/zippo-store/Cafe/Milk_Shakes/avil_milk.jpg"
       },
       {
         "id": "leezy-shk-20",
@@ -5273,7 +5273,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#9333EA",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486402/zippo-store/Cafe/Milk_Shakes/avil_milk_spl.jpg"
       },
       {
         "id": "leezy-shk-21",
@@ -5312,7 +5312,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#9333EA",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486402/zippo-store/Cafe/Milk_Shakes/boozy_milo.jpg"
       },
       {
         "id": "leezy-me-1",
@@ -5351,7 +5351,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0D9488",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486404/zippo-store/Cafe/Mojito_Elite/green_apple_mojito_elite.jpg"
       },
       {
         "id": "leezy-me-4",
@@ -5364,7 +5364,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0D9488",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486404/zippo-store/Cafe/Mojito_Elite/bubble_gum_mojito_elite.jpg"
       },
       {
         "id": "leezy-me-5",
@@ -5377,7 +5377,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0D9488",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486404/zippo-store/Cafe/Mojito_Elite/blue_berry_mojito_elite.jpg"
       },
       {
         "id": "leezy-me-6",
@@ -5390,7 +5390,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0D9488",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486404/zippo-store/Cafe/Mojito_Elite/pomegranate_mojito_elite.jpg"
       },
       {
         "id": "leezy-me-7",
@@ -5403,7 +5403,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0D9488",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486404/zippo-store/Cafe/Mojito_Elite/kiwi_mojito_elite.jpg"
       },
       {
         "id": "leezy-mc-1",
@@ -5429,7 +5429,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0284C7",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486403/zippo-store/Cafe/Mojito_Crush/mango_mojito_crush.jpg"
       },
       {
         "id": "leezy-mc-3",
@@ -5442,7 +5442,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0284C7",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486403/zippo-store/Cafe/Mojito_Crush/orange_mojito_crush.jpg"
       },
       {
         "id": "leezy-mc-4",
@@ -5455,7 +5455,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0284C7",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486403/zippo-store/Cafe/Mojito_Crush/guava_mojito_crush.jpg"
       },
       {
         "id": "leezy-mc-5",
@@ -5468,7 +5468,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0284C7",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486403/zippo-store/Cafe/Mojito_Crush/pine_apple_mojito_crush.jpg"
       },
       {
         "id": "leezy-mc-6",
@@ -5494,7 +5494,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#0284C7",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486403/zippo-store/Cafe/Mojito_Crush/watermelon_mojito_crush.jpg"
       },
       {
         "id": "leezy-ice-1",
@@ -5520,7 +5520,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EC4899",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486401/zippo-store/Cafe/Ice_Cream/turkish_delight_kulfi.jpg"
       },
       {
         "id": "leezy-ice-3",
@@ -5533,7 +5533,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EC4899",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486401/zippo-store/Cafe/Ice_Cream/rocket_kulfi.jpg"
       },
       {
         "id": "leezy-ice-4",
@@ -5546,7 +5546,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EC4899",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486400/zippo-store/Cafe/Ice_Cream/american_bar.jpg"
       },
       {
         "id": "leezy-ice-5",
@@ -5585,7 +5585,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EC4899",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486400/zippo-store/Cafe/Ice_Cream/delight_cone.jpg"
       },
       {
         "id": "leezy-ice-8",
@@ -5650,7 +5650,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EC4899",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486400/zippo-store/Cafe/Ice_Cream/choco_chips.jpg"
       },
       {
         "id": "leezy-ice-13",
@@ -5663,7 +5663,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EC4899",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486400/zippo-store/Cafe/Ice_Cream/gudbud.jpg"
       },
       {
         "id": "leezy-ice-14",
@@ -5676,7 +5676,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EC4899",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486401/zippo-store/Cafe/Ice_Cream/spanish_delight.jpg"
       },
       {
         "id": "leezy-ice-15",
@@ -5689,7 +5689,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EC4899",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486400/zippo-store/Cafe/Ice_Cream/dessert_mist.jpg"
       },
       {
         "id": "leezy-ice-16",
@@ -5702,7 +5702,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EC4899",
-        "imgUrl": ""
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796486400/zippo-store/Cafe/Ice_Cream/classic_sunday.jpg"
       }
     ]
   },
