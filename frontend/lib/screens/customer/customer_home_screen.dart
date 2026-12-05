@@ -74,6 +74,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String? _freshMeatSelectedType; // null = show all; 'Chicken', 'Mutton', 'Fish', 'Beef'
   String? _stationarySelectedType; // null = show all; 'Notebooks', 'Pens & Writing', 'Exam & Geometry', 'Craft & Xerox'
   String? _shopSelectedSubCategory; // null = show all; subcategory for partner shops
+  List<ShopOffer> _activeOffers = [];
+  ShopOffer? _activeOpenedOffer;
   String _storeSearchQuery = '';
   String _activeBottomNavTab = 'delivery'; // 'delivery' | 'history' | 'pickup'
   bool _isBottomNavVisible = true;
@@ -240,8 +242,27 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       }
     } catch (_) {}
 
-    // Stale-While-Revalidate: fetch fresh catalog from backend in background
+    // Stale-While-Revalidate: fetch fresh catalog & offers from backend in background
     _syncLiveShopsFromBackend();
+    _syncLiveOffersFromBackend();
+  }
+
+  Future<void> _syncLiveOffersFromBackend() async {
+    try {
+      final uri = Uri.parse('${AppConstants.apiBaseUrl}/store/offers');
+      final res = await http.get(uri).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data['success'] == true && data['offers'] is List && mounted) {
+          final parsed = (data['offers'] as List)
+              .map((o) => ShopOffer.fromJson(Map<String, dynamic>.from(o as Map)))
+              .toList();
+          setState(() => _activeOffers = parsed);
+        }
+      }
+    } catch (_) {
+      // Keep existing offers if offline
+    }
   }
 
   Future<void> _syncLiveShopsFromBackend() async {
@@ -8314,6 +8335,57 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           const SizedBox(height: 18),
         ],
 
+        // Section Title: Shop Offers Carousel (Zomato-style cards)
+        if (_storeSelectedCategory == null && _storeSearchQuery.isEmpty && _activeOffers.isNotEmpty) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text(
+                    'Special Offers',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Limited-time deals from partner shops',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1F2),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFECDD3)),
+                ),
+                child: const Text(
+                  '🎁 Hot Deals',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFE11D48)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 204,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: _activeOffers.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (ctx, idx) => _buildOfferCarouselCard(_activeOffers[idx]),
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
+
         // Section Title: All Partner Stores
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -8399,8 +8471,179 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
+  void _openShopFromOffer(ShopOffer offer) {
+    final matchingShop = _storeShops.firstWhere(
+      (s) => s.shopId == offer.shopId,
+      orElse: () => _storeShops.first,
+    );
+    setState(() {
+      _storeSelectedShopId = matchingShop.shopId;
+      _freshMeatSelectedType = null;
+      _stationarySelectedType = null;
+      _activeOpenedOffer = offer;
+      _shopSelectedSubCategory = 'Offers';
+      _storeSearchQuery = '';
+      _storeSearchCtrl.clear();
+      _isBottomNavVisible = true;
+    });
+    _resetShopCatalogScroll();
+  }
+
+  Widget _buildOfferCarouselCard(ShopOffer offer) {
+    final matchingShop = _storeShops.where((s) => s.shopId == offer.shopId).toList();
+    final cover = offer.shopCoverUrl.isNotEmpty
+        ? offer.shopCoverUrl
+        : (matchingShop.isNotEmpty ? matchingShop.first.coverUrl : '');
+    final landmark = offer.shopLandmark.isNotEmpty
+        ? offer.shopLandmark
+        : (matchingShop.isNotEmpty ? matchingShop.first.landmark : 'Melapalayam');
+
+    return GestureDetector(
+      onTap: () => _openShopFromOffer(offer),
+      child: Container(
+        width: 224,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFFECDD3)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                  child: SizedBox(
+                    height: 112,
+                    width: double.infinity,
+                    child: _buildSmartImage(
+                      cover,
+                      fit: BoxFit.cover,
+                      fallback: Container(
+                        color: const Color(0xFF881337),
+                        child: const Icon(Icons.local_offer_rounded, color: Colors.white54, size: 34),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.15),
+                          Colors.black.withOpacity(0.65),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                // Top-left prominent Zomato-style discount badge
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFE11D48), Color(0xFFEA580C)],
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 4, offset: const Offset(0, 2)),
+                      ],
+                    ),
+                    child: Text(
+                      offer.badgeText.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ),
+                // Bottom-left offer title on banner
+                Positioned(
+                  bottom: 8,
+                  left: 10,
+                  right: 10,
+                  child: Text(
+                    offer.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    offer.shopName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '📍 $landmark',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                  ),
+                  const SizedBox(height: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7ED),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFFFEDD5)),
+                    ),
+                    child: Text(
+                      '${offer.products.length} items on offer • Tap to view',
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFEA580C),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _openShopFromCard(StoreShopItem shop) {
     setState(() {
+      _activeOpenedOffer = null;
       if (shop.shopId == 'common-fresh-meat') {
         _storeSelectedCategory = 'Fresh Meat';
         _storeSelectedShopId = 'common-fresh-meat';
@@ -9259,6 +9502,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ? shop.isSubCategoryOpen(_freshMeatSelectedType!)
         : shop.isOpenNow;
 
+    final shopOffer = (_activeOpenedOffer != null && _activeOpenedOffer!.shopId == shop.shopId)
+        ? _activeOpenedOffer
+        : _activeOffers.cast<ShopOffer?>().firstWhere((o) => o?.shopId == shop.shopId, orElse: () => null);
+    final Map<String, ShopOfferProduct> offerProductMap = {
+      if (shopOffer != null)
+        for (final op in shopOffer.products) op.productId: op,
+    };
+
     var products = shop.products;
 
     // Filter by selected Fresh Meat variety
@@ -9268,6 +9519,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     // Filter by selected Stationery subcategory
     else if (shop.shopId == 'common-stationary' && _stationarySelectedType != null) {
       products = products.where((p) => p.subCategory == _stationarySelectedType).toList();
+    }
+    // Filter by active Offers tab
+    else if (_shopSelectedSubCategory == 'Offers' && shopOffer != null) {
+      products = products.where((p) => offerProductMap.containsKey(p.id)).toList();
     }
     // Filter by general shop subcategory
     else if (_shopSelectedSubCategory != null) {
@@ -9318,6 +9573,84 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   'You can browse products and counter prices, but adding to cart is paused until opening hours.',
                   style: TextStyle(fontSize: 10.5, color: Color(0xFF881337), height: 1.3),
                 ),
+              ],
+            ),
+          ),
+        ],
+
+        // Shop Offers & Category Switcher Tabs (shown when shop has an active offer)
+        if (shopOffer != null) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                GestureDetector(
+                  onTap: () => setState(() => _shopSelectedSubCategory = 'Offers'),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: _shopSelectedSubCategory == 'Offers' ? const Color(0xFFE11D48) : const Color(0xFFFFF1F2),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: _shopSelectedSubCategory == 'Offers' ? const Color(0xFFE11D48) : const Color(0xFFFECDD3),
+                      ),
+                    ),
+                    child: Text(
+                      '🎁 Offers (${offerProductMap.length})',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: _shopSelectedSubCategory == 'Offers' ? Colors.white : const Color(0xFFE11D48),
+                      ),
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => setState(() => _shopSelectedSubCategory = null),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: _shopSelectedSubCategory == null ? const Color(0xFF0F172A) : Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: Text(
+                      'All',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: _shopSelectedSubCategory == null ? Colors.white : const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ),
+                ...shop.subCategories.map((cat) {
+                  final sel = _shopSelectedSubCategory == cat;
+                  return GestureDetector(
+                    onTap: () => setState(() => _shopSelectedSubCategory = cat),
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: sel ? const Color(0xFFFC8019) : Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: sel ? const Color(0xFFFC8019) : const Color(0xFFCBD5E1)),
+                      ),
+                      child: Text(
+                        cat,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: sel ? Colors.white : const Color(0xFF334155),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
               ],
             ),
           ),
@@ -9419,6 +9752,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
                 // Products inside sub-category
                 ...prods.map((prod) {
+                  final offerItem = offerProductMap[prod.id];
                   final isWeightSplit = prod.weightSplit;
                   final hasVariants = !isWeightSplit && prod.variants.isNotEmpty;
                   final selectedWeight = isWeightSplit
@@ -9426,13 +9760,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       : (hasVariants
                           ? (_storeSelectedWeights[prod.id] ?? prod.variants.first.label)
                           : 'std');
-                  final activePrice = isWeightSplit
+                  final basePrice = isWeightSplit
                       ? _calculateSplitPrice(prod.userPrice, selectedWeight)
                       : (hasVariants
                           ? prod.variants
                               .firstWhere((v) => v.label == selectedWeight, orElse: () => prod.variants.first)
                               .userPrice
                           : prod.userPrice);
+                  final activePrice = (offerItem != null && !isWeightSplit && !hasVariants)
+                      ? offerItem.offerPrice
+                      : basePrice;
+                  final strikePrice = (offerItem != null && !isWeightSplit && !hasVariants)
+                      ? offerItem.originalPrice
+                      : _getOriginalDisplayPrice(activePrice);
                   final cartKey = '${prod.id}__$selectedWeight';
                   final inCartQty = (_storeCartShopId == shop.shopId && _storeCartItems.containsKey(cartKey))
                       ? (_storeCartItems[cartKey]!['qty'] as int)
@@ -9549,17 +9889,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      Text('₹$activePrice', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                                      Text('₹$activePrice', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: offerItem != null ? const Color(0xFFE11D48) : const Color(0xFF0F172A))),
                                       const SizedBox(width: 5),
-                                      Text('₹${_getOriginalDisplayPrice(activePrice)}', style: const TextStyle(fontSize: 12, decoration: TextDecoration.lineThrough, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600)),
+                                      Text('₹$strikePrice', style: const TextStyle(fontSize: 12, decoration: TextDecoration.lineThrough, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600)),
                                       const SizedBox(width: 5),
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFDCFCE7),
+                                          color: offerItem != null ? const Color(0xFFFFF1F2) : const Color(0xFFDCFCE7),
                                           borderRadius: BorderRadius.circular(6),
                                         ),
-                                        child: Text('${_getDiscountPercent(activePrice, _getOriginalDisplayPrice(activePrice))}% OFF', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF15803D))),
+                                        child: Text(
+                                          offerItem != null && shopOffer != null
+                                              ? shopOffer.badgeText
+                                              : '${_getDiscountPercent(activePrice, strikePrice)}% OFF',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w900,
+                                            color: offerItem != null ? const Color(0xFFE11D48) : const Color(0xFF15803D),
+                                          ),
+                                        ),
                                       ),
                                       if (isWeightSplit) ...[
                                         const SizedBox(width: 4),

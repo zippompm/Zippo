@@ -27,6 +27,7 @@ const {
   cancelStoreOrder,
   getShopAnalytics,
 } = require('../controllers/storeController');
+const { getActiveOffers } = require('../controllers/offerController');
 
 // 1. Shop Owner Authentication
 router.post('/auth/login', shopLogin);
@@ -41,7 +42,8 @@ router.patch('/shops/:shopId/products/:productId/stock', updateProductStock);
 router.patch('/shops/:shopId/products/:productId/price', updateProductPrice);
 router.post('/upload', uploadMedia);
 
-// 3. Online Rider Availability Count & Global Settings
+// 3. Online Rider Availability Count, Offers & Global Settings
+router.get('/offers', getActiveOffers);
 router.get('/settings', getPublicSettings);
 router.get('/riders/online-count', getOnlineRidersCount);
 

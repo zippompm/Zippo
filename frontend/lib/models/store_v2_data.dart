@@ -5393,3 +5393,86 @@ class StoreV2Data {
     return shops;
   }
 }
+
+class ShopOfferProduct {
+  final String productId;
+  final String productName;
+  final String subCategory;
+  final String unitLabel;
+  final String imgUrl;
+  final int originalPrice;
+  final int offerPrice;
+
+  const ShopOfferProduct({
+    required this.productId,
+    required this.productName,
+    required this.subCategory,
+    required this.unitLabel,
+    required this.imgUrl,
+    required this.originalPrice,
+    required this.offerPrice,
+  });
+
+  factory ShopOfferProduct.fromJson(Map<String, dynamic> json) {
+    return ShopOfferProduct(
+      productId: json['productId']?.toString() ?? '',
+      productName: json['productName']?.toString() ?? '',
+      subCategory: json['subCategory']?.toString() ?? 'General',
+      unitLabel: json['unitLabel']?.toString() ?? 'Standard',
+      imgUrl: json['imgUrl']?.toString() ?? '',
+      originalPrice: (json['originalPrice'] as num?)?.toInt() ?? 0,
+      offerPrice: (json['offerPrice'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class ShopOffer {
+  final String id;
+  final String shopId;
+  final String shopName;
+  final String shopCoverUrl;
+  final String shopCategory;
+  final String shopLandmark;
+  final String title;
+  final String subtitle;
+  final String badgeText;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final List<ShopOfferProduct> products;
+
+  const ShopOffer({
+    required this.id,
+    required this.shopId,
+    required this.shopName,
+    required this.shopCoverUrl,
+    required this.shopCategory,
+    required this.shopLandmark,
+    required this.title,
+    required this.subtitle,
+    required this.badgeText,
+    required this.startDate,
+    required this.endDate,
+    required this.products,
+  });
+
+  factory ShopOffer.fromJson(Map<String, dynamic> json) {
+    final rawProds = json['products'] as List<dynamic>? ?? const [];
+    return ShopOffer(
+      id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+      shopId: json['shopId']?.toString() ?? '',
+      shopName: json['shopName']?.toString() ?? '',
+      shopCoverUrl: json['shopCoverUrl']?.toString() ?? '',
+      shopCategory: json['shopCategory']?.toString() ?? '',
+      shopLandmark: json['shopLandmark']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      subtitle: json['subtitle']?.toString() ?? '',
+      badgeText: json['badgeText']?.toString() ?? 'OFFER',
+      startDate: DateTime.tryParse(json['startDate']?.toString() ?? ''),
+      endDate: DateTime.tryParse(json['endDate']?.toString() ?? ''),
+      products: rawProds
+          .map((e) => ShopOfferProduct.fromJson(Map<String, dynamic>.from(e as Map)))
+          .where((p) => p.productId.isNotEmpty)
+          .toList(),
+    );
+  }
+}

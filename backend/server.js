@@ -64,6 +64,23 @@ connectDB().then(async () => {
       }
       console.log(`[Auto-Seed] ✅ Seeded ${defaultRiders.length} default riders (online).`);
     }
+
+    // Sync Leezy Cafe menu & profile logo from seedStore
+    const leezy = await StoreShop.findOne({ shopId: 'cafe-lazzy' }).select('name coverUrl').lean();
+    const leezyProfile = 'https://res.cloudinary.com/pyinpnev/image/upload/v1796484669/zippo-store/Cafe/leezy_cafe_profile.jpg';
+    if (leezy && (leezy.name !== 'Leezy Cafe (லீஸி கஃபே)' || leezy.coverUrl !== leezyProfile)) {
+      const { shopsData } = require('./seedStore');
+      const leezySeed = shopsData.find((s) => s.shopId === 'cafe-lazzy');
+      if (leezySeed) {
+        await StoreShop.findOneAndUpdate(
+          { shopId: 'cafe-lazzy' },
+          { $set: leezySeed },
+          { upsert: true }
+        );
+        cacheManager.delPrefix('store_shop');
+        console.log(`[Auto-Seed] ✅ Synced Leezy Cafe menu (${leezySeed.products.length} products).`);
+      }
+    }
   } catch (err) {
     console.error('[Auto-Seed Error]:', err.message);
   }

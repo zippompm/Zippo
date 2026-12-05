@@ -243,6 +243,13 @@
             </svg>
             Revenue & Payouts
           </button>
+          <button onclick="switchSection('offers')" data-sec="offers"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+            Offers & Promotions
+          </button>
           <button onclick="switchSection('broadcast')" data-sec="broadcast"
             class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1066,6 +1073,98 @@
           </div>
         </div>
       </section>
+
+      <!-- SECTION: OFFERS & PROMOTIONS -->
+      <section id="sec-offers" class="hidden space-y-6">
+        <div class="glass-card p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900" id="offerFormHeading">Create Shop Offer & Promotion</h3>
+              <p class="text-xs text-slate-500">Publish shop-specific discounted items. Active offers appear in the Customer App carousel and auto-broadcast via FCM.</p>
+            </div>
+            <button id="offerCancelEditBtn" onclick="resetOfferForm()" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">
+              Cancel Edit
+            </button>
+          </div>
+
+          <input type="hidden" id="editingOfferId" value="">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">Select Shop *</label>
+              <select id="offerShopSelect" onchange="onOfferShopChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800">
+                <option value="">-- Choose Shop --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">Offer Title *</label>
+              <input id="offerTitleInput" type="text" placeholder="e.g. Weekend Mega Saver" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800">
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">Discount Badge Text *</label>
+              <input id="offerBadgeInput" type="text" placeholder="e.g. 20% OFF" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800">
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">Offer Subtitle</label>
+              <input id="offerSubtitleInput" type="text" placeholder="e.g. Special prices on top combos" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800">
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">Start Date & Time *</label>
+              <input id="offerStartInput" type="datetime-local" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800">
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">Expiry Date & Time *</label>
+              <input id="offerEndInput" type="datetime-local" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-6 pt-1">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input id="offerActiveCheckbox" type="checkbox" checked class="w-4 h-4 accent-orange-500 rounded">
+              Offer Active Immediately
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input id="offerPushCheckbox" type="checkbox" checked class="w-4 h-4 accent-orange-500 rounded">
+              Send Push Notification (FCM) to all app users on publish
+            </label>
+          </div>
+
+          <!-- Product Picker -->
+          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-extrabold text-slate-800">Select Products & Set Offer Prices</div>
+                <div class="text-[11px] text-slate-500" id="offerProductsCountHint">Choose a shop above to load its products.</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="offerProductSearch" type="text" oninput="renderOfferProductsPicker()" placeholder="Search shop items..." class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold w-48">
+                <button type="button" onclick="applyPercentDiscountToSelected()" class="px-3 py-1.5 rounded-xl bg-orange-100 text-orange-700 text-xs font-extrabold hover:bg-orange-200">
+                  Auto-calc from %
+                </button>
+              </div>
+            </div>
+            <div id="offerProductsPickerList" class="max-h-72 overflow-y-auto divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200 px-3">
+              <div class="py-6 text-center text-xs text-slate-400">Select a shop to view products.</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div id="offerSaveStatus" class="text-xs font-bold"></div>
+            <button type="button" id="offerSaveBtn" onclick="saveOfferAdmin()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 text-white text-xs font-extrabold shadow-sm hover:opacity-95">
+              Publish Offer & Notify Users
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">All Shop Offers</h3>
+            <button onclick="loadOffersSection()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">Refresh</button>
+          </div>
+          <div id="offersListContainer" class="space-y-3">
+            <div class="text-xs text-slate-400 py-4 text-center">Loading offers...</div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1435,6 +1534,7 @@
         analysis: 'Product Demand, Area & Customer Analysis',
         shopAnalysis: 'Shop-by-Shop Admin Analysis',
         profit: 'Revenue & Shop Payouts',
+        offers: 'Shop Offers & Promotions',
         broadcast: 'Broadcast Push Notifications',
         feedbacks: 'Customer Feedbacks & Ratings',
         subscriptions: 'Shop Subscriptions (₹299 Standard / ₹499 VIP)',
@@ -1443,6 +1543,7 @@
       if (sec === 'history') initHistoryPage();
       if (sec === 'analysis') renderAnalysisSection();
       if (sec === 'shopAnalysis') loadShopAnalysisData();
+      if (sec === 'offers') loadOffersSection();
       if (sec === 'broadcast') loadBroadcastHistory();
       if (sec === 'feedbacks') loadFeedbacks();
       if (sec === 'subscriptions') renderSubscriptionsTable();
@@ -3907,6 +4008,328 @@
       loginGate.classList.add('hidden');
       appShell.classList.remove('hidden');
       initDashboard();
+    }
+
+    // ==================== OFFERS & PROMOTIONS ====================
+    let offersDirectoryShops = [];
+    let offersListCache = [];
+    let offerSelectedProductsMap = {}; // productId -> { offerPrice }
+
+    function toLocalDatetimeInputValue(date) {
+      const d = new Date(date);
+      if (Number.isNaN(d.getTime())) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    async function loadOffersSection() {
+      try {
+        if (!document.getElementById('offerStartInput').value) {
+          const now = new Date();
+          const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+          document.getElementById('offerStartInput').value = toLocalDatetimeInputValue(now);
+          document.getElementById('offerEndInput').value = toLocalDatetimeInputValue(nextWeek);
+        }
+
+        const [shopsRes, offersRes] = await Promise.all([
+          fetch(`${getApiBase()}/store/shops`),
+          fetch(`${getApiBase()}/admin/offers`),
+        ]);
+        const shopsJson = await shopsRes.json();
+        const offersJson = await offersRes.json();
+
+        if (shopsJson.success && Array.isArray(shopsJson.shops)) {
+          offersDirectoryShops = shopsJson.shops;
+          const sel = document.getElementById('offerShopSelect');
+          const prevVal = sel.value;
+          sel.innerHTML = '<option value="">-- Choose Shop --</option>' +
+            offersDirectoryShops.map(s => `<option value="${s.shopId}">${s.name} (${s.category})</option>`).join('');
+          if (prevVal) sel.value = prevVal;
+        }
+
+        if (offersJson.success && Array.isArray(offersJson.offers)) {
+          offersListCache = offersJson.offers;
+          renderOffersList();
+        }
+      } catch (err) {
+        document.getElementById('offersListContainer').innerHTML =
+          `<div class="text-xs text-rose-600 font-bold">Failed to load offers: ${err.message}</div>`;
+      }
+    }
+
+    function onOfferShopChange() {
+      offerSelectedProductsMap = {};
+      renderOfferProductsPicker();
+    }
+
+    function renderOfferProductsPicker() {
+      const shopId = document.getElementById('offerShopSelect').value;
+      const container = document.getElementById('offerProductsPickerList');
+      const hint = document.getElementById('offerProductsCountHint');
+      if (!shopId) {
+        hint.textContent = 'Choose a shop above to load its products.';
+        container.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Select a shop to view products.</div>';
+        return;
+      }
+      const shop = offersDirectoryShops.find(s => s.shopId === shopId);
+      if (!shop) return;
+      const q = (document.getElementById('offerProductSearch').value || '').trim().toLowerCase();
+      const prods = (shop.products || []).filter(p =>
+        !q || p.name.toLowerCase().includes(q) || (p.subCategory || '').toLowerCase().includes(q)
+      );
+      const selectedCount = Object.keys(offerSelectedProductsMap).length;
+      hint.textContent = `${shop.products.length} products in ${shop.name} • ${selectedCount} selected for offer`;
+
+      if (!prods.length) {
+        container.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">No matching products found.</div>';
+        return;
+      }
+
+      container.innerHTML = prods.map(p => {
+        const orig = Number(p.userPrice || p.price || 0);
+        const sel = offerSelectedProductsMap[p.id];
+        const checked = Boolean(sel);
+        const offerVal = sel ? sel.offerPrice : Math.max(1, Math.round(orig * 0.8));
+        return `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-[200px]">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleOfferProduct('${p.id}', ${orig}, this.checked)" class="w-4 h-4 accent-orange-500 rounded">
+              <div>
+                <div class="text-xs font-bold text-slate-800">${p.name}</div>
+                <div class="text-[10px] text-slate-400">${p.subCategory || 'General'} • Original: <span class="font-bold text-slate-600">₹${orig}</span></div>
+              </div>
+            </label>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-400 line-through">₹${orig}</span>
+              <input type="number" min="1" value="${offerVal}" id="offerPrice_${p.id}"
+                onchange="updateOfferProductPrice('${p.id}', this.value)"
+                class="w-24 px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-extrabold text-emerald-700 bg-emerald-50/50">
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleOfferProduct(productId, origPrice, isChecked) {
+      if (isChecked) {
+        const inputEl = document.getElementById(`offerPrice_${productId}`);
+        const val = Number(inputEl ? inputEl.value : Math.max(1, Math.round(origPrice * 0.8)));
+        offerSelectedProductsMap[productId] = { offerPrice: Number.isFinite(val) && val > 0 ? val : origPrice };
+      } else {
+        delete offerSelectedProductsMap[productId];
+      }
+      renderOfferProductsPicker();
+    }
+
+    function updateOfferProductPrice(productId, val) {
+      const num = Number(val);
+      if (!offerSelectedProductsMap[productId]) {
+        offerSelectedProductsMap[productId] = { offerPrice: num };
+        renderOfferProductsPicker();
+      } else {
+        offerSelectedProductsMap[productId].offerPrice = num;
+      }
+    }
+
+    function applyPercentDiscountToSelected() {
+      const badge = document.getElementById('offerBadgeInput').value || '';
+      const m = badge.match(/(\d+)\s*%/);
+      const pct = m ? Number(m[1]) : 20;
+      const shopId = document.getElementById('offerShopSelect').value;
+      const shop = offersDirectoryShops.find(s => s.shopId === shopId);
+      if (!shop) return;
+      for (const pid of Object.keys(offerSelectedProductsMap)) {
+        const prod = (shop.products || []).find(p => p.id === pid);
+        if (prod) {
+          const orig = Number(prod.userPrice || prod.price || 0);
+          offerSelectedProductsMap[pid].offerPrice = Math.max(1, Math.round(orig * (1 - pct / 100)));
+        }
+      }
+      renderOfferProductsPicker();
+    }
+
+    function resetOfferForm() {
+      document.getElementById('editingOfferId').value = '';
+      document.getElementById('offerFormHeading').textContent = 'Create Shop Offer & Promotion';
+      document.getElementById('offerCancelEditBtn').classList.add('hidden');
+      document.getElementById('offerSaveBtn').textContent = 'Publish Offer & Notify Users';
+      document.getElementById('offerTitleInput').value = '';
+      document.getElementById('offerSubtitleInput').value = '';
+      document.getElementById('offerBadgeInput').value = '';
+      document.getElementById('offerActiveCheckbox').checked = true;
+      document.getElementById('offerPushCheckbox').checked = true;
+      document.getElementById('offerSaveStatus').textContent = '';
+      offerSelectedProductsMap = {};
+      renderOfferProductsPicker();
+    }
+
+    async function saveOfferAdmin() {
+      const statusEl = document.getElementById('offerSaveStatus');
+      const editingId = document.getElementById('editingOfferId').value;
+      const shopId = document.getElementById('offerShopSelect').value;
+      const title = document.getElementById('offerTitleInput').value.trim();
+      const subtitle = document.getElementById('offerSubtitleInput').value.trim();
+      const badgeText = document.getElementById('offerBadgeInput').value.trim();
+      const startVal = document.getElementById('offerStartInput').value;
+      const endVal = document.getElementById('offerEndInput').value;
+      const isActive = document.getElementById('offerActiveCheckbox').checked;
+      const sendPush = document.getElementById('offerPushCheckbox').checked;
+
+      const shop = offersDirectoryShops.find(s => s.shopId === shopId);
+      const products = [];
+      if (shop) {
+        for (const [pid, cfg] of Object.entries(offerSelectedProductsMap)) {
+          const prod = (shop.products || []).find(p => p.id === pid);
+          if (prod) {
+            products.push({
+              productId: prod.id,
+              productName: prod.name,
+              subCategory: prod.subCategory,
+              unitLabel: prod.unitLabel,
+              imgUrl: prod.imgUrl || '',
+              originalPrice: Number(prod.userPrice || prod.price || 0),
+              offerPrice: Number(cfg.offerPrice),
+            });
+          }
+        }
+      }
+
+      if (!shopId || !title || !badgeText || !startVal || !endVal || products.length === 0) {
+        statusEl.className = 'text-xs font-bold text-rose-600';
+        statusEl.textContent = 'Please fill shop, title, badge text, dates, and select at least 1 product.';
+        return;
+      }
+
+      statusEl.className = 'text-xs font-bold text-slate-500';
+      statusEl.textContent = 'Saving offer...';
+
+      try {
+        const url = editingId ? `${getApiBase()}/admin/offers/${editingId}` : `${getApiBase()}/admin/offers`;
+        const method = editingId ? 'PATCH' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            shopId,
+            title,
+            subtitle,
+            badgeText,
+            startDate: new Date(startVal).toISOString(),
+            endDate: new Date(endVal).toISOString(),
+            isActive,
+            products,
+            sendPush,
+            triggerPush: Boolean(editingId && sendPush),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Failed to save offer');
+        }
+        const pushNote = data.pushResult && data.pushResult.sent
+          ? ` (Push sent to ${data.pushResult.totalRecipients} devices)`
+          : '';
+        statusEl.className = 'text-xs font-bold text-emerald-600';
+        statusEl.textContent = `✅ ${data.message}${pushNote}`;
+        resetOfferForm();
+        loadOffersSection();
+      } catch (err) {
+        statusEl.className = 'text-xs font-bold text-rose-600';
+        statusEl.textContent = `❌ ${err.message}`;
+      }
+    }
+
+    function editOfferAdmin(offerId) {
+      const offer = offersListCache.find(o => o._id === offerId);
+      if (!offer) return;
+      document.getElementById('editingOfferId').value = offer._id;
+      document.getElementById('offerFormHeading').textContent = `Editing Offer: ${offer.title}`;
+      document.getElementById('offerCancelEditBtn').classList.remove('hidden');
+      document.getElementById('offerSaveBtn').textContent = 'Update Offer';
+      document.getElementById('offerShopSelect').value = offer.shopId;
+      document.getElementById('offerTitleInput').value = offer.title || '';
+      document.getElementById('offerSubtitleInput').value = offer.subtitle || '';
+      document.getElementById('offerBadgeInput').value = offer.badgeText || '';
+      document.getElementById('offerStartInput').value = toLocalDatetimeInputValue(offer.startDate);
+      document.getElementById('offerEndInput').value = toLocalDatetimeInputValue(offer.endDate);
+      document.getElementById('offerActiveCheckbox').checked = Boolean(offer.isActive);
+      document.getElementById('offerPushCheckbox').checked = false;
+      offerSelectedProductsMap = {};
+      for (const p of (offer.products || [])) {
+        offerSelectedProductsMap[p.productId] = { offerPrice: p.offerPrice };
+      }
+      renderOfferProductsPicker();
+      document.getElementById('sec-offers').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function toggleOfferActiveAdmin(offerId, nextActive) {
+      try {
+        const res = await fetch(`${getApiBase()}/admin/offers/${offerId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isActive: nextActive, triggerPush: nextActive }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        loadOffersSection();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function deleteOfferAdmin(offerId) {
+      if (!confirm('Delete this offer permanently?')) return;
+      try {
+        const res = await fetch(`${getApiBase()}/admin/offers/${offerId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        loadOffersSection();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function renderOffersList() {
+      const container = document.getElementById('offersListContainer');
+      if (!offersListCache.length) {
+        container.innerHTML = '<div class="text-xs text-slate-400 py-6 text-center">No offers created yet.</div>';
+        return;
+      }
+      const now = Date.now();
+      container.innerHTML = offersListCache.map(o => {
+        const start = new Date(o.startDate).getTime();
+        const end = new Date(o.endDate).getTime();
+        let statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700">LIVE</span>';
+        if (!o.isActive) {
+          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-600">PAUSED</span>';
+        } else if (now < start) {
+          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-700">SCHEDULED</span>';
+        } else if (now > end) {
+          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">EXPIRED</span>';
+        }
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-rose-600 text-white text-[11px] font-black">${o.badgeText}</span>
+                <span class="text-sm font-extrabold text-slate-900">${o.title}</span>
+                ${statusBadge}
+              </div>
+              <div class="text-xs font-bold text-slate-600">${o.shopName} • ${(o.products || []).length} discounted items</div>
+              <div class="text-[11px] text-slate-400">
+                ${new Date(o.startDate).toLocaleString()} → ${new Date(o.endDate).toLocaleString()}
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="editOfferAdmin('${o._id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">Edit</button>
+              <button onclick="toggleOfferActiveAdmin('${o._id}', ${!o.isActive})" class="px-3 py-1.5 rounded-xl ${o.isActive ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} text-xs font-bold">
+                ${o.isActive ? 'Pause' : 'Activate'}
+              </button>
+              <button onclick="deleteOfferAdmin('${o._id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold hover:bg-rose-200">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
   </script>
 </body>

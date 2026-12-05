@@ -20,6 +20,12 @@ const {
   getAppSettingsAdmin,
   updateAppSettingsAdmin,
 } = require('../controllers/adminController');
+const {
+  getAllOffersAdmin,
+  createOfferAdmin,
+  updateOfferAdmin,
+  deleteOfferAdmin,
+} = require('../controllers/offerController');
 
 // Admin Authentication
 router.post('/login', loginAdmin);
@@ -53,5 +59,11 @@ router.get('/orders/:source/:orderId/tracking', requireAdminAuth, getOrderTracki
 router.patch('/orders/:source/:orderId', requireAdminAuth, updateOrderAdmin);
 router.get('/settings', getAppSettingsAdmin);
 router.patch('/settings', requireAdminAuth, updateAppSettingsAdmin);
+
+// Shop Offers & Promotions
+router.get('/offers', requireAdminAuth, getAllOffersAdmin);
+router.post('/offers', requireAdminAuth, createOfferAdmin);
+router.patch('/offers/:id', requireAdminAuth, updateOfferAdmin);
+router.delete('/offers/:id', requireAdminAuth, deleteOfferAdmin);
 
 module.exports = router;
