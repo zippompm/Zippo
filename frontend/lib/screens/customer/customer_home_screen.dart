@@ -3160,6 +3160,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   // ── Download QR, Share & Policy Bottom Sheet ───────────────────────
+  static const String _playStoreShareUrl = 'https://play.google.com/store/apps/details?id=com.zippo.zippompm';
+
   void _openAppDownloadAndPolicySheet() {
     const String downloadUrl = AppConstants.appDownloadUrl;
 
@@ -3217,15 +3219,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             Text(
                               'Download & Share ZIPPO',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w900,
                                 color: Color(0xFF0F172A),
                               ),
                             ),
                             Text(
-                              'Direct APK Link & Service Guide',
+                              'Play Store, iPhone PWA & Service Guide',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 color: Color(0xFF64748B),
                                 fontWeight: FontWeight.w500,
                               ),
@@ -3247,20 +3249,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               // Scrollable Details
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   children: [
                     // QR Code Card
                     Container(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.04),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
@@ -3279,9 +3281,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 Icon(Icons.verified_rounded, size: 12, color: Color(0xFF3A642B)),
                                 SizedBox(width: 4),
                                 Text(
-                                  'Official Android & iOS App QR Code',
+                                  'Official ZIPPO App QR Code',
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                     color: Color(0xFF3A642B),
                                   ),
@@ -3289,72 +3291,66 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: const Color(0xFFE2E8F0)),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.06),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: Image.asset(
                                 'assets/download_qr.png',
-                                width: 190,
-                                height: 190,
+                                width: 164,
+                                height: 164,
                                 fit: BoxFit.contain,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
                           const Text(
-                            'Scan with any Camera or QR Scanner app to open the app download page (Android & iOS).',
+                            'Scan with any Camera or QR Scanner to get ZIPPO on Google Play (Android) or open the iPhone web app.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 11,
                               color: Color(0xFF475569),
                               fontWeight: FontWeight.w600,
+                              height: 1.3,
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
 
-                          // Download Link Box with Copy Button
+                          // Play Store Link Box with Copy Button
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: const Color(0xFFCBD5E1)),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.link_rounded, size: 18, color: Color(0xFF0284C7)),
+                                const Icon(Icons.shop_rounded, size: 16, color: Color(0xFF059669)),
                                 const SizedBox(width: 8),
                                 const Expanded(
                                   child: SelectableText(
-                                    downloadUrl,
+                                    _playStoreShareUrl,
                                     style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       color: Color(0xFF0F172A),
-                                      letterSpacing: 0.3,
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: 6),
                                 InkWell(
                                   onTap: () {
-                                    Clipboard.setData(const ClipboardData(text: downloadUrl));
+                                    Clipboard.setData(const ClipboardData(text: _playStoreShareUrl));
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content: Text('Download link copied to clipboard! 📋'),
+                                        content: Text('Play Store link copied! 📋'),
                                         backgroundColor: Color(0xFF059669),
                                         behavior: SnackBarBehavior.floating,
                                       ),
@@ -3362,7 +3358,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   },
                                   borderRadius: BorderRadius.circular(8),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                                     decoration: BoxDecoration(
                                       color: const Color(0xFF0F172A),
                                       borderRadius: BorderRadius.circular(8),
@@ -3370,11 +3366,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: const [
-                                        Icon(Icons.copy_rounded, size: 12, color: Colors.white),
+                                        Icon(Icons.copy_rounded, size: 11, color: Colors.white),
                                         SizedBox(width: 4),
                                         Text(
                                           'Copy',
-                                          style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold),
+                                          style: TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold),
                                         ),
                                       ],
                                     ),
@@ -3384,47 +3380,53 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
 
-                          // Share Buttons
+                          // Share Buttons (Play Store Share + iPhone PWA)
                           Row(
                             children: [
                               Expanded(
                                 child: ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF25D366),
+                                    backgroundColor: const Color(0xFF16A34A),
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 11),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                     elevation: 0,
                                   ),
                                   icon: const Icon(Icons.share_rounded, size: 15),
-                                  label: const Text(
-                                    'Share APK Link',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                                  label: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      'Share Play Store',
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                                    ),
                                   ),
                                   onPressed: () {
                                     Share.share(
-                                      '🛵 Download ZIPPO (Melapalayam Express) - Hyperlocal goods & errand delivery in Melapalayam & Tirunelveli!\n\n📲 Direct Download: ' + downloadUrl + '\n\nSupport Helpline: 7639483476 / 6379329930 | Email: zippompm@gmail.com',
-                                      subject: 'ZIPPO MPM Express App Download',
+                                      '🛵 Download ZIPPO (Melapalayam Express) — Local Shops, Special Offers, Pickup & Drop & Buy For You across Melapalayam & Tirunelveli!\n\n▶ Google Play Store: $_playStoreShareUrl\n📱 iPhone / Web App: $downloadUrl\n\nHelpline: 7639483476 | zippompm@gmail.com',
+                                      subject: 'ZIPPO Express App — Google Play & iPhone',
                                     );
                                   },
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF0284C7),
+                                    backgroundColor: const Color(0xFF0F172A),
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 11),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                     elevation: 0,
                                   ),
-                                  icon: const Icon(Icons.open_in_browser_rounded, size: 15),
-                                  label: const Text(
-                                    'Open Link',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                                  icon: const Icon(Icons.phone_iphone_rounded, size: 15),
+                                  label: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      'iPhone',
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                                    ),
                                   ),
                                   onPressed: () async {
                                     final uri = Uri.parse(downloadUrl);
@@ -3440,14 +3442,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 14),
 
                     // Services & Dual Modes Card
                     Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
                       child: Column(
@@ -3455,41 +3457,45 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         children: [
                           Row(
                             children: const [
-                              Icon(Icons.delivery_dining_rounded, size: 18, color: Color(0xFF76C457)),
+                              Icon(Icons.delivery_dining_rounded, size: 17, color: Color(0xFF76C457)),
                               SizedBox(width: 8),
-                              Text(
-                                'Our 2 Core Services (சேவைகள்)',
-                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF0F172A)),
+                              Expanded(
+                                child: Text(
+                                  'ZIPPO Services & Latest Features',
+                                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: Color(0xFF0F172A)),
+                                ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
 
-                          // Mode 1: Pickup & Drop
+                          // Mode 1: Partner Shops & Special Offers
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(11),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF0FDF4),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFBBF7D0)),
+                              color: const Color(0xFFFFF7ED),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFFED7AA)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: const [
                                 Row(
                                   children: [
-                                    Icon(Icons.inventory_2_outlined, size: 15, color: Color(0xFF16A34A)),
+                                    Icon(Icons.storefront_rounded, size: 14, color: Color(0xFFEA580C)),
                                     SizedBox(width: 6),
-                                    Text(
-                                      '1. Pickup & Delivery (பொருளை எடுத்து டெலிவரி)',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                                    Expanded(
+                                      child: Text(
+                                        '1. Partner Shops & Special Offers',
+                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFC2410C)),
+                                      ),
                                     ),
                                   ],
                                 ),
-                                SizedBox(height: 4),
+                                SizedBox(height: 3),
                                 Text(
-                                  'Deliver ANY legal item or package — keys, urgent documents, medicine, parcels, tailoring clothes, and lunch boxes safely across Melapalayam & surrounds.',
-                                  style: TextStyle(fontSize: 11, color: Color(0xFF166534), height: 1.35),
+                                  'Order directly from 18+ Melapalayam bakeries, cafes, hotels, juice bars, rice mandies, groceries & fresh meat markets with live offers and store prices.',
+                                  style: TextStyle(fontSize: 10.5, color: Color(0xFF9A3412), height: 1.3),
                                 ),
                               ],
                             ),
@@ -3497,31 +3503,33 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
                           const SizedBox(height: 8),
 
-                          // Mode 2: Buy For Me
+                          // Mode 2: Pickup & Drop
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(11),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFBFDBFE)),
+                              color: const Color(0xFFF0FDF4),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFBBF7D0)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: const [
                                 Row(
                                   children: [
-                                    Icon(Icons.shopping_bag_outlined, size: 15, color: Color(0xFF2563EB)),
+                                    Icon(Icons.inventory_2_outlined, size: 14, color: Color(0xFF16A34A)),
                                     SizedBox(width: 6),
-                                    Text(
-                                      '2. Buy For You (உங்களுக்காக வாங்கித் தருதல்)',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8)),
+                                    Expanded(
+                                      child: Text(
+                                        '2. Pickup & Drop + Buy For You',
+                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                                      ),
                                     ),
                                   ],
                                 ),
-                                SizedBox(height: 4),
+                                SizedBox(height: 3),
                                 Text(
-                                  'We BUY ANY legal items from your favorite shops, stalls, bazaar, hotels or pharmacies and deliver directly with store bill verification.',
-                                  style: TextStyle(fontSize: 11, color: Color(0xFF1E40AF), height: 1.35),
+                                  'Send keys, documents, parcels, lunch boxes or request custom shop purchases across Melapalayam & Tirunelveli (3-tier delivery: ₹24 / ₹34 / ₹44 up to 10 km).',
+                                  style: TextStyle(fontSize: 10.5, color: Color(0xFF166534), height: 1.3),
                                 ),
                               ],
                             ),
@@ -6920,20 +6928,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   // 1. Top Search Bar with Reduced Width + Category Dropdown Button
   Widget _buildStoreTopSearchBarWithDropdown() {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFFF8FAFC), Color(0xFFF1F5F9)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       child: Row(
         children: [
           // Reduced-width Search Bar
@@ -9565,7 +9567,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   children: [
                     const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFBE123C)),
                     const SizedBox(width: 6),
-                    Text('Shop Currently Closed • Opens at ${shop.openTime}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFBE123C))),
+                    Expanded(
+                      child: Text(
+                        shop.isClosedForFridayPrayer
+                            ? 'Closed for Friday Prayer (12:00 PM – 2:30 PM)'
+                            : 'Shop Currently Closed • Opens at ${shop.openTime}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFBE123C)),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -9935,6 +9944,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: const Text('Out of Stock', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+                                    )
+                                  else if (!prod.isAvailableNow)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF3C7),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFFFDE68A)),
+                                      ),
+                                      child: Text(
+                                        'Available ${prod.availableAfterLabel}',
+                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFB45309)),
+                                      ),
                                     )
                                   else if (inCartQty == 0)
                                     ElevatedButton(

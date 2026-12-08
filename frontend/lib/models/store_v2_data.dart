@@ -31,6 +31,7 @@ class StoreProduct {
   final bool weightSplit;
   final bool isHeavy;
   bool inStock;
+  final String availableAfter; // Optional 24-hr HH:mm (e.g. '10:30' for Puffs, '14:30' for Rolls)
   final String imgUrl;
   final List<ProductVariant> variants;
 
@@ -51,9 +52,26 @@ class StoreProduct {
     this.weightSplit = false,
     this.isHeavy = false,
     this.inStock = true,
+    this.availableAfter = '',
     required this.imgUrl,
     this.variants = const [],
   }) : userPrice = userPrice ?? calculateUserPrice(price);
+
+  bool get isAvailableNow {
+    if (availableAfter.isEmpty) return true;
+    final parts = availableAfter.split(':');
+    final reqH = int.tryParse(parts[0]) ?? 0;
+    final reqM = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    final reqMin = reqH * 60 + reqM;
+    final ist = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    final curMin = ist.hour * 60 + ist.minute;
+    return curMin >= reqMin;
+  }
+
+  String get availableAfterLabel {
+    if (availableAfter.isEmpty) return '';
+    return 'after ${StoreShopItem._format12Hr(availableAfter)}';
+  }
 
   factory StoreProduct.fromJson(Map<String, dynamic> json) {
     final parsedPrice = (json['price'] as num?)?.toInt() ?? 0;
@@ -74,6 +92,7 @@ class StoreProduct {
       weightSplit: json['weightSplit'] == true,
       isHeavy: json['isHeavy'] == true,
       inStock: json['inStock'] != false,
+      availableAfter: json['availableAfter']?.toString() ?? '',
       imgUrl: json['imgUrl']?.toString() ?? '',
       variants: parsedVariants,
     );
@@ -102,6 +121,8 @@ class StoreShopItem {
   final int offerPushQuota;
   final int offerPushUsed;
   final Map<String, Map<String, String>> subCategoryTimings;
+  final String fridayClosedStart;
+  final String fridayClosedEnd;
 
   StoreShopItem({
     required this.shopId,
@@ -125,6 +146,8 @@ class StoreShopItem {
     this.offerPushQuota = 0,
     this.offerPushUsed = 0,
     this.subCategoryTimings = const {},
+    this.fridayClosedStart = '',
+    this.fridayClosedEnd = '',
   });
 
   bool get isSubscribed =>
@@ -185,8 +208,19 @@ class StoreShopItem {
     );
   }
 
+  bool get isClosedForFridayPrayer {
+    if (fridayClosedStart.isEmpty || fridayClosedEnd.isEmpty) return false;
+    final ist = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    if (ist.weekday != DateTime.friday) return false;
+    final cur = ist.hour * 60 + ist.minute;
+    final sMin = _parseTimeMinutes(fridayClosedStart);
+    final eMin = _parseTimeMinutes(fridayClosedEnd);
+    return cur >= sMin && cur <= eMin;
+  }
+
   bool get isOpenNow {
     if (isManuallyClosed) return false;
+    if (isClosedForFridayPrayer) return false;
     // Category-wise timings (e.g. Fresh Meat: Chicken, Mutton, Fish, Beef) take precedence over top single open/close
     if (subCategoryTimings.isNotEmpty) {
       return subCategoryTimings.keys.any((subCat) => isSubCategoryOpen(subCat));
@@ -288,6 +322,8 @@ class StoreShopItem {
       offerPushQuota: (json['offerPushQuota'] as num?)?.toInt() ?? 0,
       offerPushUsed: (json['offerPushUsed'] as num?)?.toInt() ?? 0,
       subCategoryTimings: parsedTimings,
+      fridayClosedStart: json['fridayClosedStart']?.toString() ?? '',
+      fridayClosedEnd: json['fridayClosedEnd']?.toString() ?? '',
     );
   }
 }

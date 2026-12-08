@@ -82,6 +82,36 @@ connectDB().then(async () => {
         console.log(`[Auto-Seed] ✅ Synced Leezy Cafe menu (${leezySeed.products.length} products).`);
       }
     }
+
+    // Sync Seenilala & Mohideen Store bakery menus, Friday closure & time-based Puffs/Rolls rules
+    const { shopsData: allSeedShops } = require('./seedStore');
+    for (const bakeryId of ['bakery-seenilala', 'bakery-mohideen']) {
+      const liveBakery = await StoreShop.findOne({ shopId: bakeryId }).select('fridayClosedStart products.id').lean();
+      if (liveBakery && (!liveBakery.fridayClosedStart || (liveBakery.products || []).length < 90)) {
+        const seedBakery = allSeedShops.find((s) => s.shopId === bakeryId);
+        if (seedBakery) {
+          await StoreShop.findOneAndUpdate(
+            { shopId: bakeryId },
+            { $set: seedBakery },
+            { upsert: true }
+          );
+          cacheManager.delPrefix('store_shop');
+          console.log(`[Auto-Seed] ✅ Synced ${bakeryId} (${seedBakery.products.length} products, Friday 12:00-14:30 closed).`);
+        }
+      }
+    }
+
+    // Migrate legacy 'zippo123' shop passwords to category-based codes (b001, r001, etc.)
+    const legacyPwdShops = await StoreShop.find({ password: 'zippo123' }).select('shopId').lean();
+    if (legacyPwdShops.length > 0) {
+      for (const ls of legacyPwdShops) {
+        const seedMatch = allSeedShops.find((s) => s.shopId === ls.shopId);
+        if (seedMatch && seedMatch.password) {
+          await StoreShop.updateOne({ shopId: ls.shopId }, { $set: { password: seedMatch.password } });
+        }
+      }
+      console.log(`[Auto-Seed] ✅ Migrated ${legacyPwdShops.length} shops to category-based passwords.`);
+    }
   } catch (err) {
     console.error('[Auto-Seed Error]:', err.message);
   }

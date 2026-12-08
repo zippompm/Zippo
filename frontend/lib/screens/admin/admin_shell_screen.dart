@@ -6,6 +6,7 @@ import 'admin_dashboard_screen.dart';
 import 'admin_live_orders_screen.dart';
 import 'admin_rider_history_screen.dart';
 import 'admin_broadcast_screen.dart';
+import 'admin_passwords_screen.dart';
 
 class AdminShellScreen extends StatefulWidget {
   final int initialTab;
@@ -68,6 +69,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
       AdminLiveOrdersScreen(onSwitchTab: _onTabSelected),
       const AdminRiderHistoryScreen(),
       const AdminBroadcastScreen(),
+      const AdminPasswordsScreen(),
     ];
 
     final titles = [
@@ -75,6 +77,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
       'Live Dispatch Orders',
       'Rider Trip History',
       'Push Notification Broadcast',
+      'Shop & Rider Passwords',
     ];
 
     return Scaffold(
@@ -171,6 +174,11 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
               icon: Icon(Icons.campaign_outlined),
               selectedIcon: Icon(Icons.campaign_rounded, color: Color(0xFF0284C7)),
               label: 'Broadcast',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.key_outlined),
+              selectedIcon: Icon(Icons.key_rounded, color: Color(0xFF0284C7)),
+              label: 'Passwords',
             ),
           ],
         ),

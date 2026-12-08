@@ -56,6 +56,10 @@ const storeProductSchema = new mongoose.Schema({
     type: Boolean,
     default: true,
   },
+  availableAfter: {
+    type: String,
+    default: '', // Optional 24-hr HH:mm (e.g. '10:30' for Puffs, '14:30' for Rolls)
+  },
   fallbackColor: {
     type: String,
     default: '#FC8019',
@@ -131,6 +135,14 @@ const storeShopSchema = new mongoose.Schema(
     hours: {
       type: String,
       default: '08:00 AM – 10:00 PM',
+    },
+    fridayClosedStart: {
+      type: String,
+      default: '', // Optional 24-hr HH:mm (e.g. '12:00')
+    },
+    fridayClosedEnd: {
+      type: String,
+      default: '', // Optional 24-hr HH:mm (e.g. '14:30')
     },
     subCategoryTimings: {
       type: mongoose.Schema.Types.Mixed,

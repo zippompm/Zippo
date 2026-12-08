@@ -1344,3 +1344,60 @@ exports.getOrderHistoryReport = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// Get all shop & rider passwords grouped by category (Super Admin)
+exports.getPasswordsAdmin = async (req, res) => {
+  try {
+    const [shops, riders] = await Promise.all([
+      StoreShop.find({})
+        .select('shopId name category username password')
+        .sort({ category: 1, shopId: 1 })
+        .lean(),
+      Rider.find({}).select('_id name phone password isOnline').sort({ name: 1 }).lean(),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      shops,
+      riders,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Update a shop's password (Super Admin)
+exports.updateShopPasswordAdmin = async (req, res) => {
+  try {
+    const { shopId } = req.params;
+    const { password } = req.body;
+    const cleanPwd = String(password || '').trim();
+    if (!cleanPwd || cleanPwd.length < 3) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 3 characters.',
+      });
+    }
+
+    const shop = await StoreShop.findOneAndUpdate(
+      { shopId },
+      { $set: { password: cleanPwd } },
+      { new: true }
+    )
+      .select('shopId name category username password')
+      .lean();
+
+    if (!shop) {
+      return res.status(404).json({ success: false, message: 'Shop not found.' });
+    }
+
+    cacheManager.delPrefix('store_shop');
+    return res.status(200).json({
+      success: true,
+      message: `Password updated for ${shop.name}.`,
+      shop,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

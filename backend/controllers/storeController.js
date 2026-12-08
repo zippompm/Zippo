@@ -201,6 +201,16 @@ function checkIsShopOpen(shop) {
   const ist = getISTDate();
   const currentMinutes = ist.getHours() * 60 + ist.getMinutes();
 
+  // Recurring Friday closure window (e.g. 12:00 PM – 2:30 PM Jummah prayer)
+  if (
+    ist.getDay() === 5 &&
+    shop.fridayClosedStart &&
+    shop.fridayClosedEnd &&
+    isWindowOpenNow(shop.fridayClosedStart, shop.fridayClosedEnd, currentMinutes)
+  ) {
+    return false;
+  }
+
   // Category-wise timings (e.g. Fresh Meat: Chicken, Mutton, Fish, Beef) take precedence over top single open/close
   if (shop.subCategoryTimings && typeof shop.subCategoryTimings === 'object') {
     const entries = shop.subCategoryTimings instanceof Map

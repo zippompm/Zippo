@@ -19,6 +19,8 @@ const {
   getOrderHistoryReport,
   getAppSettingsAdmin,
   updateAppSettingsAdmin,
+  getPasswordsAdmin,
+  updateShopPasswordAdmin,
 } = require('../controllers/adminController');
 const {
   getAllOffersAdmin,
@@ -65,5 +67,9 @@ router.get('/offers', requireAdminAuth, getAllOffersAdmin);
 router.post('/offers', requireAdminAuth, createOfferAdmin);
 router.patch('/offers/:id', requireAdminAuth, updateOfferAdmin);
 router.delete('/offers/:id', requireAdminAuth, deleteOfferAdmin);
+
+// Category & Shop Password Management
+router.get('/passwords', requireAdminAuth, getPasswordsAdmin);
+router.patch('/passwords/:shopId', requireAdminAuth, updateShopPasswordAdmin);
 
 module.exports = router;
