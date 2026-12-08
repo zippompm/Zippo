@@ -8513,7 +8513,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ? offer.shopCoverUrl
         : (shop != null ? shop.coverUrl : '');
     final rating = shop != null ? shop.rating : '4.8';
-    final deliveryTime = shop != null ? shop.deliveryTime : '15 mins';
+    final deliveryTime = (shop != null && shop.hours.isNotEmpty)
+        ? shop.hours
+        : '15–20 mins';
 
     return GestureDetector(
       onTap: () => _openShopFromOffer(offer),
