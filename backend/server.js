@@ -86,8 +86,10 @@ connectDB().then(async () => {
     // Sync Seenilala & Mohideen Store bakery menus, Friday closure & time-based Puffs/Rolls rules
     const { shopsData: allSeedShops } = require('./seedStore');
     for (const bakeryId of ['bakery-seenilala', 'bakery-mohideen']) {
-      const liveBakery = await StoreShop.findOne({ shopId: bakeryId }).select('fridayClosedStart products.id').lean();
-      if (liveBakery && (!liveBakery.fridayClosedStart || (liveBakery.products || []).length < 90)) {
+      const liveBakery = await StoreShop.findOne({ shopId: bakeryId }).select('fridayClosedStart products.id products.price').lean();
+      const firstHalwa = liveBakery && (liveBakery.products || []).find((p) => p.id === 'see-hl-1');
+      const needsPriceSync = bakeryId === 'bakery-seenilala' && (!firstHalwa || firstHalwa.price !== 340);
+      if (liveBakery && (!liveBakery.fridayClosedStart || (liveBakery.products || []).length < 90 || needsPriceSync)) {
         const seedBakery = allSeedShops.find((s) => s.shopId === bakeryId);
         if (seedBakery) {
           await StoreShop.findOneAndUpdate(
