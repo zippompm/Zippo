@@ -46,6 +46,26 @@
       color: #FB923C;
     }
 
+    .nav-acc-panel {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 0.28s ease, opacity 0.22s ease;
+    }
+
+    .nav-acc-panel.open {
+      max-height: 220px;
+      opacity: 1;
+    }
+
+    .nav-acc-chevron {
+      transition: transform 0.22s ease;
+    }
+
+    .nav-acc-group.open .nav-acc-chevron {
+      transform: rotate(180deg);
+    }
+
     .badge-dummy {
       background: #FEF3C7;
       color: #B45309;
@@ -132,136 +152,171 @@
 
   <!-- MAIN SHELL -->
   <div id="appShell" class="hidden flex min-h-screen">
-    <!-- SIDEBAR -->
-    <aside class="w-64 bg-white/80 backdrop-blur-xl border-r border-white/90 shadow-[4px_0_24px_rgba(15,23,42,0.04)] flex flex-col justify-between sticky top-0 h-screen shrink-0">
-      <div>
-        <div class="p-5 border-b border-slate-100 flex items-center gap-3">
+    <!-- SIDEBAR (Compact + Accordion) -->
+    <aside class="w-52 bg-white/85 backdrop-blur-xl border-r border-white/90 shadow-[4px_0_24px_rgba(15,23,42,0.04)] flex flex-col justify-between sticky top-0 h-screen shrink-0">
+      <div class="overflow-y-auto">
+        <div class="p-3.5 border-b border-slate-100 flex items-center gap-2.5">
           <div
-            class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-lg shadow">
+            class="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-sm shadow">
             Z</div>
           <div>
-            <div class="font-black text-slate-900 text-base leading-tight">ZIPPO ADMIN</div>
-            <div class="text-[11px] font-semibold text-orange-600">Operations & Analytics</div>
+            <div class="font-black text-slate-900 text-sm leading-tight">ZIPPO ADMIN</div>
+            <div class="text-[10px] font-semibold text-orange-600">Control Center</div>
           </div>
         </div>
 
-        <nav class="p-3 space-y-1">
+        <nav class="p-2 space-y-1">
+          <!-- 1. Overview & Charts -->
           <button onclick="switchSection('overview')" data-sec="overview"
-            class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            class="nav-item active w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
             </svg>
             Overview & Charts
           </button>
-          <button onclick="switchSection('live')" data-sec="live"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-            </svg>
-            Live Orders
-            <span id="sidebarLiveBadge"
-              class="ml-auto text-[10px] font-extrabold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">0</span>
-          </button>
-          <button onclick="switchSection('shops')" data-sec="shops"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M3 9l1-5h16l1 5M4 9v11a1 1 0 001 1h14a1 1 0 001-1V9M9 21V12h6v9" />
-            </svg>
-            Shops & Prices
-          </button>
-          <button onclick="switchSection('subscriptions')" data-sec="subscriptions"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-            </svg>
-            Subscriptions
-          </button>
+
+          <!-- 2. Orders -->
+          <div class="nav-acc-group" data-group="orders">
+            <button type="button" onclick="toggleSidebarGroup('orders')"
+              class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition">
+              <span class="flex items-center gap-2.5">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2" />
+                </svg>
+                Orders
+              </span>
+              <span class="flex items-center gap-1">
+                <span id="sidebarLiveBadge" class="text-[9.5px] font-extrabold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full">0</span>
+                <svg class="w-3 h-3 nav-acc-chevron text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+              </span>
+            </button>
+            <div class="nav-acc-panel pl-3 space-y-0.5 mt-0.5">
+              <button onclick="switchSection('live')" data-sec="live"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Live Order
+              </button>
+              <button onclick="switchSection('history')" data-sec="history"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Order History
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Shops -->
+          <div class="nav-acc-group" data-group="shops">
+            <button type="button" onclick="toggleSidebarGroup('shops')"
+              class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition">
+              <span class="flex items-center gap-2.5">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M3 9l1-5h16l1 5M4 9v11a1 1 0 001 1h14a1 1 0 001-1V9M9 21V12h6v9" />
+                </svg>
+                Shops
+              </span>
+              <svg class="w-3 h-3 nav-acc-chevron text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="nav-acc-panel pl-3 space-y-0.5 mt-0.5">
+              <button onclick="switchSection('shops')" data-sec="shops"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Shops & Price
+              </button>
+              <button onclick="switchSection('subscriptions')" data-sec="subscriptions"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Subscription
+              </button>
+              <button onclick="switchSection('passwords')" data-sec="passwords"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Shop Pass
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Rider Management -->
           <button onclick="switchSection('riders')" data-sec="riders"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path d="M5 17a3 3 0 100-6 3 3 0 000 6zm14 0a3 3 0 100-6 3 3 0 000 6zM5 14h6l3-6h3" />
             </svg>
-            Riders Management
+            Rider Management
           </button>
-          <button onclick="switchSection('history')" data-sec="history"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9h6m-6 4h4" />
-            </svg>
-            Order History & Payouts
-          </button>
-          <button onclick="switchSection('analysis')" data-sec="analysis"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path
-                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
-            Product & Area Analysis
-          </button>
-          <button onclick="switchSection('shopAnalysis')" data-sec="shopAnalysis"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M3 3v18h18M7 14l4-4 4 4 5-6" />
-            </svg>
-            Shop Analysis
-          </button>
-          <button onclick="switchSection('profit')" data-sec="profit"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
-            </svg>
-            Revenue & Payouts
-          </button>
-          <button onclick="switchSection('offers')" data-sec="offers"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-            </svg>
-            Offers & Promotions
-          </button>
-          <button onclick="switchSection('passwords')" data-sec="passwords"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-            </svg>
-            Shop Passwords
-          </button>
-          <button onclick="switchSection('broadcast')" data-sec="broadcast"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path
-                d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
-            </svg>
-            Broadcast Alerts
-          </button>
+
+          <!-- 5. Analysis -->
+          <div class="nav-acc-group" data-group="analysis">
+            <button type="button" onclick="toggleSidebarGroup('analysis')"
+              class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition">
+              <span class="flex items-center gap-2.5">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                Analysis
+              </span>
+              <svg class="w-3 h-3 nav-acc-chevron text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="nav-acc-panel pl-3 space-y-0.5 mt-0.5">
+              <button onclick="switchSection('analysis')" data-sec="analysis"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Product & Area Analysis
+              </button>
+              <button onclick="switchSection('shopAnalysis')" data-sec="shopAnalysis"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Shop Analysis
+              </button>
+              <button onclick="switchSection('profit')" data-sec="profit"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Revenue & Profit
+              </button>
+            </div>
+          </div>
+
+          <!-- 6. Broadcast -->
+          <div class="nav-acc-group" data-group="broadcast">
+            <button type="button" onclick="toggleSidebarGroup('broadcast')"
+              class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition">
+              <span class="flex items-center gap-2.5">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+                </svg>
+                Broadcast
+              </span>
+              <svg class="w-3 h-3 nav-acc-chevron text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="nav-acc-panel pl-3 space-y-0.5 mt-0.5">
+              <button onclick="switchSection('broadcast')" data-sec="broadcast"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Broadcast Alerts
+              </button>
+              <button onclick="switchSection('offers')" data-sec="offers"
+                class="nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+                • Offers
+              </button>
+            </div>
+          </div>
+
+          <!-- 7. Feedback -->
           <button onclick="switchSection('feedbacks')" data-sec="feedbacks"
-            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path
-                d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
-            Customer Feedbacks
+            Feedback
           </button>
         </nav>
       </div>
 
-      <div class="p-4 border-t border-slate-100 space-y-3">
+      <div class="p-3 border-t border-slate-100 space-y-2">
         <div id="serverModeBadge"
-          class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg truncate">Server: --</div>
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-semibold text-slate-600">Auto Refresh (15s)</span>
+          class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg truncate">Server: --</div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-semibold text-slate-600">Auto (15s)</span>
           <label class="inline-flex items-center cursor-pointer">
             <input id="autoRefreshToggle" type="checkbox" class="sr-only peer" />
             <div
-              class="w-9 h-5 bg-slate-200 peer-checked:bg-emerald-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4">
+              class="w-8 h-4 bg-slate-200 peer-checked:bg-emerald-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4">
             </div>
           </label>
         </div>
         <button onclick="logoutAdmin()"
-          class="w-full py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition">
-          Logout Admin
+          class="w-full py-1.5 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition">
+          Logout
         </button>
       </div>
     </aside>
@@ -1521,12 +1576,29 @@
       }, 15000);
     }
 
+    function toggleSidebarGroup(groupName) {
+      const grp = document.querySelector(`.nav-acc-group[data-group="${groupName}"]`);
+      if (!grp) return;
+      const panel = grp.querySelector('.nav-acc-panel');
+      const isOpen = grp.classList.toggle('open');
+      if (panel) panel.classList.toggle('open', isOpen);
+    }
+
     function switchSection(sec) {
       sessionStorage.setItem('zippo_admin_sec', sec);
       document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
       document.getElementById(`sec-${sec}`).classList.remove('hidden');
       document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
-      document.querySelector(`.nav-item[data-sec="${sec}"]`).classList.add('active');
+      const activeBtn = document.querySelector(`.nav-item[data-sec="${sec}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('active');
+        const parentGroup = activeBtn.closest('.nav-acc-group');
+        if (parentGroup) {
+          parentGroup.classList.add('open');
+          const panel = parentGroup.querySelector('.nav-acc-panel');
+          if (panel) panel.classList.add('open');
+        }
+      }
 
       const titles = {
         overview: 'Overview & Business Charts',
@@ -2831,9 +2903,13 @@
               </button>
             </div>
           </div>
-          <div class="text-xs text-slate-500 mb-3 flex items-center justify-between">
+          <div class="text-xs text-slate-500 mb-2 flex items-center justify-between">
             <span>📞 ${r.phone}</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">Active: ${r.activeOrdersCount ?? (r.activeOrderNumber ? 1 : 0)} / ${r.maxActiveOrdersPerRider ?? 3}</span>
+          </div>
+          <div class="text-xs mb-3 flex items-center justify-between bg-white px-2.5 py-1.5 rounded-xl border border-slate-200">
+            <span class="text-[10.5px] font-bold text-slate-500">🔑 Login Password</span>
+            <span class="font-mono text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">${r.password || 'N/A'}</span>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center bg-white rounded-xl p-2 border border-slate-100">
             <div><div class="text-[10px] text-slate-400 font-bold">TODAY</div><div class="text-sm font-black text-slate-900">${r.todayOrders}</div></div>

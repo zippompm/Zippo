@@ -8337,7 +8337,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           const SizedBox(height: 18),
         ],
 
-        // Section Title: Shop Offers Carousel (Zomato-style cards)
+        // Section Title: Zomato-style Best Offers Carousel
         if (_storeSelectedCategory == null && _storeSearchQuery.isEmpty && _activeOffers.isNotEmpty) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -8346,37 +8346,52 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
                   Text(
-                    'Special Offers',
+                    'Recommended Shops with',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                  SizedBox(height: 1),
+                  Text(
+                    'Best Offers',
+                    style: TextStyle(
+                      fontSize: 17,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF0F172A),
                     ),
                   ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Limited-time deals from partner shops',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                  ),
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1F2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECDD3)),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFA78BFA), Color(0xFF7C3AED)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF7C3AED).withOpacity(0.28),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
-                child: const Text(
-                  '🎁 Hot Deals',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFE11D48)),
+                child: const Center(
+                  child: Icon(Icons.percent_rounded, size: 19, color: Colors.white),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           SizedBox(
-            height: 204,
+            height: 184,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
@@ -8493,45 +8508,33 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Widget _buildOfferCarouselCard(ShopOffer offer) {
     final matchingShop = _storeShops.where((s) => s.shopId == offer.shopId).toList();
+    final shop = matchingShop.isNotEmpty ? matchingShop.first : null;
     final cover = offer.shopCoverUrl.isNotEmpty
         ? offer.shopCoverUrl
-        : (matchingShop.isNotEmpty ? matchingShop.first.coverUrl : '');
-    final landmark = offer.shopLandmark.isNotEmpty
-        ? offer.shopLandmark
-        : (matchingShop.isNotEmpty ? matchingShop.first.landmark : 'Melapalayam');
+        : (shop != null ? shop.coverUrl : '');
+    final rating = shop != null ? shop.rating : '4.8';
+    final deliveryTime = shop != null ? shop.deliveryTime : '15 mins';
 
     return GestureDetector(
       onTap: () => _openShopFromOffer(offer),
-      child: Container(
-        width: 224,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFFECDD3)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+      child: SizedBox(
+        width: 152,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                  borderRadius: BorderRadius.circular(16),
                   child: SizedBox(
-                    height: 112,
+                    height: 128,
                     width: double.infinity,
                     child: _buildSmartImage(
                       cover,
                       fit: BoxFit.cover,
                       fallback: Container(
-                        color: const Color(0xFF881337),
-                        child: const Icon(Icons.local_offer_rounded, color: Colors.white54, size: 34),
+                        color: const Color(0xFF4C1D95),
+                        child: const Icon(Icons.local_offer_rounded, color: Colors.white54, size: 32),
                       ),
                     ),
                   ),
@@ -8539,103 +8542,98 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 Positioned.fill(
                   child: Container(
                     decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                      borderRadius: BorderRadius.circular(16),
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withOpacity(0.15),
-                          Colors.black.withOpacity(0.65),
+                          Colors.black.withOpacity(0.12),
+                          Colors.black.withOpacity(0.45),
                         ],
                       ),
                     ),
                   ),
                 ),
-                // Top-left prominent Zomato-style discount badge
+                // Top-left Zomato purple discount ribbon
                 Positioned(
-                  top: 8,
-                  left: 8,
+                  top: 0,
+                  left: 0,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFE11D48), Color(0xFFEA580C)],
+                    constraints: const BoxConstraints(maxWidth: 144),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF6D28D9),
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(16),
+                        bottomRight: Radius.circular(10),
                       ),
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 4, offset: const Offset(0, 2)),
-                      ],
                     ),
                     child: Text(
-                      offer.badgeText.toUpperCase(),
+                      offer.badgeText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 10,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
-                        letterSpacing: 0.4,
                       ),
                     ),
                   ),
                 ),
-                // Bottom-left offer title on banner
+                // Bottom-left green rating pill
                 Positioned(
                   bottom: 8,
-                  left: 10,
-                  right: 10,
-                  child: Text(
-                    offer.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF15803D),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, size: 11, color: Colors.white),
+                        const SizedBox(width: 2),
+                        Text(
+                          rating,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    offer.shopName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '📍 $landmark',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
-                  ),
-                  const SizedBox(height: 5),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFFFEDD5)),
-                    ),
-                    child: Text(
-                      '${offer.products.length} items on offer • Tap to view',
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFFEA580C),
-                      ),
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 6),
+            Text(
+              offer.shopName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
               ),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                const Icon(Icons.access_time_rounded, size: 12, color: Color(0xFF64748B)),
+                const SizedBox(width: 3),
+                Text(
+                  deliveryTime,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

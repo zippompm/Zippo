@@ -470,7 +470,7 @@ exports.getAdminAnalytics = async (req, res) => {
       StoreShop.find({}).select('shopId name category area openTime closeTime isManuallyClosed priority subscriptionPlan subscriptionStartDate subscriptionExpiresAt offerPushQuota offerPushUsed').lean(),
       StoreOrder.find(dateQuery).sort({ createdAt: -1 }).lean(),
       Order.find(dateQuery).populate('assignedRider', 'name phone isOnline').sort({ createdAt: -1 }).lean(),
-      Rider.find({}).select('name phone isOnline isTemporarilyStopped totalDeliveries todayOrders totalEarnings').sort({ isOnline: -1, totalDeliveries: -1 }).lean(),
+      Rider.find({}).select('name phone password isOnline isTemporarilyStopped totalDeliveries todayOrders totalEarnings').sort({ isOnline: -1, totalDeliveries: -1 }).lean(),
     ]);
 
     // Map shopId -> shop metadata
@@ -663,6 +663,7 @@ exports.getAdminAnalytics = async (req, res) => {
       id: r._id,
       name: r.name,
       phone: r.phone,
+      password: r.password || '',
       isOnline: !!r.isOnline,
       isTemporarilyStopped: !!r.isTemporarilyStopped,
       totalDeliveries: r.totalDeliveries || 0,

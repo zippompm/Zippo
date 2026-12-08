@@ -253,19 +253,20 @@ function generate4DigitPin() {
 exports.shopLogin = async (req, res) => {
   try {
     const { username, password } = req.body;
-    if (!username || !password) {
-      return res.status(400).json({ success: false, message: 'Username and password are required' });
+    if (!password) {
+      return res.status(400).json({ success: false, message: 'Shop password is required' });
     }
 
-    const shop = await StoreShop.findOne({
-      username: username.toLowerCase().trim(),
-      password: password.trim(),
-    });
+    const query = username && String(username).trim()
+      ? { username: String(username).toLowerCase().trim(), password: String(password).trim() }
+      : { password: String(password).trim() };
+
+    const shop = await StoreShop.findOne(query);
 
     if (!shop) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid credentials. Please check your shop username and password.',
+        message: 'Invalid shop password. Please check your assigned shop code (e.g. b001).',
       });
     }
 

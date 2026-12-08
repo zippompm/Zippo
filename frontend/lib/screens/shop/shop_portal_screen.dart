@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import '../../config/constants.dart';
 import '../../models/store_v2_data.dart';
 import '../../services/api_service.dart';
 import '../../services/preferences_service.dart';
@@ -72,7 +75,6 @@ class ShopLoginScreen extends StatefulWidget {
 
 class _ShopLoginScreenState extends State<ShopLoginScreen> {
   late List<StoreShopItem> _shops;
-  StoreShopItem? _selectedShop;
   final TextEditingController _passwordCtrl = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
@@ -82,18 +84,6 @@ class _ShopLoginScreenState extends State<ShopLoginScreen> {
   void initState() {
     super.initState();
     _shops = widget.shops;
-    if (_shops.isNotEmpty) {
-      _selectShop(_shops.first);
-    }
-  }
-
-  void _selectShop(StoreShopItem shop) {
-    setState(() {
-      _selectedShop = shop;
-      // Pre-fill default dev test password for convenience
-      _passwordCtrl.text = 'zippo123';
-      _errorMessage = null;
-    });
   }
 
   Future<void> _handleLogin() async {
@@ -104,77 +94,74 @@ class _ShopLoginScreenState extends State<ShopLoginScreen> {
       return;
     }
 
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 300));
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
 
     final isTeamPassword = password == 'team123';
-    StoreShopItem? matched = _selectedShop;
-
     if (isTeamPassword) {
-      // Team Manager Mode: Access Common Services & All Shops with password team123
-      matched ??= _shops.firstWhere(
-        (s) => s.category == 'Fresh Meat' || s.shopId == 'common-fresh-meat',
-        orElse: () => _shops.first,
+      final matched = _shops.isNotEmpty
+          ? _shops.firstWhere(
+              (s) => s.category == 'Fresh Meat' || s.shopId == 'common-fresh-meat',
+              orElse: () => _shops.first,
+            )
+          : null;
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      if (matched == null) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ShopPortalScreen(
+            shop: matched,
+            onShopUpdated: widget.onShopUpdated,
+            isTeamManager: true,
+            allShops: _shops,
+          ),
+        ),
       );
-    } else {
-      if (matched == null && _shops.isNotEmpty) {
-        matched = _shops.firstWhere(
-          (s) =>
-              s.username.toLowerCase() == password.toLowerCase() ||
-              s.shopId.toLowerCase() == password.toLowerCase(),
-          orElse: () => _shops.first,
-        );
-      }
-
-      // Default password 'zippo123' or shop username match
-      if (password != 'zippo123' &&
-          (matched == null ||
-              (password != matched.username && password != matched.shopId))) {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-            _errorMessage =
-                'Invalid password. Enter shop passcode, test (zippo123), or team (team123)';
-          });
-        }
-        return;
-      }
+      return;
     }
 
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ShopPortalScreen(
-          shop: matched ?? _shops.first,
-          onShopUpdated: widget.onShopUpdated,
-          isTeamManager: isTeamPassword,
-          allShops: _shops,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _callNumber(String phone) async {
-    final clean = phone.replaceAll(RegExp(r'\s+'), '');
-    final uri = Uri.parse('tel:$clean');
     try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-      } else {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not open phone dialer: $e'),
-            backgroundColor: Colors.redAccent,
+      final uri = Uri.parse('${AppConstants.apiBaseUrl}/store/auth/login');
+      final res = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'password': password}),
+          )
+          .timeout(const Duration(seconds: 10));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode == 200 && data['success'] == true && data['shop'] is Map) {
+        final loggedShop = StoreShopItem.fromJson(Map<String, dynamic>.from(data['shop'] as Map));
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ShopPortalScreen(
+              shop: loggedShop,
+              onShopUpdated: widget.onShopUpdated,
+              isTeamManager: false,
+              allShops: _shops,
+            ),
           ),
         );
+      } else {
+        if (!mounted) return;
+        setState(() {
+          _isLoading = false;
+          _errorMessage = data['message']?.toString() ?? 'Invalid shop password';
+        });
       }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Connection error: $e';
+      });
     }
   }
 
@@ -187,427 +174,111 @@ class _ShopLoginScreenState extends State<ShopLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFF0F172A),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Crisp Branded Logo Header
-              Center(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 88,
-                      height: 88,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0xFFFED7AA), width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFFC8019).withOpacity(0.12),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: Image.asset(
-                          'assets/logo.png',
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF7ED),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: const Color(0xFFFED7AA)),
-                      ),
-                      child: const Text(
-                        'PARTNER SHOP PORTAL',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFFEA580C),
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'ZIPPO Shop Login',
-                      style: TextStyle(
-                        color: Color(0xFF0F172A),
-                        fontWeight: FontWeight.w900,
-                        fontSize: 23,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Merchant console for verified Melapalayam partner shops',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 12.5),
-                    ),
-                  ],
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Image.asset(
+                  'assets/logo.png',
+                  width: 64,
+                  height: 64,
+                  fit: BoxFit.contain,
                 ),
               ),
-              const SizedBox(height: 24),
-
-              // Shop Selection Dropdown
+              const SizedBox(height: 20),
               const Text(
-                'Select Store:',
+                'ZIPPO Shop Portal',
                 style: TextStyle(
-                  color: Color(0xFF334155),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
                 ),
               ),
               const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<StoreShopItem>(
-                    value: _selectedShop,
-                    isExpanded: true,
-                    dropdownColor: Colors.white,
-                    icon: const Icon(Icons.arrow_drop_down_circle_outlined,
-                        color: Color(0xFFFC8019), size: 20),
-                    items: _shops.map((shop) {
-                      return DropdownMenuItem<StoreShopItem>(
-                        value: shop,
-                        child: Row(
-                          children: [
-                            const Icon(Icons.storefront_rounded,
-                                size: 16, color: Color(0xFFEA580C)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '${shop.name} (${shop.category})',
-                                style: const TextStyle(
-                                  color: Color(0xFF0F172A),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (newShop) {
-                      if (newShop != null) _selectShop(newShop);
-                    },
-                  ),
-                ),
+              const Text(
+                'Authorized login for verified Melapalayam partner shops.',
+                style: TextStyle(color: Colors.white60, fontSize: 13),
               ),
-
-              if (_selectedShop != null) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: SizedBox(
-                          width: 42,
-                          height: 42,
-                          child: _buildSmartImage(
-                            _selectedShop!.coverUrl,
-                            fit: BoxFit.cover,
-                            fallback: Container(color: const Color(0xFFE2E8F0)),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _selectedShop!.name,
-                              style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A)),
-                            ),
-                            Text(
-                              '📍 ${_selectedShop!.landmark}',
-                              style: const TextStyle(
-                                  fontSize: 10.5, color: Color(0xFF64748B)),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              '⏰ ${_selectedShop!.openTime} – ${_selectedShop!.closeTime}',
-                              style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF16A34A)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-
-              // Password Field
+              const SizedBox(height: 24),
               TextField(
                 controller: _passwordCtrl,
                 obscureText: _obscurePassword,
-                style: const TextStyle(
-                  color: Color(0xFF0F172A),
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                keyboardType: TextInputType.text,
+                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                onSubmitted: (_) => _handleLogin(),
                 decoration: InputDecoration(
                   labelText: 'Shop Password / Passcode',
-                  labelStyle: const TextStyle(color: Color(0xFF475569), fontSize: 13),
-                  hintText: 'Enter shop password (e.g. zippo123)',
-                  hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-                  prefixIcon:
-                      const Icon(Icons.lock_outline, color: Color(0xFFFC8019)),
+                  labelStyle: const TextStyle(color: Colors.white70),
+                  hintText: 'Enter your assigned shop code (e.g. b001)',
+                  hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                  prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF10B981)),
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                      color: const Color(0xFF64748B),
+                      color: Colors.white60,
                     ),
-                    onPressed: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                   ),
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border:
-                      OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  fillColor: const Color(0xFF1E293B),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF334155)),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide:
-                        const BorderSide(color: Color(0xFFFC8019), width: 2),
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF10B981), width: 2),
                   ),
                 ),
               ),
-
               if (_errorMessage != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Text(
                   _errorMessage!,
-                  style: const TextStyle(
-                      fontSize: 11,
-                      color: Colors.redAccent,
-                      fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 12, color: Colors.redAccent, fontWeight: FontWeight.w600),
                 ),
               ],
-              const SizedBox(height: 20),
-
-              // Login Button
+              const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFC8019),
-                    elevation: 0,
+                    backgroundColor: const Color(0xFF10B981),
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: _isLoading ? null : _handleLogin,
                   child: _isLoading
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
                       : const Text(
-                          'Enter Shop Portal →',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
+                          'Secure Shop Login',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                 ),
               ),
-              const SizedBox(height: 10),
-
-              // Back Button
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Icon(Icons.arrow_back, color: Color(0xFF475569), size: 16),
-                      SizedBox(width: 8),
-                      Text(
-                        'Back to Home',
-                        style: TextStyle(
-                          color: Color(0xFF475569),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Add New Store / Shop Contact Section
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFC8019).withOpacity(0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.add_business_rounded,
-                              color: Color(0xFFEA580C), size: 20),
-                        ),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Text(
-                            'Add Your New Store / Shop',
-                            style: TextStyle(
-                              color: Color(0xFF0F172A),
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Want to register your shop on ZIPPO? Contact our merchant onboarding team directly below:',
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => _callNumber('7540075106'),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 10, horizontal: 8),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF10B981).withOpacity(0.15),
-                                border: Border.all(
-                                    color:
-                                        const Color(0xFF10B981).withOpacity(0.5)),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Icon(Icons.phone_in_talk_rounded,
-                                      color: Color(0xFF10B981), size: 16),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    '75400 75106',
-                                    style: TextStyle(
-                                      color: Color(0xFF10B981),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => _callNumber('7639483476'),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 10, horizontal: 8),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0284C7).withOpacity(0.15),
-                                border: Border.all(
-                                    color:
-                                        const Color(0xFF0284C7).withOpacity(0.5)),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Icon(Icons.phone_in_talk_rounded,
-                                      color: Color(0xFF38BDF8), size: 16),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    '7639483476',
-                                    style: TextStyle(
-                                      color: Color(0xFF38BDF8),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
             ],
           ),
         ),
