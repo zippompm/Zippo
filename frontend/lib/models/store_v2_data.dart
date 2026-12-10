@@ -600,7 +600,7 @@ class StoreV2Data {
       hours: '07:00 AM – 10:30 PM',
       distanceKm: 0.9,
       rating: '5.0',
-      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795530620/zippo-store/Bakery/Halwa/tirunelveli_ghee_halwa.jpg',
+      coverUrl: 'assets/shops/seenilala.png',
       subCategories: const [
         'Halwa Special',
         'Traditional Sweets',
@@ -1287,7 +1287,7 @@ class StoreV2Data {
       hours: '07:00 AM – 10:30 PM',
       distanceKm: 1.4,
       rating: '4.8',
-      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795530620/zippo-store/Bakery/Halwa/tirunelveli_ghee_halwa.jpg',
+      coverUrl: 'assets/shops/mohideen_store.png',
       subCategories: const [
         'Halwa Special',
         'Traditional Sweets',
@@ -2002,7 +2002,7 @@ class StoreV2Data {
       hours: '10:00 AM – 11:00 PM',
       distanceKm: 0.8,
       rating: '4.9',
-      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526787/zippo-store/Juice_Shop/Sharjah_Shakes/classic_sharjah.jpg',
+      coverUrl: 'assets/shops/aj_cool_bar.png',
       subCategories: const [
         "Flavour Jarjah's",
         'Thick Milkshakes',
@@ -3281,7 +3281,7 @@ class StoreV2Data {
       hours: '10:00 AM – 11:00 PM',
       distanceKm: 1.1,
       rating: '4.8',
-      coverUrl: 'assets/juice/milkshake/sharjah-shake.jpg',
+      coverUrl: 'assets/shops/al_saudia.png',
       subCategories: [
         'Sharjah Shakes',
         'Thick Milkshakes',
@@ -4036,7 +4036,7 @@ class StoreV2Data {
       hours: '11:30 AM – 11:00 PM',
       distanceKm: 0.7,
       rating: '4.8',
-      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1795540087/zippo-store/Hotel_Menu/Parotta_and_Breads/plain_parotta.jpg',
+      coverUrl: 'assets/shops/hotel_taj.jpg',
       subCategories: const [
         'Parotta & Breads',
         'Dosa & Tiffin',

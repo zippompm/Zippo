@@ -261,7 +261,7 @@ const shopsData = [
     "baseFee": 30,
     "rating": "5.0",
     "fallbackColor": "#EA580C",
-    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795530620/zippo-store/Bakery/Halwa/tirunelveli_ghee_halwa.jpg",
+    "coverUrl": "assets/shops/seenilala.png",
     "subCategories": [
       "Halwa Special",
       "Traditional Sweets",
@@ -1655,7 +1655,7 @@ const shopsData = [
     "baseFee": 30,
     "rating": "4.8",
     "fallbackColor": "#C2410C",
-    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795530620/zippo-store/Bakery/Halwa/tirunelveli_ghee_halwa.jpg",
+    "coverUrl": "assets/shops/mohideen_store.png",
     "subCategories": [
       "Halwa Special",
       "Traditional Sweets",
@@ -3698,7 +3698,7 @@ const shopsData = [
     "baseFee": 30,
     "rating": "4.9",
     "fallbackColor": "#E11D48",
-    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526787/zippo-store/Juice_Shop/Sharjah_Shakes/classic_sharjah.jpg",
+    "coverUrl": "assets/shops/aj_cool_bar.png",
     "subCategories": [
       "Flavour Jarjah's",
       "Thick Milkshakes",
@@ -4911,7 +4911,7 @@ const shopsData = [
     "baseFee": 30,
     "rating": "4.8",
     "fallbackColor": "#BE123C",
-    "coverUrl": "https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=900&q=80",
+    "coverUrl": "assets/shops/al_saudia.png",
     "subCategories": [
       "Sharjah Shakes",
       "Thick Milkshakes",
@@ -9348,7 +9348,7 @@ const shopsData = [
     "baseFee": 30,
     "rating": "4.8",
     "fallbackColor": "#DC2626",
-    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540087/zippo-store/Hotel_Menu/Parotta_and_Breads/plain_parotta.jpg",
+    "coverUrl": "assets/shops/hotel_taj.jpg",
     "subCategories": [
       "Parotta & Breads",
       "Dosa & Tiffin",
