@@ -47,9 +47,9 @@ class _ZippoLandingIntroScreenState extends State<ZippoLandingIntroScreen>
     {
       'icon': Icons.inventory_2_outlined,
       'label': 'Parcel',
-      'bg': const Color(0xFFFFF7ED), // Light orange pastel
-      'textColor': const Color(0xFF9A3412),
-      'borderColor': const Color(0xFFFFEDD5),
+      'bg': const Color(0xFFFEFCE8), // Light orange pastel
+      'textColor': const Color(0xFF92400E),
+      'borderColor': const Color(0xFFFEF3C7),
       'trigger': 0.08,
       'topFactor': 0.16,
       'left': 22.0,
@@ -896,7 +896,7 @@ class _LandingCurvesAndWatermarkPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
 
     final orangeCurvePaint = Paint()
-      ..color = const Color(0xFFF97316).withValues(alpha: 0.035)
+      ..color = const Color(0xFF15803D).withValues(alpha: 0.035)
       ..style = PaintingStyle.fill;
 
     // Top gentle green curve wave
@@ -963,7 +963,7 @@ class _LandingCurvesAndWatermarkPainter extends CustomPainter {
         size.width,
         size.height * 0.60,
       );
-    canvas.drawPath(arcPath2, strokePaint..color = const Color(0xFFF97316).withValues(alpha: 0.07));
+    canvas.drawPath(arcPath2, strokePaint..color = const Color(0xFF15803D).withValues(alpha: 0.07));
 
     // 2. Subtle Watermark Text: "MELAPALAYAM" across upper section
     final melapalayamPainter = TextPainter(
@@ -1036,7 +1036,7 @@ class _ScooterVectorPainter extends CustomPainter {
     );
 
     // 1. Cargo Box (Orange with Green Outline)
-    final boxPaint = Paint()..color = const Color(0xFFF97316);
+    final boxPaint = Paint()..color = const Color(0xFF15803D);
     final boxRRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(size.width * 0.12, size.height * 0.18, 22, 20),
       const Radius.circular(4),
@@ -1044,7 +1044,7 @@ class _ScooterVectorPainter extends CustomPainter {
     canvas.drawRRect(boxRRect, boxPaint);
 
     final boxBorder = Paint()
-      ..color = const Color(0xFFEA580C)
+      ..color = const Color(0xFF15803D)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     canvas.drawRRect(boxRRect, boxBorder);
@@ -1064,7 +1064,7 @@ class _ScooterVectorPainter extends CustomPainter {
     textPainter.paint(canvas, Offset(size.width * 0.12 + 6, size.height * 0.18 + 3));
 
     // 2. Scooter Body / Chassis
-    final bodyPaint = Paint()..color = const Color(0xFFF97316);
+    final bodyPaint = Paint()..color = const Color(0xFF15803D);
     final bodyPath = Path()
       ..moveTo(size.width * 0.28, size.height * 0.65)
       ..lineTo(size.width * 0.52, size.height * 0.62)
@@ -1153,7 +1153,7 @@ class _ScooterVectorPainter extends CustomPainter {
 
     // Rim
     final rimPaint = Paint()
-      ..color = const Color(0xFFF97316)
+      ..color = const Color(0xFF15803D)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
     canvas.drawCircle(center, radius - 1.5, rimPaint);

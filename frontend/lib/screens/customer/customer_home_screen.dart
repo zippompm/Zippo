@@ -778,7 +778,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.place_outlined, size: 10, color: Color(0xFF15803D)),
+                          const Icon(Icons.place_outlined, size: 10, color: Color(0xFF6B926A)),
                           const SizedBox(width: 4),
                           Text(
                             p['label']!,
@@ -944,8 +944,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          icon: const Icon(Icons.phone, size: 14, color: Color(0xFF15803D)),
-                          label: const Text('6379329930', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
+                          icon: const Icon(Icons.phone, size: 14, color: Color(0xFF6B926A)),
+                          label: const Text('6379329930', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF6B926A))),
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: Color(0xFF86EFAC)),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -960,8 +960,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton.icon(
-                          icon: const Icon(Icons.phone, size: 14, color: Color(0xFF15803D)),
-                          label: const Text('7639483476', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
+                          icon: const Icon(Icons.phone, size: 14, color: Color(0xFF6B926A)),
+                          label: const Text('7639483476', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF6B926A))),
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: Color(0xFF86EFAC)),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -995,7 +995,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   icon: const Icon(Icons.refresh_rounded, size: 14),
                   label: const Text('Check Again'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF15803D),
+                    backgroundColor: const Color(0xFF6B926A),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1338,7 +1338,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Navigator.pop(ctx);
               _launchPhone('7639483476');
             },
-            child: const Text('Call Support', style: TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold)),
+            child: const Text('Call Support', style: TextStyle(color: Color(0xFF6B926A), fontWeight: FontWeight.bold)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1824,7 +1824,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
                   ],
                 ),
-                backgroundColor: const Color(0xFF15803D),
+                backgroundColor: const Color(0xFF6B926A),
                 duration: const Duration(seconds: 4),
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -2239,7 +2239,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       statusTitle = '❌ CANCELLED';
     } else if (isDelivered) {
       badgeBg = const Color(0xFFDCFCE7);
-      badgeText = const Color(0xFF15803D);
+      badgeText = const Color(0xFF6B926A);
       statusTitle = '✅ DELIVERED';
     } else {
       badgeBg = const Color(0xFFFEF3C7);
@@ -2362,7 +2362,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
-                              color: isCancelled ? const Color(0xFF94A3B8) : const Color(0xFF15803D),
+                              color: isCancelled ? const Color(0xFF94A3B8) : const Color(0xFF6B926A),
                               decoration: isCancelled ? TextDecoration.lineThrough : null,
                             ),
                           ),
@@ -2399,13 +2399,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             const SizedBox(height: 6),
                             Row(
                               children: [
-                                const Icon(Icons.check_circle_outline_rounded, size: 14, color: Color(0xFF15803D)),
+                                const Icon(Icons.check_circle_outline_rounded, size: 14, color: Color(0xFF6B926A)),
                                 const SizedBox(width: 8),
                                 const Text('Delivered: ', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
                                 Expanded(
                                   child: Text(
                                     _formatFullDateTime(completedAtStr),
-                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF15803D)),
+                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF6B926A)),
                                   ),
                                 ),
                               ],
@@ -2656,7 +2656,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: const BoxDecoration(color: Color(0xFFDCFCE7), shape: BoxShape.circle),
-                                  child: const Icon(Icons.two_wheeler_rounded, size: 16, color: Color(0xFF15803D)),
+                                  child: const Icon(Icons.two_wheeler_rounded, size: 16, color: Color(0xFF6B926A)),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -2939,7 +2939,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 color: Color(0xFFDCFCE7),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.phone_in_talk_rounded, size: 20, color: Color(0xFF15803D)),
+                              child: const Icon(Icons.phone_in_talk_rounded, size: 20, color: Color(0xFF6B926A)),
                             ),
                             const SizedBox(width: 10),
                             Column(
@@ -2970,7 +2970,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   if (isLoading)
                     const Padding(
                       padding: EdgeInsets.all(40),
-                      child: CircularProgressIndicator(color: Color(0xFF15803D)),
+                      child: CircularProgressIndicator(color: Color(0xFF6B926A)),
                     )
                   else if (riders.isEmpty) ...[
                     // No Riders Available Card (Shown when no one is available)
@@ -3029,7 +3029,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   icon: const Icon(Icons.phone, size: 14),
                                   label: const Text('6379329930', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF15803D),
+                                    backgroundColor: const Color(0xFF6B926A),
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(vertical: 10),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -3046,7 +3046,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   icon: const Icon(Icons.phone, size: 14),
                                   label: const Text('7639483476', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF15803D),
+                                    backgroundColor: const Color(0xFF6B926A),
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(vertical: 10),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -3063,8 +3063,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton.icon(
-                              icon: const Icon(Icons.chat_bubble_outline, size: 14, color: Color(0xFF15803D)),
-                              label: const Text('WhatsApp Order Enquiry', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                              icon: const Icon(Icons.chat_bubble_outline, size: 14, color: Color(0xFF6B926A)),
+                              label: const Text('WhatsApp Order Enquiry', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF6B926A))),
                               style: OutlinedButton.styleFrom(
                                 side: const BorderSide(color: Color(0xFF86EFAC)),
                                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -3132,7 +3132,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 if (phone.isNotEmpty)
                                   ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF15803D),
+                                      backgroundColor: const Color(0xFF6B926A),
                                       foregroundColor: Colors.white,
                                       elevation: 0,
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -3473,21 +3473,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           Container(
                             padding: const EdgeInsets.all(11),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF7ED),
+                              color: const Color(0xFFFEFCE8),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFFED7AA)),
+                              border: Border.all(color: const Color(0xFFFDE68A)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: const [
                                 Row(
                                   children: [
-                                    Icon(Icons.storefront_rounded, size: 14, color: Color(0xFFEA580C)),
+                                    Icon(Icons.storefront_rounded, size: 14, color: Color(0xFF6B926A)),
                                     SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
                                         '1. Partner Shops & Special Offers',
-                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFC2410C)),
+                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF166534)),
                                       ),
                                     ),
                                   ],
@@ -3495,7 +3495,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 SizedBox(height: 3),
                                 Text(
                                   'Order directly from 18+ Melapalayam bakeries, cafes, hotels, juice bars, rice mandies, groceries & fresh meat markets with live offers and store prices.',
-                                  style: TextStyle(fontSize: 10.5, color: Color(0xFF9A3412), height: 1.3),
+                                  style: TextStyle(fontSize: 10.5, color: Color(0xFF92400E), height: 1.3),
                                 ),
                               ],
                             ),
@@ -3521,7 +3521,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     Expanded(
                                       child: Text(
                                         '2. Pickup & Drop + Buy For You',
-                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF6B926A)),
                                       ),
                                     ),
                                   ],
@@ -4100,7 +4100,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 16,
-                      color: Color(0xFF15803D),
+                      color: Color(0xFF6B926A),
                     ),
                   ),
                 ),
@@ -4279,7 +4279,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   color: Color(0xFFDCFCE7),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.two_wheeler_rounded, size: 16, color: Color(0xFF15803D)),
+                                child: const Icon(Icons.two_wheeler_rounded, size: 16, color: Color(0xFF6B926A)),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -4306,7 +4306,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 Expanded(
                                   child: ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF15803D),
+                                      backgroundColor: const Color(0xFF6B926A),
                                       foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(vertical: 7),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -4866,7 +4866,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     color: Color(0xFFDCFCE7),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.delivery_dining_rounded, size: 18, color: Color(0xFF15803D)),
+                                  child: const Icon(Icons.delivery_dining_rounded, size: 18, color: Color(0xFF6B926A)),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -4883,7 +4883,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFF15803D),
+                                              color: const Color(0xFF6B926A),
                                               borderRadius: BorderRadius.circular(999),
                                             ),
                                             child: const Text(
@@ -5306,13 +5306,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEA580C).withOpacity(0.2),
+                            color: const Color(0xFF6B926A).withOpacity(0.2),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFEA580C).withOpacity(0.5)),
+                            border: Border.all(color: const Color(0xFF6B926A).withOpacity(0.5)),
                           ),
                           child: Text(
                             shop.category.toUpperCase(),
-                            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFFFB923C)),
+                            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFFD4AF37)),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -5345,7 +5345,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF15803D),
+                      color: const Color(0xFF6B926A),
                       borderRadius: BorderRadius.circular(7),
                     ),
                     child: Row(
@@ -5365,11 +5365,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFC8019),
+                        color: const Color(0xFF6B926A),
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFFFC8019).withOpacity(0.4),
+                            color: const Color(0xFF6B926A).withOpacity(0.4),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -5437,100 +5437,85 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // Compact Customer Header Strip (Shown when scrolling)
+  // Compact Customer Header Strip (Shown when scrolling — clean white bar with location & live active riders)
   Widget _buildCompactCustomerHeader() {
     final locText = _buyDropCtrl.text.trim().isNotEmpty
         ? _buyDropCtrl.text.trim()
         : (_isAutoLocating ? 'Detecting location...' : 'Melapalayam, Tirunelveli');
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: const Border(
+          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 14, 16, 14),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: GestureDetector(
+              onTap: () => _detectCurrentGPS('storeDrop'),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF1F5F9),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.location_on_rounded, size: 15, color: Color(0xFF6B926A)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      locText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF0F172A),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: _activeRidersCount > 0 ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: _activeRidersCount > 0 ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    const Text(
-                      'ZIPPO',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEA580C),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: const Text(
-                        'மேலப்பாளையம்',
-                        style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                GestureDetector(
-                  onTap: () => _detectCurrentGPS('storeDrop'),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.location_on_rounded, size: 13, color: Color(0xFFFB923C)),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          locText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+                _BlinkingLiveDot(isActive: _activeRidersCount > 0, size: 8),
+                const SizedBox(width: 6),
+                Text(
+                  '$_activeRidersCount Online',
+                  style: TextStyle(
+                    color: _activeRidersCount > 0 ? const Color(0xFF166534) : const Color(0xFF64748B),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 10),
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _activeRidersCount > 0 ? const Color(0xFF22C55E) : const Color(0xFF94A3B8),
-                ),
-              ),
-              const SizedBox(width: 5),
-              Text(
-                '$_activeRidersCount Online',
-                style: TextStyle(
-                  color: _activeRidersCount > 0 ? const Color(0xFFA7DF92) : Colors.white70,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11,
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -5615,7 +5600,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 errorBuilder: (context, error, stackTrace) => Container(
                                   width: 40,
                                   height: 40,
-                                  color: const Color(0xFFF97316),
+                                  color: const Color(0xFF6B926A),
                                   child: const Icon(Icons.two_wheeler_rounded, color: Colors.white, size: 22),
                                 ),
                               ),
@@ -5642,16 +5627,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   ),
                                   const SizedBox(width: 6),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
                                     decoration: BoxDecoration(
                                       gradient: const LinearGradient(
-                                        colors: [Color(0xFFEA580C), Color(0xFFF97316)],
+                                        colors: [Color(0xFFD4AF37), Color(0xFFF59E0B)],
                                       ),
                                       borderRadius: BorderRadius.circular(9999),
                                     ),
                                     child: const Text(
                                       'மேலப்பாளையம்',
-                                      style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
+                                      style: TextStyle(color: Color(0xFF14532D), fontSize: 9, fontWeight: FontWeight.w900),
                                     ),
                                   ),
                                 ],
@@ -5659,15 +5644,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               const SizedBox(height: 2),
                               Row(
                                 children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: _activeRidersCount > 0 ? const Color(0xFF22C55E) : const Color(0xFF94A3B8),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
+                                  _BlinkingLiveDot(isActive: _activeRidersCount > 0, size: 7),
+                                  const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
                                       _activeRidersCount > 0
@@ -5676,7 +5654,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        color: _activeRidersCount > 0 ? const Color(0xFFA7DF92) : Colors.white70,
+                                        color: _activeRidersCount > 0 ? const Color(0xFFFDE68A) : Colors.white70,
                                         fontWeight: FontWeight.w700,
                                         fontSize: 10.5,
                                       ),
@@ -5775,20 +5753,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           height: 36,
                           decoration: BoxDecoration(
                             color: const Color(0xFF1E293B).withOpacity(0.9),
-                            border: Border.all(color: const Color(0xFFFC8019)),
+                            border: Border.all(color: const Color(0xFF6B926A)),
                             shape: BoxShape.circle,
                           ),
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
-                              const Icon(Icons.storefront_rounded, color: Color(0xFFFB923C), size: 17),
+                              const Icon(Icons.storefront_rounded, color: Color(0xFFD4AF37), size: 17),
                               Positioned(
                                 top: 2,
                                 right: 2,
                                 child: Container(
                                   padding: const EdgeInsets.all(1.5),
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFFFC8019),
+                                    color: Color(0xFF6B926A),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Text(
@@ -6823,7 +6801,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFC8019),
+                backgroundColor: const Color(0xFF6B926A),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -6992,10 +6970,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
-                color: (_storeSelectedCategory != null) ? const Color(0xFFFFF7ED) : Colors.white,
+                color: (_storeSelectedCategory != null) ? const Color(0xFFFEFCE8) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: (_storeSelectedCategory != null) ? const Color(0xFFFC8019) : const Color(0xFFCBD5E1),
+                  color: (_storeSelectedCategory != null) ? const Color(0xFF6B926A) : const Color(0xFFCBD5E1),
                   width: (_storeSelectedCategory != null) ? 1.4 : 1.0,
                 ),
                 boxShadow: [
@@ -7012,7 +6990,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   Icon(
                     _getCategoryDropdownIcon(),
                     size: 16,
-                    color: (_storeSelectedCategory != null) ? const Color(0xFFEA580C) : const Color(0xFF64748B),
+                    color: (_storeSelectedCategory != null) ? const Color(0xFF6B926A) : const Color(0xFF64748B),
                   ),
                   const SizedBox(width: 5),
                   ConstrainedBox(
@@ -7024,12 +7002,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color: (_storeSelectedCategory != null) ? const Color(0xFFEA580C) : const Color(0xFF334155),
+                        color: (_storeSelectedCategory != null) ? const Color(0xFF6B926A) : const Color(0xFF334155),
                       ),
                     ),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(Icons.arrow_drop_down_rounded, size: 20, color: Color(0xFFEA580C)),
+                  const Icon(Icons.arrow_drop_down_rounded, size: 20, color: Color(0xFF6B926A)),
                 ],
               ),
             ),
@@ -7177,10 +7155,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF7ED),
+                            color: const Color(0xFFFEFCE8),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.storefront_rounded, size: 18, color: Color(0xFFEA580C)),
+                          child: const Icon(Icons.storefront_rounded, size: 18, color: Color(0xFF6B926A)),
                         ),
                         const SizedBox(width: 10),
                         Column(
@@ -7263,7 +7241,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 color: isSelected ? Colors.white : Colors.transparent,
                                 border: Border(
                                   left: BorderSide(
-                                    color: isSelected ? const Color(0xFFEA580C) : Colors.transparent,
+                                    color: isSelected ? const Color(0xFF6B926A) : Colors.transparent,
                                     width: 3.5,
                                   ),
                                   bottom: const BorderSide(color: Color(0xFFF1F5F9), width: 0.8),
@@ -7296,7 +7274,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                       decoration: BoxDecoration(
-                                        color: isSelected ? const Color(0xFFFFF7ED) : const Color(0xFFE2E8F0),
+                                        color: isSelected ? const Color(0xFFFEFCE8) : const Color(0xFFE2E8F0),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
@@ -7304,7 +7282,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                         style: TextStyle(
                                           fontSize: 9,
                                           fontWeight: FontWeight.w700,
-                                          color: isSelected ? const Color(0xFFEA580C) : const Color(0xFF64748B),
+                                          color: isSelected ? const Color(0xFF6B926A) : const Color(0xFF64748B),
                                         ),
                                       ),
                                     ),
@@ -7468,7 +7446,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   style: TextStyle(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w800,
-                                    color: isOpen ? const Color(0xFF15803D) : const Color(0xFFDC2626),
+                                    color: isOpen ? const Color(0xFF6B926A) : const Color(0xFFDC2626),
                                   ),
                                 ),
                               ),
@@ -7488,10 +7466,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       margin: const EdgeInsets.only(top: 14),
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF7ED),
+                        color: const Color(0xFFFEFCE8),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFEA580C)),
+                      child: const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF6B926A)),
                     ),
                   ],
                 ),
@@ -7513,10 +7491,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               });
               Navigator.pop(ctx);
             },
-            icon: const Icon(Icons.grid_view_rounded, size: 14, color: Color(0xFFEA580C)),
+            icon: const Icon(Icons.grid_view_rounded, size: 14, color: Color(0xFF6B926A)),
             label: Text(
               'View All $activeCategory in Directory',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF6B926A)),
             ),
           ),
         ),
@@ -7567,16 +7545,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF7ED),
+            color: const Color(0xFFFEFCE8),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFFFEDD5)),
+            border: Border.all(color: const Color(0xFFFEF3C7)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: const [
               Text(
                 '🥩 Fresh Meat Market (4 Choices)',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF9A3412)),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF92400E)),
               ),
             ],
           ),
@@ -7648,12 +7626,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFF7ED),
+                                color: const Color(0xFFFEFCE8),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 m['cuts'] as String,
-                                style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+                                style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF6B926A)),
                               ),
                             ),
                           ],
@@ -7671,7 +7649,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           children: [
                             Text(
                               m['rate'] as String,
-                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF6B926A)),
                             ),
                             const Text(
                               'View Items ➔',
@@ -7700,10 +7678,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               _resetShopCatalogScroll();
               Navigator.pop(ctx);
             },
-            icon: const Icon(Icons.list_alt_rounded, size: 14, color: Color(0xFFEA580C)),
+            icon: const Icon(Icons.list_alt_rounded, size: 14, color: Color(0xFF6B926A)),
             label: const Text(
               'View All Meat Products',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF6B926A)),
             ),
           ),
         ),
@@ -7862,7 +7840,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             ),
                             const Text(
                               'View Items ➔',
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF6B926A)),
                             ),
                           ],
                         ),
@@ -7909,15 +7887,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFC8019) : Colors.white,
+          color: isSelected ? const Color(0xFF6B926A) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? const Color(0xFFEA580C) : const Color(0xFFCBD5E1),
+            color: isSelected ? const Color(0xFF6B926A) : const Color(0xFFCBD5E1),
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: const Color(0xFFFC8019).withOpacity(0.3),
+                    color: const Color(0xFF6B926A).withOpacity(0.3),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -8162,16 +8140,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
+                color: const Color(0xFFFEFCE8),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
+                border: Border.all(color: const Color(0xFFFEF3C7)),
               ),
               child: Text(
                 '${_storeShops.length} Stores',
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFFEA580C),
+                  color: Color(0xFF6B926A),
                 ),
               ),
             ),
@@ -8240,14 +8218,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         color: Colors.white,
                         border: Border.all(
                           color: isSelected
-                              ? const Color(0xFFFC8019)
+                              ? const Color(0xFF6B926A)
                               : const Color(0xFFE2E8F0),
                           width: isSelected ? 2.5 : 1.2,
                         ),
                         boxShadow: [
                           BoxShadow(
                             color: isSelected
-                                ? const Color(0xFFFC8019).withOpacity(0.25)
+                                ? const Color(0xFF6B926A).withOpacity(0.25)
                                 : Colors.black.withOpacity(0.04),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
@@ -8272,7 +8250,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         fontSize: 11,
                         fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                         color: isSelected
-                            ? const Color(0xFFEA580C)
+                            ? const Color(0xFF6B926A)
                             : const Color(0xFF0F172A),
                       ),
                     ),
@@ -8312,13 +8290,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7ED),
+                  color: const Color(0xFFFEFCE8),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFFEDD5)),
+                  border: Border.all(color: const Color(0xFFFEF3C7)),
                 ),
                 child: const Text(
                   '🔥 Trending',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF6B926A)),
                 ),
               ),
             ],
@@ -8475,7 +8453,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       _storeSearchCtrl.clear();
                     });
                   },
-                  child: const Text('Reset Search', style: TextStyle(color: Color(0xFFFC8019), fontWeight: FontWeight.w700)),
+                  child: const Text('Reset Search', style: TextStyle(color: Color(0xFF6B926A), fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -8589,7 +8567,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF15803D),
+                      color: const Color(0xFF6B926A),
                       borderRadius: BorderRadius.circular(7),
                     ),
                     child: Row(
@@ -8776,7 +8754,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           style: const TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFFEA580C),
+                            color: Color(0xFF6B926A),
                           ),
                         ),
                       ],
@@ -8797,7 +8775,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: isOpen ? const Color(0xFF15803D) : const Color(0xFFDC2626),
+                            color: isOpen ? const Color(0xFF6B926A) : const Color(0xFFDC2626),
                           ),
                         ),
                       ],
@@ -8908,7 +8886,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFFEA580C),
+                      color: Color(0xFF6B926A),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -8946,7 +8924,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: isOpen ? const Color(0xFF15803D) : const Color(0xFFDC2626),
+                              color: isOpen ? const Color(0xFF6B926A) : const Color(0xFFDC2626),
                             ),
                           ),
                         ],
@@ -9021,7 +8999,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   tabId: 'history',
                   icon: Icons.receipt_long_rounded,
                   label: 'History',
-                  activeIconColor: const Color(0xFFFB923C),
+                  activeIconColor: const Color(0xFFD4AF37),
                   onTap: () {
                     setState(() {
                       _activeBottomNavTab = 'history';
@@ -9096,7 +9074,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       builder: (ctx, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
-            child: CircularProgressIndicator(color: Color(0xFFFC8019)),
+            child: CircularProgressIndicator(color: Color(0xFF6B926A)),
           );
         }
 
@@ -9317,7 +9295,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       _storeSearchCtrl.clear();
                     });
                   },
-                  child: const Text('View All Categories', style: TextStyle(color: Color(0xFFFC8019), fontWeight: FontWeight.w700)),
+                  child: const Text('View All Categories', style: TextStyle(color: Color(0xFF6B926A), fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -9645,9 +9623,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       margin: const EdgeInsets.only(right: 8),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(
-                        color: sel ? const Color(0xFFFC8019) : Colors.white,
+                        color: sel ? const Color(0xFF6B926A) : Colors.white,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: sel ? const Color(0xFFFC8019) : const Color(0xFFCBD5E1)),
+                        border: Border.all(color: sel ? const Color(0xFF6B926A) : const Color(0xFFCBD5E1)),
                       ),
                       child: Text(
                         cat,
@@ -9682,7 +9660,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.filter_alt_outlined, size: 15, color: Color(0xFFEA580C)),
+                    const Icon(Icons.filter_alt_outlined, size: 15, color: Color(0xFF6B926A)),
                     const SizedBox(width: 6),
                     Text(
                       'Filtered: ${_freshMeatSelectedType ?? _stationarySelectedType ?? _shopSelectedSubCategory}',
@@ -9708,7 +9686,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
                     child: const Text(
                       'Show All ✕',
-                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C)),
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF6B926A)),
                     ),
                   ),
                 ),
@@ -9747,7 +9725,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     children: [
                       Row(
                         children: [
-                          Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFFC8019), shape: BoxShape.circle)),
+                          Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFF6B926A), shape: BoxShape.circle)),
                           const SizedBox(width: 8),
                           Text(subCat, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                           const SizedBox(width: 6),
@@ -9793,7 +9771,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: inCartQty > 0 ? const Color(0xFFFC8019) : const Color(0xFFE2E8F0),
+                        color: inCartQty > 0 ? const Color(0xFF6B926A) : const Color(0xFFE2E8F0),
                         width: inCartQty > 0 ? 1.8 : 1,
                       ),
                       boxShadow: [
@@ -9872,7 +9850,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   style: TextStyle(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w800,
-                                    color: prod.inStock ? const Color(0xFF15803D) : Colors.white,
+                                    color: prod.inStock ? const Color(0xFF6B926A) : Colors.white,
                                   ),
                                 ),
                               ),
@@ -9915,13 +9893,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                           style: TextStyle(
                                             fontSize: 9,
                                             fontWeight: FontWeight.w900,
-                                            color: offerItem != null ? const Color(0xFFE11D48) : const Color(0xFF15803D),
+                                            color: offerItem != null ? const Color(0xFFE11D48) : const Color(0xFF6B926A),
                                           ),
                                         ),
                                       ),
                                       if (isWeightSplit) ...[
                                         const SizedBox(width: 4),
-                                        Text('($selectedWeight)', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFEA580C))),
+                                        Text('($selectedWeight)', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF6B926A))),
                                       ],
                                     ],
                                   ),
@@ -9961,10 +9939,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   else if (inCartQty == 0)
                                     ElevatedButton(
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFFFFF7ED),
-                                        foregroundColor: const Color(0xFFEA580C),
+                                        backgroundColor: const Color(0xFF6B926A),
+                                        foregroundColor: Colors.white,
                                         elevation: 0,
-                                        side: const BorderSide(color: Color(0xFFFED7AA)),
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                       ),
@@ -9980,19 +9957,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                           delta: 1,
                                         );
                                       },
-                                      child: Row(
+                                      child: const Row(
                                         mainAxisSize: MainAxisSize.min,
-                                        children: const [
-                                          Text('ADD', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                                        children: [
+                                          Text('ADD', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Colors.white)),
                                           SizedBox(width: 4),
-                                          Icon(Icons.add_rounded, size: 16),
+                                          Icon(Icons.add_rounded, size: 16, color: Colors.white),
                                         ],
                                       ),
                                     )
                                   else
                                     Container(
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFFC8019),
+                                        color: const Color(0xFF6B926A),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Row(
@@ -10066,10 +10043,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                         decoration: BoxDecoration(
-                                          color: isVSelected ? const Color(0xFFFC8019) : const Color(0xFFF8FAFC),
+                                          color: isVSelected ? const Color(0xFF6B926A) : const Color(0xFFF8FAFC),
                                           borderRadius: BorderRadius.circular(10),
                                           border: Border.all(
-                                            color: isVSelected ? const Color(0xFFEA580C) : const Color(0xFFE2E8F0),
+                                            color: isVSelected ? const Color(0xFF6B926A) : const Color(0xFFE2E8F0),
                                           ),
                                         ),
                                         child: Text(
@@ -10115,10 +10092,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                           margin: const EdgeInsets.symmetric(horizontal: 2),
                                           padding: const EdgeInsets.symmetric(vertical: 4),
                                           decoration: BoxDecoration(
-                                            color: isWSelected ? const Color(0xFFFC8019) : const Color(0xFFF8FAFC),
+                                            color: isWSelected ? const Color(0xFF6B926A) : const Color(0xFFF8FAFC),
                                             borderRadius: BorderRadius.circular(10),
                                             border: Border.all(
-                                              color: isWSelected ? const Color(0xFFEA580C) : const Color(0xFFE2E8F0),
+                                              color: isWSelected ? const Color(0xFF6B926A) : const Color(0xFFE2E8F0),
                                             ),
                                           ),
                                           child: Column(
@@ -10139,7 +10116,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                                     style: TextStyle(
                                                       fontSize: 9.5,
                                                       fontWeight: FontWeight.bold,
-                                                      color: isWSelected ? const Color(0xFFFFEDD5) : const Color(0xFFEA580C),
+                                                      color: isWSelected ? const Color(0xFFFEF3C7) : const Color(0xFF6B926A),
                                                     ),
                                                   ),
                                                   const SizedBox(width: 2),
@@ -10188,15 +10165,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSel ? const Color(0xFFEA580C) : Colors.white,
+          color: isSel ? const Color(0xFF6B926A) : Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSel ? const Color(0xFFC2410C) : const Color(0xFFFED7AA),
+            color: isSel ? const Color(0xFF166534) : const Color(0xFFFDE68A),
           ),
           boxShadow: isSel
               ? [
                   BoxShadow(
-                    color: const Color(0xFFEA580C).withOpacity(0.25),
+                    color: const Color(0xFF6B926A).withOpacity(0.25),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -10208,7 +10185,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w800,
-            color: isSel ? Colors.white : const Color(0xFF9A3412),
+            color: isSel ? Colors.white : const Color(0xFF92400E),
           ),
         ),
       ),
@@ -10286,12 +10263,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFEA580C), Color(0xFFC2410C)],
+              colors: [Color(0xFF6B926A), Color(0xFF166534)],
             ),
             borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFEA580C).withOpacity(0.25),
+                color: const Color(0xFF6B926A).withOpacity(0.25),
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),
@@ -10319,7 +10296,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     SizedBox(height: 2),
                     Text(
                       'Tap Chicken, Mutton, Fish, or Beef to view live cuts and rates',
-                      style: TextStyle(fontSize: 10.5, color: Color(0xFFFFEDD5)),
+                      style: TextStyle(fontSize: 10.5, color: Color(0xFFFEF3C7)),
                     ),
                   ],
                 ),
@@ -10342,7 +10319,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               'sub': 'Broiler Chicken, Nattu Kozhi, Kaadai (Quail), Boneless Breast & Lollipop Cuts',
               'rate': 'From ₹220 / kg • $catHours',
               'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/broiler_chicken.jpg',
-              'color': isCatOpen ? const Color(0xFFEA580C) : const Color(0xFF64748B),
+              'color': isCatOpen ? const Color(0xFF6B926A) : const Color(0xFF64748B),
             },
             'Mutton': {
               'title': 'Mutton (ஆட்டிறைச்சி)',
@@ -10350,7 +10327,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               'sub': 'Velladu (Goat Meat), Semmari Aadu (Lamb Meat), Soup Bones & Eeral (Liver)',
               'rate': 'From ₹600 / kg • $catHours',
               'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526792/zippo-store/Meat/mutton.jpg',
-              'color': isCatOpen ? const Color(0xFF9A3412) : const Color(0xFF64748B),
+              'color': isCatOpen ? const Color(0xFF92400E) : const Color(0xFF64748B),
             },
             'Fish': {
               'title': 'Fish & Seafood (மீன் வகைகள்)',
@@ -10507,16 +10484,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
+                      color: const Color(0xFFFEFCE8),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFFEDD5)),
+                      border: Border.all(color: const Color(0xFFFEF3C7)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: const [
-                        Text('View Cuts', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                        Text('View Cuts', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF6B926A))),
                         SizedBox(width: 4),
-                        Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFFEA580C)),
+                        Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF6B926A)),
                       ],
                     ),
                   ),
@@ -10554,14 +10531,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.restaurant_menu_rounded, size: 16, color: Color(0xFFFB923C)),
+            const Icon(Icons.restaurant_menu_rounded, size: 16, color: Color(0xFFD4AF37)),
             const SizedBox(width: 6),
             const Text('MENU', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5)),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
-                color: const Color(0xFFFC8019),
+                color: const Color(0xFF6B926A),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -10629,15 +10606,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     // "All Items" option at the top
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.apps_rounded, color: Color(0xFFFC8019)),
+                      leading: const Icon(Icons.apps_rounded, color: Color(0xFF6B926A)),
                       title: const Text('All Categories & Items', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
                       trailing: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
+                          color: const Color(0xFFFEFCE8),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text('${shop.products.length} items', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFEA580C))),
+                        child: Text('${shop.products.length} items', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF6B926A))),
                       ),
                       onTap: () {
                         Navigator.pop(ctx);
@@ -10662,7 +10639,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
                           isSelected ? Icons.check_circle_rounded : Icons.subdirectory_arrow_right_rounded,
-                          color: isSelected ? const Color(0xFF16A34A) : const Color(0xFFFC8019),
+                          color: isSelected ? const Color(0xFF16A34A) : const Color(0xFF6B926A),
                         ),
                         title: Text(
                           sub,
@@ -10731,15 +10708,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  const Color(0xFFEA580C).withOpacity(0.92),
-                  const Color(0xFFFC8019).withOpacity(0.92),
+                  const Color(0xFF6B926A).withOpacity(0.92),
+                  const Color(0xFF6B926A).withOpacity(0.92),
                 ],
               ),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: Colors.white.withOpacity(0.35), width: 1.2),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFFC8019).withOpacity(0.32),
+                  color: const Color(0xFF6B926A).withOpacity(0.32),
                   blurRadius: 18,
                   offset: const Offset(0, 6),
                 ),
@@ -10796,9 +10773,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ),
               child: Row(
                 children: const [
-                  Text('View Cart', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFFC2410C))),
+                  Text('View Cart', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF166534))),
                   SizedBox(width: 4),
-                  Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFFC2410C)),
+                  Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF166534)),
                 ],
               ),
             ),
@@ -10899,7 +10876,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(Icons.shopping_bag_outlined, color: Color(0xFFFC8019), size: 22),
+                      const Icon(Icons.shopping_bag_outlined, color: Color(0xFF6B926A), size: 22),
                       const SizedBox(width: 8),
                       Expanded(
                         child: _buildShopNameSplit(
@@ -10955,7 +10932,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             Expanded(
                               child: Text(
                                 'Outside-area ₹10 OFF delivery unlocked! (Orders above ₹219)',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF6B926A)),
                               ),
                             ),
                           ],
@@ -10966,9 +10943,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
+                          color: const Color(0xFFFEFCE8),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFFFEDD5)),
+                          border: Border.all(color: const Color(0xFFFEF3C7)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -10978,7 +10955,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               children: [
                                 Text(
                                   'Add ₹${220 - itemsTotal} more (above ₹219) for ₹10 OFF delivery fee',
-                                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF6B926A)),
                                 ),
                                 Text('₹$itemsTotal / ₹220', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8))),
                               ],
@@ -10989,8 +10966,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               child: LinearProgressIndicator(
                                 value: (itemsTotal / 220.0).clamp(0.0, 1.0),
                                 minHeight: 5,
-                                backgroundColor: const Color(0xFFFFEDD5),
-                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFC8019)),
+                                backgroundColor: const Color(0xFFFEF3C7),
+                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF6B926A)),
                               ),
                             ),
                           ],
@@ -11009,7 +10986,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         children: [
                           const Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF16A34A)),
                           const SizedBox(width: 8),
-                          Text('Standard Delivery ₹$_standardDeliveryFee unlocked! (Orders ₹100+)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D))),
+                          Text('Standard Delivery ₹$_standardDeliveryFee unlocked! (Orders ₹100+)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF6B926A))),
                         ],
                       ),
                     )
@@ -11018,9 +10995,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF7ED),
+                        color: const Color(0xFFFEFCE8),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFFEDD5)),
+                        border: Border.all(color: const Color(0xFFFEF3C7)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -11028,7 +11005,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Add ₹${100 - itemsTotal} more for ₹$_standardDeliveryFee Delivery (now ₹$_below100DeliveryFee)', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                              Text('Add ₹${100 - itemsTotal} more for ₹$_standardDeliveryFee Delivery (now ₹$_below100DeliveryFee)', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF6B926A))),
                               Text('₹$itemsTotal / ₹100', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8))),
                             ],
                           ),
@@ -11038,8 +11015,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             child: LinearProgressIndicator(
                               value: (itemsTotal / 100.0).clamp(0.0, 1.0),
                               minHeight: 5,
-                              backgroundColor: const Color(0xFFFFEDD5),
-                              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFC8019)),
+                              backgroundColor: const Color(0xFFFEF3C7),
+                              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF6B926A)),
                             ),
                           ),
                         ],
@@ -11079,7 +11056,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                       Row(
                                         children: [
                                           if (weight != 'std')
-                                            Text('$weight • ', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFEA580C))),
+                                            Text('$weight • ', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF6B926A))),
                                           Text('₹$price', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                                           const SizedBox(width: 4),
                                           Text('₹${_getOriginalDisplayPrice(price)}', style: const TextStyle(fontSize: 10, decoration: TextDecoration.lineThrough, color: Color(0xFF94A3B8))),
@@ -11087,7 +11064,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                             decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(4)),
-                                            child: Text('${_getDiscountPercent(price, _getOriginalDisplayPrice(price))}% OFF', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                                            child: Text('${_getDiscountPercent(price, _getOriginalDisplayPrice(price))}% OFF', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF6B926A))),
                                           ),
                                           if (isHeavy)
                                             const Text(' • 🏋️ Heavy', style: TextStyle(fontSize: 10, color: Color(0xFFD97706), fontWeight: FontWeight.bold)),
@@ -11214,7 +11191,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                         style: TextStyle(
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.w800,
-                                          color: isOutOfCoverage ? const Color(0xFFDC2626) : const Color(0xFF15803D),
+                                          color: isOutOfCoverage ? const Color(0xFFDC2626) : const Color(0xFF6B926A),
                                         ),
                                       ),
                                     ),
@@ -11235,7 +11212,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   filled: true,
                                   fillColor: Colors.white,
                                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFC8019), width: 1.4)),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6B926A), width: 1.4)),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                 ),
                               ),
@@ -11269,7 +11246,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   filled: true,
                                   fillColor: Colors.white,
                                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFC8019), width: 1.4)),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6B926A), width: 1.4)),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                 ),
                               ),
@@ -11299,7 +11276,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 decoration: InputDecoration(
                                   hintText: 'Enter delivery address or tap GPS...',
                                   hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
-                                  prefixIcon: const Icon(Icons.location_on_outlined, size: 18, color: Color(0xFFEA580C)),
+                                  prefixIcon: const Icon(Icons.location_on_outlined, size: 18, color: Color(0xFF6B926A)),
                                   suffixIcon: GestureDetector(
                                     onTap: isFetchingStoreGps
                                         ? null
@@ -11392,14 +11369,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                             const SizedBox(
                                               width: 12,
                                               height: 12,
-                                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF15803D)),
+                                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF6B926A)),
                                             )
                                           else
-                                            const Icon(Icons.my_location_rounded, size: 13, color: Color(0xFF15803D)),
+                                            const Icon(Icons.my_location_rounded, size: 13, color: Color(0xFF6B926A)),
                                           const SizedBox(width: 4),
                                           Text(
                                             isFetchingStoreGps ? 'Wait' : 'GPS',
-                                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF6B926A)),
                                           ),
                                         ],
                                       ),
@@ -11408,7 +11385,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   filled: true,
                                   fillColor: Colors.white,
                                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFC8019), width: 1.4)),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6B926A), width: 1.4)),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                 ),
                               ),
@@ -11449,7 +11426,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                           child: Row(
                                             children: [
-                                              const Icon(Icons.place_rounded, size: 15, color: Color(0xFFEA580C)),
+                                              const Icon(Icons.place_rounded, size: 15, color: Color(0xFF6B926A)),
                                               const SizedBox(width: 8),
                                               Expanded(
                                                 child: Column(
@@ -11531,7 +11508,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   filled: true,
                                   fillColor: Colors.white,
                                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFFC8019), width: 1.4)),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6B926A), width: 1.4)),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                                 ),
                               ),
@@ -11687,11 +11664,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   children: [
                                     const Text(
                                       '🎉 Outside Area Discount (>₹219)',
-                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF15803D)),
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF6B926A)),
                                     ),
                                     Text(
                                       '-₹$outsideAreaDiscount',
-                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF15803D)),
+                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF6B926A)),
                                     ),
                                   ],
                                 ),
@@ -11741,7 +11718,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text('Total Amount Payable', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
-                                  Text('₹$grandTotal', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFEA580C))),
+                                  Text('₹$grandTotal', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF6B926A))),
                                 ],
                               ),
                               const SizedBox(height: 4),
@@ -11749,7 +11726,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 alignment: Alignment.centerLeft,
                                 child: Text(
                                   'Payment Mode: Cash on Delivery (COD)',
-                                  style: TextStyle(fontSize: 10.5, color: Color(0xFF15803D), fontWeight: FontWeight.w800),
+                                  style: TextStyle(fontSize: 10.5, color: Color(0xFF6B926A), fontWeight: FontWeight.w800),
                                 ),
                               ),
                             ],
@@ -11783,7 +11760,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFC8019),
+                        backgroundColor: const Color(0xFF6B926A),
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -11965,7 +11942,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('No UPI app (GPay / PhonePe / Paytm) found on this device.'),
-              backgroundColor: Colors.orange,
+              backgroundColor: const Color(0xFF6B926A),
             ),
           );
         }
@@ -11974,7 +11951,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Could not open UPI app. Tap "Payment Done" after paying.'),
-              backgroundColor: Colors.orange,
+              backgroundColor: const Color(0xFF6B926A),
             ),
           );
         }
@@ -11994,7 +11971,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 color: const Color(0xFFDCFCE7),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF15803D), size: 22),
+              child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF6B926A), size: 22),
             ),
             const SizedBox(width: 10),
             const Expanded(
@@ -12033,7 +12010,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 children: [
                   Text(
                     '₹$amount',
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF15803D)),
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF6B926A)),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -12255,13 +12232,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
+                color: const Color(0xFFFEFCE8),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFFEDD5)),
+                border: Border.all(color: const Color(0xFFFEF3C7)),
               ),
               child: Column(
                 children: [
-                  const Text('YOUR 4-DIGIT DELIVERY PIN', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFEA580C), letterSpacing: 0.5)),
+                  const Text('YOUR 4-DIGIT DELIVERY PIN', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF6B926A), letterSpacing: 0.5)),
                   const SizedBox(height: 4),
                   Text(
                     pin,
@@ -14086,7 +14063,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('Show Shop Pickup PIN:', style: TextStyle(fontSize: 12, color: Color(0xFF92400E), fontWeight: FontWeight.w800)),
-                        Text(pickupPin, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFEA580C), letterSpacing: 3)),
+                        Text(pickupPin, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF6B926A), letterSpacing: 3)),
                       ],
                     ),
                   ),
@@ -14208,14 +14185,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   Text('Order #${so['orderNumber']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(10)),
-                    child: Text(so['status']?.toString() ?? 'PLACED', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                    decoration: BoxDecoration(color: const Color(0xFFFEFCE8), borderRadius: BorderRadius.circular(10)),
+                    child: Text(so['status']?.toString() ?? 'PLACED', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF6B926A))),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
               Text('Shop: $shopName', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF334155))),
-              Text('Payment: ${so['paymentMethod'] ?? 'Cash on Delivery'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF15803D))),
+              Text('Payment: ${so['paymentMethod'] ?? 'Cash on Delivery'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6B926A))),
               const Divider(height: 20),
               const Text('CUSTOMER DETAILS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF64748B))),
               const SizedBox(height: 4),
@@ -14309,7 +14286,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Collect from User', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
-                  Text('₹${pricing['grandTotal'] ?? 0}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFEA580C))),
+                  Text('₹${pricing['grandTotal'] ?? 0}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF6B926A))),
                 ],
               ),
             ],
@@ -14356,7 +14333,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isSel
-                                ? const Color(0xFF15803D)
+                                ? const Color(0xFF6B926A)
                                 : (paymentError != null ? Colors.redAccent : const Color(0xFFCBD5E1)),
                             width: isSel ? 1.8 : 1.2,
                           ),
@@ -14431,7 +14408,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   );
                 }
               },
-              child: const Text('Bypass PIN', style: TextStyle(color: Color(0xFFEA580C), fontWeight: FontWeight.w800)),
+              child: const Text('Bypass PIN', style: TextStyle(color: Color(0xFF6B926A), fontWeight: FontWeight.w800)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
@@ -15515,13 +15492,13 @@ class _Modern270CallOrderButtonState extends State<Modern270CallOrderButton>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF15803D), Color(0xFF76C457)],
+                        colors: [Color(0xFF6B926A), Color(0xFF76C457)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF15803D).withOpacity(0.45),
+                          color: const Color(0xFF6B926A).withOpacity(0.45),
                           blurRadius: _glowAnimation.value,
                           offset: const Offset(0, 3),
                         ),
@@ -15604,5 +15581,75 @@ class _UpperCaseTextFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     return newValue.copyWith(text: newValue.text.toUpperCase());
+  }
+}
+
+class _BlinkingLiveDot extends StatefulWidget {
+  final bool isActive;
+  final double size;
+
+  const _BlinkingLiveDot({
+    required this.isActive,
+    this.size = 8,
+  });
+
+  @override
+  State<_BlinkingLiveDot> createState() => _BlinkingLiveDotState();
+}
+
+class _BlinkingLiveDotState extends State<_BlinkingLiveDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+    _pulse = CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.isActive) {
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: Color(0xFF94A3B8),
+        ),
+      );
+    }
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, child) {
+        final alpha = 0.45 + (_pulse.value * 0.55);
+        return Container(
+          width: widget.size,
+          height: widget.size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF22C55E).withValues(alpha: alpha),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF4ADE80).withValues(alpha: 0.75 * _pulse.value),
+                blurRadius: 6 + (4 * _pulse.value),
+                spreadRadius: 1.5 * _pulse.value,
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
