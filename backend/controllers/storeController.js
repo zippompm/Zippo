@@ -227,11 +227,14 @@ function checkIsShopOpen(shop) {
 }
 
 // Helper: Ensure every product in a shop object has resolved userPrice (and variant userPrices)
-function enrichShopProductsWithUserPrice(shop) {
+function enrichShopProductsWithUserPrice(shop, { includeDisabled = false } = {}) {
   if (!shop) return shop;
+  const rawProducts = includeDisabled
+    ? (shop.products || [])
+    : (shop.products || []).filter((prod) => !prod.isDisabled);
   return {
     ...shop,
-    products: (shop.products || []).map((prod) => ({
+    products: rawProducts.map((prod) => ({
       ...prod,
       userPrice: resolveUserPrice(prod),
       variants: Array.isArray(prod.variants)
@@ -346,11 +349,14 @@ exports.getShops = async (req, res) => {
   try {
     await syncExpiredSubscriptions();
     await syncStationeryCatalogIfNeeded();
-    const { category, search } = req.query;
-    const cacheKey = `store_shops_${category || 'all'}_${(search || '').trim().toLowerCase()}`;
+    const { category, search, includeDisabled } = req.query;
+    const showDisabled = includeDisabled === 'true';
+    const cacheKey = `store_shops_${category || 'all'}_${(search || '').trim().toLowerCase()}${showDisabled ? '_incDis' : ''}`;
 
     // 1. High-Concurrency Cache Check
-    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    if (!showDisabled) {
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    }
     const cachedResponse = cacheManager.get(cacheKey);
     if (cachedResponse) {
       res.set('X-Cache', 'HIT');
@@ -358,7 +364,7 @@ exports.getShops = async (req, res) => {
     }
 
     // 2. Query MongoDB on Cache Miss
-    const filter = {};
+    const filter = showDisabled ? {} : { isDisabled: { $ne: true } };
     if (category && category !== 'All') {
       filter.category = category;
     }
@@ -378,7 +384,7 @@ exports.getShops = async (req, res) => {
 
     // Attach computed live isOpenNow & userPrice
     const enrichedShops = shops.map((shop) => ({
-      ...enrichShopProductsWithUserPrice(shop),
+      ...enrichShopProductsWithUserPrice(shop, { includeDisabled: showDisabled }),
       isOpenNow: checkIsShopOpen(shop),
     }));
 
@@ -403,7 +409,8 @@ exports.getShops = async (req, res) => {
 exports.getShopById = async (req, res) => {
   try {
     const { shopId } = req.params;
-    const cacheKey = `store_shop_single_${shopId}`;
+    const showDisabled = req.query.includeDisabled === 'true';
+    const cacheKey = `store_shop_single_${shopId}${showDisabled ? '_incDis' : ''}`;
 
     const cached = cacheManager.get(cacheKey);
     if (cached) {
@@ -417,11 +424,11 @@ exports.getShopById = async (req, res) => {
       .select('-password')
       .lean();
 
-    if (!shop) {
+    if (!shop || (!showDisabled && shop.isDisabled)) {
       return res.status(404).json({ success: false, message: 'Shop not found' });
     }
 
-    const enrichedShop = enrichShopProductsWithUserPrice(shop);
+    const enrichedShop = enrichShopProductsWithUserPrice(shop, { includeDisabled: showDisabled });
     enrichedShop.isOpenNow = checkIsShopOpen(shop);
 
     // Group products by sub-category
@@ -604,7 +611,7 @@ exports.updateProductPrice = async (req, res) => {
 exports.updateProduct = async (req, res) => {
   try {
     const { shopId, productId } = req.params;
-    const { name, price, userPrice, desc, imgUrl, unitLabel, inStock, subCategory } = req.body;
+    const { name, price, userPrice, desc, imgUrl, unitLabel, inStock, isDisabled, subCategory } = req.body;
 
     const setObj = {};
     if (name !== undefined) setObj['products.$.name'] = name;
@@ -621,6 +628,7 @@ exports.updateProduct = async (req, res) => {
     if (unitLabel !== undefined) setObj['products.$.unitLabel'] = unitLabel;
     if (subCategory !== undefined) setObj['products.$.subCategory'] = subCategory;
     if (inStock !== undefined) setObj['products.$.inStock'] = Boolean(inStock);
+    if (isDisabled !== undefined) setObj['products.$.isDisabled'] = Boolean(isDisabled);
 
     const shop = await StoreShop.findOneAndUpdate(
       {

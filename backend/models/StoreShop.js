@@ -56,6 +56,10 @@ const storeProductSchema = new mongoose.Schema({
     type: Boolean,
     default: true,
   },
+  isDisabled: {
+    type: Boolean,
+    default: false,
+  },
   availableAfter: {
     type: String,
     default: '', // Optional 24-hr HH:mm (e.g. '10:30' for Puffs, '14:30' for Rolls)
@@ -155,6 +159,11 @@ const storeShopSchema = new mongoose.Schema(
     isManuallyClosed: {
       type: Boolean,
       default: false,
+    },
+    isDisabled: {
+      type: Boolean,
+      default: false,
+      index: true,
     },
     priority: {
       type: Number,

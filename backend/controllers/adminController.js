@@ -467,7 +467,7 @@ exports.getAdminAnalytics = async (req, res) => {
     ).catch(() => {});
 
     const [shops, storeOrders, legacyOrders, riders] = await Promise.all([
-      StoreShop.find({}).select('shopId name category area openTime closeTime isManuallyClosed priority subscriptionPlan subscriptionStartDate subscriptionExpiresAt offerPushQuota offerPushUsed').lean(),
+      StoreShop.find({}).select('shopId name category area openTime closeTime isManuallyClosed isDisabled priority subscriptionPlan subscriptionStartDate subscriptionExpiresAt offerPushQuota offerPushUsed').lean(),
       StoreOrder.find(dateQuery).sort({ createdAt: -1 }).lean(),
       Order.find(dateQuery).populate('assignedRider', 'name phone isOnline').sort({ createdAt: -1 }).lean(),
       Rider.find({}).select('name phone password isOnline isTemporarilyStopped totalDeliveries todayOrders totalEarnings').sort({ isOnline: -1, totalDeliveries: -1 }).lean(),
@@ -484,6 +484,7 @@ exports.getAdminAnalytics = async (req, res) => {
         category: s.category || 'Other',
         area: s.area || 'Melapalayam',
         isManuallyClosed: !!s.isManuallyClosed,
+        isDisabled: !!s.isDisabled,
         priority: s.priority ?? 999,
         subscriptionPlan: s.subscriptionPlan || 'NONE',
         subscriptionExpiresAt: s.subscriptionExpiresAt || null,
@@ -839,6 +840,7 @@ exports.updateShopDetailsAdmin = async (req, res) => {
       'badge',
       'password',
       'isManuallyClosed',
+      'isDisabled',
       'priority',
       'subscriptionPlan',
       'subscriptionExpiresAt',
@@ -851,7 +853,7 @@ exports.updateShopDetailsAdmin = async (req, res) => {
       if (req.body[key] !== undefined) {
         if (key === 'priority' || key === 'offerPushQuota' || key === 'offerPushUsed') {
           updates[key] = Number(req.body[key]);
-        } else if (key === 'isManuallyClosed') {
+        } else if (key === 'isManuallyClosed' || key === 'isDisabled') {
           updates[key] = Boolean(req.body[key]);
         } else if (key === 'subscriptionExpiresAt') {
           updates[key] = req.body[key] ? new Date(req.body[key]) : null;

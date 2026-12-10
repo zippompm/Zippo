@@ -2400,9 +2400,10 @@
           else if (s.orderCount > 0) tierBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Active</span>';
 
           const isStopped = !!s.isManuallyClosed;
+          const isDisabled = !!s.isDisabled;
 
           htmlParts.push(`
-            <tr class="hover:bg-slate-50 ${isStopped ? 'bg-rose-50/40' : ''}">
+            <tr class="hover:bg-slate-50 ${isDisabled ? 'bg-slate-100/80 opacity-75' : (isStopped ? 'bg-rose-50/40' : '')}">
               <td class="py-2.5 px-2 font-bold text-slate-400">${rowIdx}</td>
               <td class="py-2.5 px-2">
                 ${formatShopNameHtml(s.shopName)}
@@ -2421,6 +2422,9 @@
               <td class="py-2.5 px-2 text-center whitespace-nowrap">
                 <button onclick="toggleShopStop('${s.shopId}', ${!isStopped})" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${isStopped ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'}">
                   ${isStopped ? '⏸ PAUSED' : '▶ ACTIVE'}
+                </button>
+                <button onclick="toggleShopDisabled('${s.shopId}', ${!isDisabled})" class="ml-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold ${isDisabled ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}" title="Hide/Show shop on customer app">
+                  ${isDisabled ? '🚫 DISABLED' : '👁 Visible'}
                 </button>
               </td>
             </tr>
@@ -2689,7 +2693,7 @@
 
     async function openProductsModal(shopId) {
       activeProductsShopId = shopId;
-      const res = await fetch(`${getApiBase()}/store/shops/${shopId}`).then(r => r.json()).catch(() => null);
+      const res = await fetch(`${getApiBase()}/store/shops/${shopId}?includeDisabled=true`).then(r => r.json()).catch(() => null);
       const shop = res?.shop || rawShopsCache.find(s => s.shopId === shopId);
       if (!shop) return showToast('Could not load shop products', true);
 
@@ -2812,12 +2816,51 @@
             <button onclick="toggleProductStock('${shop.shopId}', '${p.id}', ${!p.inStock})" class="px-2.5 py-1 rounded-lg font-bold ${p.inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
               ${p.inStock ? 'In Stock' : 'Out of Stock'}
             </button>
+            <button onclick="toggleProductDisabled('${shop.shopId}', '${p.id}', ${!p.isDisabled})" class="px-2.5 py-1 rounded-lg font-bold ${p.isDisabled ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}" title="Hide/Show item on customer app">
+              ${p.isDisabled ? '🚫 Disabled' : '👁 Enabled'}
+            </button>
             <button onclick="deleteProductAdmin('${shop.shopId}', '${p.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">🗑</button>
           </div>
           ${variantsHtml}
         </div>
       `;
       }).join('');
+    }
+
+    async function toggleShopDisabled(shopId, isDisabled) {
+      try {
+        const res = await fetch(`${getApiBase()}/admin/shops/${shopId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isDisabled }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        showToast(isDisabled ? 'Shop hidden from user app' : 'Shop visible on user app');
+        await loadAnalytics();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function toggleProductDisabled(shopId, productId, isDisabled) {
+      try {
+        const res = await fetch(`${getApiBase()}/store/shops/${shopId}/products/${productId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isDisabled }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        if (activeProductsShopObj && Array.isArray(activeProductsShopObj.products)) {
+          const item = activeProductsShopObj.products.find(x => x.id === productId);
+          if (item) item.isDisabled = isDisabled;
+          filterProductsModalList();
+        }
+        showToast(isDisabled ? 'Product hidden from user app' : 'Product visible on user app');
+      } catch (err) {
+        showToast(err.message, true);
+      }
     }
 
     async function saveProductPrice(shopId, productId) {
