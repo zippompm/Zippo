@@ -124,6 +124,10 @@ const storeShopSchema = new mongoose.Schema(
       type: String,
       default: '+91 98421 11200',
     },
+    secondaryPhone: {
+      type: String,
+      default: '',
+    },
     openTime: {
       type: String,
       default: '08:00', // 24-hr format HH:mm

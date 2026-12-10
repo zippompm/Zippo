@@ -1516,7 +1516,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                               size: 12, color: Color(0xFF64748B)),
                           const SizedBox(width: 4),
                           Text(
-                            'Hours: ${_shop.openTime} – ${_shop.closeTime}',
+                            'Hours: ${StoreShopItem.format12Hr(_shop.openTime)} – ${StoreShopItem.format12Hr(_shop.closeTime)}',
                             style: const TextStyle(
                                 fontSize: 10, color: Color(0xFF64748B)),
                           ),

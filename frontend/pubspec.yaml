@@ -1,7 +1,7 @@
 name: melapalayam_express
 description: "Hyper-local errand, delivery, and pickup-and-drop service for Melapalayam"
 publish_to: "none"
-version: 1.0.0+7
+version: 1.0.0+8
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -30,4 +30,3 @@ flutter:
     - assets/logo.png
     - assets/download_qr.png
     - assets/ZIPPO_QR.png
-    - assets/shops/

@@ -76,7 +76,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String? _shopSelectedSubCategory; // null = show all; subcategory for partner shops
   List<ShopOffer> _activeOffers = [];
   ShopOffer? _activeOpenedOffer;
+  List<String> _disabledCategories = ['Grocery'];
   String _storeSearchQuery = '';
+
+  bool _isCategoryDisabled(String category) {
+    final clean = category.trim().toLowerCase();
+    return _disabledCategories.any((c) => c.trim().toLowerCase() == clean);
+  }
   String _activeBottomNavTab = 'delivery'; // 'delivery' | 'history' | 'pickup'
   bool _isBottomNavVisible = true;
   double? _storeDropLat;
@@ -288,6 +294,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 _lateNightExtraFee = (ds['lateNightExtraFee'] as num?)?.toInt() ?? 10;
                 _standardDeliveryFee = (ds['standardDeliveryFee'] as num?)?.toInt() ?? 24;
                 _below100DeliveryFee = (ds['below100DeliveryFee'] as num?)?.toInt() ?? 34;
+                if (ds['disabledCategories'] is List) {
+                  _disabledCategories = (ds['disabledCategories'] as List).map((e) => e.toString()).toList();
+                }
               }
             });
 
@@ -5324,7 +5333,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             border: Border.all(color: isOpen ? const Color(0xFF22C55E) : const Color(0xFFEF4444)),
                           ),
                           child: Text(
-                            isOpen ? '● OPEN NOW' : '● CLOSED (Opens ${shop.openTime})',
+                            isOpen ? '● OPEN NOW' : '● CLOSED (Opens ${StoreShopItem.format12Hr(shop.openTime)})',
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
@@ -5421,7 +5430,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  shop.hours.isNotEmpty ? shop.hours : '${shop.openTime} – ${shop.closeTime}',
+                  shop.formattedHours,
                   style: const TextStyle(fontSize: 11, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w600),
                 ),
               ),
@@ -5437,26 +5446,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  // Compact Customer Header Strip (Shown when scrolling — clean white bar with location & live active riders)
+  // Compact Customer Header Strip (Normal seamless location & active riders row when scrolled)
   Widget _buildCompactCustomerHeader() {
     final locText = _buyDropCtrl.text.trim().isNotEmpty
         ? _buyDropCtrl.text.trim()
         : (_isAutoLocating ? 'Detecting location...' : 'Melapalayam, Tirunelveli');
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 10),
+      color: const Color(0xFFF8FAFC),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -8174,11 +8171,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             itemBuilder: (ctx, idx) {
               final cat = categories[idx];
               final id = cat['id'] as String;
+              final isDisabled = _isCategoryDisabled(id);
               final isSelected = (_storeSelectedCategory == id) ||
                   (id == 'All' && _storeSelectedCategory == null);
 
               return GestureDetector(
                 onTap: () {
+                  if (isDisabled) {
+                    setState(() {
+                      _storeSelectedCategory = id;
+                      _storeSelectedShopId = null;
+                    });
+                    return;
+                  }
                   setState(() {
                     if (id == 'Fresh Meat') {
                       _storeSelectedCategory = 'Fresh Meat';
@@ -8210,34 +8215,58 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        border: Border.all(
-                          color: isSelected
-                              ? const Color(0xFF6B926A)
-                              : const Color(0xFFE2E8F0),
-                          width: isSelected ? 2.5 : 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: isSelected
-                                ? const Color(0xFF6B926A).withOpacity(0.25)
-                                : Colors.black.withOpacity(0.04),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
+                    Opacity(
+                      opacity: isDisabled ? 0.45 : 1.0,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFF6B926A)
+                                    : const Color(0xFFE2E8F0),
+                                width: isSelected ? 2.5 : 1.2,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: isSelected
+                                      ? const Color(0xFF6B926A).withOpacity(0.25)
+                                      : Colors.black.withOpacity(0.04),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: ClipOval(
+                              child: _buildSmartImage(
+                                cat['imgUrl'] as String,
+                                fit: BoxFit.cover,
+                                fallback: Container(color: const Color(0xFF0F172A)),
+                              ),
+                            ),
                           ),
+                          if (isDisabled)
+                            Positioned(
+                              bottom: -3,
+                              right: -4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0F172A),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'Soon',
+                                  style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Colors.white),
+                                ),
+                              ),
+                            ),
                         ],
-                      ),
-                      child: ClipOval(
-                        child: _buildSmartImage(
-                          cat['imgUrl'] as String,
-                          fit: BoxFit.cover,
-                          fallback: Container(color: const Color(0xFF0F172A)),
-                        ),
                       ),
                     ),
                     const SizedBox(height: 5),
@@ -8427,8 +8456,45 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
         const SizedBox(height: 12),
 
-        // Shop Cards Feed (AJ Cool Bar first, Lazzy Cafe second)
-        if (filteredShops.isEmpty)
+        // Shop Cards Feed (or Coming Soon banner when category is disabled)
+        if (_storeSelectedCategory != null && _isCategoryDisabled(_storeSelectedCategory!))
+          Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFEF3C7),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.hourglass_top_rounded, size: 34, color: Color(0xFFD97706)),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${_storeSelectedCategory!} — Coming Soon!',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'We are onboarding partner stores in this category. It will be live shortly!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => setState(() => _storeSelectedCategory = null),
+                  child: const Text('Browse Other Categories', style: TextStyle(color: Color(0xFF6B926A), fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+          )
+        else if (filteredShops.isEmpty)
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -8622,6 +8688,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   void _openShopFromCard(StoreShopItem shop) {
+    if (_isCategoryDisabled(shop.category)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${shop.category} is Coming Soon!'),
+          backgroundColor: const Color(0xFF0F172A),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     setState(() {
       _activeOpenedOffer = null;
       if (shop.shopId == 'common-fresh-meat') {
@@ -9407,7 +9483,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   const SizedBox(width: 4),
                                 ],
                                 Text(
-                                  isOpen ? 'Open Now' : 'Closed (Opens ${shop.openTime})',
+                                  isOpen ? 'Open Now' : 'Closed (Opens ${StoreShopItem.format12Hr(shop.openTime)})',
                                   style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
                                 ),
                               ],
@@ -9449,7 +9525,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             children: [
                               const Icon(Icons.access_time_rounded, size: 13, color: Color(0xFF64748B)),
                               const SizedBox(width: 4),
-                              Text(shop.hours.isNotEmpty ? shop.hours : '${shop.openTime} – ${shop.closeTime}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                              Text(shop.formattedHours, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
                             ],
                           ),
                         ],
@@ -9549,7 +9625,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       child: Text(
                         shop.isClosedForFridayPrayer
                             ? 'Closed for Friday Prayer (12:00 PM – 2:30 PM)'
-                            : 'Shop Currently Closed • Opens at ${shop.openTime}',
+                            : 'Shop Currently Closed • Opens at ${StoreShopItem.format12Hr(shop.openTime)}',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFBE123C)),
                       ),
                     ),
@@ -9922,6 +9998,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: const Text('Out of Stock', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+                                    )
+                                  else if (shop.subCategoryTimings.isNotEmpty && !shop.isSubCategoryOpen(prod.subCategory))
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF3C7),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFFFDE68A)),
+                                      ),
+                                      child: Text(
+                                        'Opens ${shop.subCategoryHoursLabel(prod.subCategory)}',
+                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFB45309)),
+                                      ),
                                     )
                                   else if (!prod.isAvailableNow)
                                     Container(

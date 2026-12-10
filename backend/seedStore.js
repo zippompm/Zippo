@@ -261,7 +261,7 @@ const shopsData = [
     "baseFee": 30,
     "rating": "5.0",
     "fallbackColor": "#EA580C",
-    "coverUrl": "assets/shops/seenilala.png",
+    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909773/zippo-store/Shops/seenilala.jpg",
     "subCategories": [
       "Halwa Special",
       "Traditional Sweets",
@@ -1655,7 +1655,7 @@ const shopsData = [
     "baseFee": 30,
     "rating": "4.8",
     "fallbackColor": "#C2410C",
-    "coverUrl": "assets/shops/mohideen_store.png",
+    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909772/zippo-store/Shops/mohideen_store.jpg",
     "subCategories": [
       "Halwa Special",
       "Traditional Sweets",
@@ -3698,7 +3698,7 @@ const shopsData = [
     "baseFee": 30,
     "rating": "4.9",
     "fallbackColor": "#E11D48",
-    "coverUrl": "assets/shops/aj_cool_bar.png",
+    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909772/zippo-store/Shops/aj_cool_bar.jpg",
     "subCategories": [
       "Flavour Jarjah's",
       "Thick Milkshakes",
@@ -4911,7 +4911,7 @@ const shopsData = [
     "baseFee": 30,
     "rating": "4.8",
     "fallbackColor": "#BE123C",
-    "coverUrl": "assets/shops/al_saudia.png",
+    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909773/zippo-store/Shops/al_saudia.jpg",
     "subCategories": [
       "Sharjah Shakes",
       "Thick Milkshakes",
@@ -9339,17 +9339,18 @@ const shopsData = [
     "badge": "HT",
     "area": "Clock Tower",
     "landmark": "Main Road, Near Clock Tower",
-    "phone": "+91 98421 11209",
-    "openTime": "11:30",
-    "closeTime": "23:00",
-    "hours": "11:30 AM – 11:00 PM",
+    "phone": "+91 99446 64426",
+    "openTime": "11:45",
+    "closeTime": "23:30",
+    "hours": "11:45 AM – 3:00 PM & 6:00 PM – 11:30 PM",
     "distanceKm": 0.7,
     "deliveryTime": "15 mins",
     "baseFee": 30,
     "rating": "4.8",
     "fallbackColor": "#DC2626",
-    "coverUrl": "assets/shops/hotel_taj.jpg",
+    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909774/zippo-store/Shops/hotel_taj.jpg",
     "subCategories": [
+      "Afternoon Special",
       "Parotta & Breads",
       "Dosa & Tiffin",
       "Fried Rice & Noodles",
@@ -9358,6 +9359,76 @@ const shopsData = [
       "Egg Specials"
     ],
     "products": [
+      {
+        "id": "taj-aft-1",
+        "name": "Ghee Rice (நெய் சோறு)",
+        "subCategory": "Afternoon Special",
+        "desc": "Fragrant basmati/seeraga samba ghee rice served hot for lunch.",
+        "unitLabel": "1 Plate",
+        "price": 50,
+        "userPrice": 65,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909777/zippo-store/Missing_Items_Pack/Biryani_and_Rice/ghee_rice.jpg"
+      },
+      {
+        "id": "taj-aft-2",
+        "name": "Chicken Varuval (சிக்கன் வறுவல்)",
+        "subCategory": "Afternoon Special",
+        "desc": "Spicy pepper-roasted chicken varuval cooked fresh for afternoon meals.",
+        "unitLabel": "1 Plate",
+        "price": 60,
+        "userPrice": 70,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909778/zippo-store/Missing_Items_Pack/Varuval_and_Chapse/chicken_varuval.jpg"
+      },
+      {
+        "id": "taj-aft-3",
+        "name": "Beef Varuval (பீப் வறுவல்)",
+        "subCategory": "Afternoon Special",
+        "desc": "Traditional Melapalayam style spicy beef varuval.",
+        "unitLabel": "1 Plate",
+        "price": 60,
+        "userPrice": 70,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909779/zippo-store/Missing_Items_Pack/Varuval_and_Chapse/beef_varuval.jpg"
+      },
+      {
+        "id": "taj-aft-4",
+        "name": "Chicken Chapse (சிக்கன் சாப்ஸ்)",
+        "subCategory": "Afternoon Special",
+        "desc": "Rich masala chicken chapse gravy perfect with ghee rice.",
+        "unitLabel": "1 Plate",
+        "price": 70,
+        "userPrice": 80,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909779/zippo-store/Missing_Items_Pack/Varuval_and_Chapse/chicken_chapse.jpg"
+      },
+      {
+        "id": "taj-aft-5",
+        "name": "Beef Chapse (பீப் சாப்ஸ்)",
+        "subCategory": "Afternoon Special",
+        "desc": "Slow-cooked tender beef chapse masala.",
+        "unitLabel": "1 Plate",
+        "price": 70,
+        "userPrice": 80,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909779/zippo-store/Missing_Items_Pack/Varuval_and_Chapse/beef_chapse.jpg"
+      },
       {
         "id": "taj-par-1",
         "name": "Plain Parotta (பரோட்டா)",
@@ -9759,7 +9830,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540079/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/chicken_biryani.jpg"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909776/zippo-store/Missing_Items_Pack/Biryani_and_Rice/chicken_biriyani.jpg"
       },
       {
         "id": "taj-fr-6",
@@ -10021,7 +10092,38 @@ const shopsData = [
         "fallbackColor": "#DC2626",
         "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540076/zippo-store/Hotel_Menu/Egg_Specials/kalakki.jpg"
       }
-    ]
+    ],
+    "secondaryPhone": "+91 96297 60929",
+    "subCategoryTimings": {
+      "Afternoon Special": {
+        "openTime": "11:45",
+        "closeTime": "15:00"
+      },
+      "Parotta & Breads": {
+        "openTime": "18:00",
+        "closeTime": "23:30"
+      },
+      "Dosa & Tiffin": {
+        "openTime": "18:00",
+        "closeTime": "23:30"
+      },
+      "Fried Rice & Noodles": {
+        "openTime": "18:00",
+        "closeTime": "23:30"
+      },
+      "Gravies & Curries": {
+        "openTime": "18:00",
+        "closeTime": "23:30"
+      },
+      "Starters & Grill": {
+        "openTime": "18:00",
+        "closeTime": "23:30"
+      },
+      "Egg Specials": {
+        "openTime": "18:00",
+        "closeTime": "23:30"
+      }
+    }
   },
   {
     "shopId": "hotel-arrahuman",
@@ -10058,7 +10160,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B91C1C",
-        "imgUrl": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909777/zippo-store/Missing_Items_Pack/Biryani_and_Rice/mutton_biriyani.jpg"
       },
       {
         "id": "p-rah-2",
@@ -10438,7 +10540,7 @@ const shopsData = [
         "unitLabel": "1 Plate (750g)",
         "price": 140,
         "inStock": true,
-        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540079/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/chicken_biryani.jpg"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909776/zippo-store/Missing_Items_Pack/Biryani_and_Rice/chicken_biriyani.jpg"
       },
       {
         "id": "rk-fr-6",
@@ -11314,7 +11416,7 @@ const shopsData = [
         "weightSplit": false,
         "isHeavy": false,
         "inStock": true,
-        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795526806/zippo-store/Stationery/Pen_and_Pencil/wooden_pencils.jpg"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909776/zippo-store/Missing_Items_Pack/Stationery/lead_pencil.jpg"
       },
       {
         "id": "stat-pen-6",

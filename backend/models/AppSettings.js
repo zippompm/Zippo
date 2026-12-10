@@ -52,6 +52,10 @@ const appSettingsSchema = new mongoose.Schema(
       default: 10,
       min: 1,
     },
+    disabledCategories: {
+      type: [String],
+      default: ['Grocery'],
+    },
     distanceSlabs: {
       type: [
         {
@@ -91,6 +95,7 @@ appSettingsSchema.statics.getGlobal = async function () {
       totalMinutes: doc.delayThresholds?.totalMinutes ?? 60,
     },
     maxServiceRadiusKm: doc.maxServiceRadiusKm ?? 10,
+    disabledCategories: Array.isArray(doc.disabledCategories) ? doc.disabledCategories : ['Grocery'],
     distanceSlabs:
       Array.isArray(doc.distanceSlabs) && doc.distanceSlabs.length > 0
         ? doc.distanceSlabs

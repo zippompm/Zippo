@@ -1019,6 +1019,7 @@ exports.updateAppSettingsAdmin = async (req, res) => {
       below100DeliveryFee,
       maxActiveOrdersPerRider,
       delayThresholds,
+      disabledCategories,
     } = req.body;
     const updates = {};
     if (rainMode !== undefined) updates.rainMode = Boolean(rainMode);
@@ -1030,6 +1031,9 @@ exports.updateAppSettingsAdmin = async (req, res) => {
     if (below100DeliveryFee !== undefined && !isNaN(below100DeliveryFee)) updates.below100DeliveryFee = Number(below100DeliveryFee);
     if (maxActiveOrdersPerRider !== undefined && !isNaN(maxActiveOrdersPerRider)) {
       updates.maxActiveOrdersPerRider = Math.max(1, Math.min(20, Number(maxActiveOrdersPerRider)));
+    }
+    if (Array.isArray(disabledCategories)) {
+      updates.disabledCategories = disabledCategories.map((c) => String(c).trim()).filter(Boolean);
     }
     if (delayThresholds && typeof delayThresholds === 'object') {
       if (delayThresholds.waitingMinutes !== undefined && !isNaN(delayThresholds.waitingMinutes)) {

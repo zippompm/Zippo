@@ -114,6 +114,24 @@ connectDB().then(async () => {
       }
       console.log(`[Auto-Seed] ✅ Migrated ${legacyPwdShops.length} shops to category-based passwords.`);
     }
+
+    // Sync Hotel Taj split timings/afternoon menu & 5 Cloudinary shop covers
+    const liveTaj = await StoreShop.findOne({ shopId: 'hotel-taj' }).select('phone openTime coverUrl').lean();
+    if (liveTaj && (liveTaj.openTime !== '11:45' || !String(liveTaj.coverUrl || '').includes('cloudinary'))) {
+      const tajSeed = allSeedShops.find((s) => s.shopId === 'hotel-taj');
+      if (tajSeed) {
+        await StoreShop.findOneAndUpdate({ shopId: 'hotel-taj' }, { $set: tajSeed }, { upsert: true });
+        console.log('[Auto-Seed] ✅ Synced Hotel Taj split timings, contacts & afternoon menu.');
+      }
+    }
+    for (const sid of ['juice-aj', 'juice-alsaudia', 'bakery-mohideen', 'bakery-seenilala']) {
+      const liveShop = await StoreShop.findOne({ shopId: sid }).select('coverUrl').lean();
+      const seedShop = allSeedShops.find((s) => s.shopId === sid);
+      if (liveShop && seedShop && liveShop.coverUrl !== seedShop.coverUrl) {
+        await StoreShop.updateOne({ shopId: sid }, { $set: { coverUrl: seedShop.coverUrl } });
+      }
+    }
+    cacheManager.delPrefix('store_shop');
   } catch (err) {
     console.error('[Auto-Seed Error]:', err.message);
   }

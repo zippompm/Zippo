@@ -70,7 +70,7 @@ class StoreProduct {
 
   String get availableAfterLabel {
     if (availableAfter.isEmpty) return '';
-    return 'after ${StoreShopItem._format12Hr(availableAfter)}';
+    return 'after ${StoreShopItem.format12Hr(availableAfter)}';
   }
 
   factory StoreProduct.fromJson(Map<String, dynamic> json) {
@@ -254,13 +254,18 @@ class StoreShopItem {
     return h * 60 + m;
   }
 
-  static String _format12Hr(String hhmm) {
+  static String format12Hr(String hhmm) {
     final mins = _parseTimeMinutes(hhmm);
     final h24 = (mins ~/ 60) % 24;
     final m = mins % 60;
     final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
     final ampm = h24 >= 12 ? 'PM' : 'AM';
     return '$h12:${m.toString().padLeft(2, '0')} $ampm';
+  }
+
+  String get formattedHours {
+    if (hours.isNotEmpty) return hours;
+    return '${format12Hr(openTime)} – ${format12Hr(closeTime)}';
   }
 
   bool isSubCategoryOpen(String subCat) {
@@ -283,7 +288,7 @@ class StoreShopItem {
     final entry = subCategoryTimings[subCat];
     final o = entry?['openTime'] ?? openTime;
     final c = entry?['closeTime'] ?? closeTime;
-    return '${_format12Hr(o)} – ${_format12Hr(c)}';
+    return '${format12Hr(o)} – ${format12Hr(c)}';
   }
 
   factory StoreShopItem.fromJson(Map<String, dynamic> json) {
@@ -600,7 +605,7 @@ class StoreV2Data {
       hours: '07:00 AM – 10:30 PM',
       distanceKm: 0.9,
       rating: '5.0',
-      coverUrl: 'assets/shops/seenilala.png',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1796909773/zippo-store/Shops/seenilala.jpg',
       subCategories: const [
         'Halwa Special',
         'Traditional Sweets',
@@ -1287,7 +1292,7 @@ class StoreV2Data {
       hours: '07:00 AM – 10:30 PM',
       distanceKm: 1.4,
       rating: '4.8',
-      coverUrl: 'assets/shops/mohideen_store.png',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1796909772/zippo-store/Shops/mohideen_store.jpg',
       subCategories: const [
         'Halwa Special',
         'Traditional Sweets',
@@ -2002,7 +2007,7 @@ class StoreV2Data {
       hours: '10:00 AM – 11:00 PM',
       distanceKm: 0.8,
       rating: '4.9',
-      coverUrl: 'assets/shops/aj_cool_bar.png',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1796909772/zippo-store/Shops/aj_cool_bar.jpg',
       subCategories: const [
         "Flavour Jarjah's",
         'Thick Milkshakes',
@@ -3281,7 +3286,7 @@ class StoreV2Data {
       hours: '10:00 AM – 11:00 PM',
       distanceKm: 1.1,
       rating: '4.8',
-      coverUrl: 'assets/shops/al_saudia.png',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1796909773/zippo-store/Shops/al_saudia.jpg',
       subCategories: [
         'Sharjah Shakes',
         'Thick Milkshakes',
@@ -4036,7 +4041,7 @@ class StoreV2Data {
       hours: '11:30 AM – 11:00 PM',
       distanceKm: 0.7,
       rating: '4.8',
-      coverUrl: 'assets/shops/hotel_taj.jpg',
+      coverUrl: 'https://res.cloudinary.com/pyinpnev/image/upload/v1796909774/zippo-store/Shops/hotel_taj.jpg',
       subCategories: const [
         'Parotta & Breads',
         'Dosa & Tiffin',

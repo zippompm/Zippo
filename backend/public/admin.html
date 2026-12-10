@@ -510,6 +510,7 @@
               placeholder="Search store name or category..."
               class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold w-64 focus:outline-none focus:ring-2 focus:ring-orange-500" />
           </div>
+          <div id="categoryTempStopBar" class="mb-4 p-3 rounded-2xl bg-slate-50 border border-slate-200"></div>
           <div id="shopCategoryPills" class="flex flex-wrap gap-1.5 mb-4"></div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
@@ -2363,6 +2364,7 @@
       const allShops = analyticsData.shopPerformance || [];
       const pillsEl = document.getElementById('shopCategoryPills');
       if (pillsEl) pillsEl.innerHTML = renderCategoryPillsHtml(allShops, selectedShopCategory, 'setShopCategoryFilter');
+      renderCategoryTempStopBar();
 
       const q = (document.getElementById('shopSearchInput').value || '').trim().toLowerCase();
       const filtered = allShops
@@ -2402,7 +2404,10 @@
           htmlParts.push(`
             <tr class="hover:bg-slate-50 ${isStopped ? 'bg-rose-50/40' : ''}">
               <td class="py-2.5 px-2 font-bold text-slate-400">${rowIdx}</td>
-              <td class="py-2.5 px-2">${formatShopNameHtml(s.shopName)}</td>
+              <td class="py-2.5 px-2">
+                ${formatShopNameHtml(s.shopName)}
+                <div class="text-[10px] text-slate-400 font-semibold mt-0.5">⏰ ${s.hours || (format12Hr(s.openTime) + ' – ' + format12Hr(s.closeTime))}</div>
+              </td>
               <td class="py-2.5 px-2 text-slate-500">${s.area}</td>
               <td class="py-2.5 px-2 text-center whitespace-nowrap">
                 <button onclick="openEditShopModal('${s.shopId}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">✎ Edit Shop</button>
@@ -2492,7 +2497,10 @@
 
           parts.push(`
             <tr class="hover:bg-slate-50">
-              <td class="py-2.5 px-2">${formatShopNameHtml(s.shopName)}</td>
+              <td class="py-2.5 px-2">
+                ${formatShopNameHtml(s.shopName)}
+                <div class="text-[10px] text-slate-400 font-semibold mt-0.5">⏰ ${s.hours || (format12Hr(s.openTime) + ' – ' + format12Hr(s.closeTime))}</div>
+              </td>
               <td class="py-2.5 px-2 text-slate-600 font-semibold">${s.category}</td>
               <td class="py-2.5 px-2 text-center whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
@@ -4412,6 +4420,67 @@
         `;
       }).join('');
     }
+    function format12Hr(hhmm) {
+      if (!hhmm || typeof hhmm !== 'string') return '';
+      if (/am|pm/i.test(hhmm)) return hhmm;
+      const parts = hhmm.trim().split(':');
+      let h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1] || '0', 10);
+      if (Number.isNaN(h)) return hhmm;
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 === 0 ? 12 : h % 12;
+      return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+
+    function renderCategoryTempStopBar() {
+      const bar = document.getElementById('categoryTempStopBar');
+      if (!bar) return;
+      const allCats = Array.from(new Set([
+        'Grocery',
+        ...(analyticsData.shopPerformance || []).map(s => s.category).filter(Boolean),
+      ])).sort();
+      const disabled = Array.isArray(analyticsData.appSettings?.disabledCategories)
+        ? analyticsData.appSettings.disabledCategories
+        : ['Grocery'];
+      bar.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="text-[11px] font-extrabold text-slate-700">⏸ Category Temp Stop (Coming Soon in User App)</div>
+          <div class="text-[10px] text-slate-500 font-semibold">Click any category to disable/enable ordering</div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${allCats.map(cat => {
+            const isStopped = disabled.includes(cat);
+            return `<button type="button" onclick="toggleCategoryTempStop('${cat}')"
+              class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition ${isStopped ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              ${isStopped ? '⏸ ' + cat + ' (Coming Soon)' : '● ' + cat}
+            </button>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function toggleCategoryTempStop(cat) {
+      const cur = Array.isArray(analyticsData.appSettings?.disabledCategories)
+        ? [...analyticsData.appSettings.disabledCategories]
+        : ['Grocery'];
+      const idx = cur.indexOf(cat);
+      if (idx === -1) cur.push(cat);
+      else cur.splice(idx, 1);
+      try {
+        const res = await fetch(`${getApiBase()}/admin/settings`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ disabledCategories: cur }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        analyticsData.appSettings = data.settings || { ...(analyticsData.appSettings || {}), disabledCategories: cur };
+        renderCategoryTempStopBar();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
     // ==================== PASSWORD MANAGEMENT ====================
     let passwordsShopsCache = [];
     let passwordsRidersCache = [];
