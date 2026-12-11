@@ -630,12 +630,17 @@ exports.updateProduct = async (req, res) => {
     if (inStock !== undefined) setObj['products.$.inStock'] = Boolean(inStock);
     if (isDisabled !== undefined) setObj['products.$.isDisabled'] = Boolean(isDisabled);
 
+    const updateDoc = { $set: setObj };
+    if (subCategory !== undefined && String(subCategory).trim()) {
+      updateDoc.$addToSet = { subCategories: String(subCategory).trim() };
+    }
+
     const shop = await StoreShop.findOneAndUpdate(
       {
         $or: [{ shopId }, { _id: shopId.match(/^[0-9a-fA-F]{24}$/) ? shopId : null }],
         'products.id': productId,
       },
-      { $set: setObj },
+      updateDoc,
       { new: true }
     )
       .select('-password')

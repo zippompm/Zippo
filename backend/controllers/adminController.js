@@ -932,6 +932,9 @@ exports.addShopProductAdmin = async (req, res) => {
       inStock: inStock !== false,
       imgUrl: String(imgUrl || '').trim(),
     };
+    if (newProd.subCategory && !shop.subCategories.includes(newProd.subCategory)) {
+      shop.subCategories.push(newProd.subCategory);
+    }
     shop.products.push(newProd);
     await shop.save();
     cacheManager.delPrefix('store_shop');

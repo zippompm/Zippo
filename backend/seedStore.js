@@ -9430,6 +9430,19 @@ const shopsData = [
         "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909779/zippo-store/Missing_Items_Pack/Varuval_and_Chapse/beef_chapse.jpg"
       },
       {
+        "id": "taj-aft-6",
+        "name": "Plain Parotta (பரோட்டா)",
+        "subCategory": "Afternoon Special",
+        "desc": "Flaky golden multi-layered crispy South Indian parotta served with piping hot salna.",
+        "unitLabel": "2 Pieces Set",
+        "price": 30,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540087/zippo-store/Hotel_Menu/Parotta_and_Breads/plain_parotta.jpg"
+      },
+      {
         "id": "taj-par-1",
         "name": "Plain Parotta (பரோட்டா)",
         "subCategory": "Parotta & Breads",

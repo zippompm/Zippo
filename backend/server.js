@@ -116,8 +116,9 @@ connectDB().then(async () => {
     }
 
     // Sync Hotel Taj split timings/afternoon menu & 5 Cloudinary shop covers
-    const liveTaj = await StoreShop.findOne({ shopId: 'hotel-taj' }).select('phone openTime coverUrl').lean();
-    if (liveTaj && (liveTaj.openTime !== '11:45' || !String(liveTaj.coverUrl || '').includes('cloudinary'))) {
+    const liveTaj = await StoreShop.findOne({ shopId: 'hotel-taj' }).select('phone openTime coverUrl products.id').lean();
+    const hasAftParotta = liveTaj && Array.isArray(liveTaj.products) && liveTaj.products.some((p) => p.id === 'taj-aft-6');
+    if (liveTaj && (liveTaj.openTime !== '11:45' || !String(liveTaj.coverUrl || '').includes('cloudinary') || !hasAftParotta)) {
       const tajSeed = allSeedShops.find((s) => s.shopId === 'hotel-taj');
       if (tajSeed) {
         await StoreShop.findOneAndUpdate({ shopId: 'hotel-taj' }, { $set: tajSeed }, { upsert: true });

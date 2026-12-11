@@ -1380,18 +1380,82 @@
       <!-- Add Product Bar -->
       <form id="addProdForm" class="grid grid-cols-12 gap-2 py-3 border-b border-slate-100 text-xs">
         <input id="newProdName" type="text" required placeholder="New product name"
-          class="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
-        <input id="newProdSub" type="text" placeholder="Sub-category"
-          class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+          class="col-span-12 md:col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <div class="col-span-6 md:col-span-3 flex gap-1">
+          <select id="newProdSubSelect" onchange="onProdCatSelectChange('new')"
+            class="w-full px-2 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800">
+            <option value="General">General</option>
+            <option value="__MANUAL__">+ Enter Manual...</option>
+          </select>
+          <input id="newProdSubManual" type="text" placeholder="Type category"
+            class="hidden w-full px-2 py-2 rounded-lg border border-orange-400 bg-orange-50/40 font-semibold" />
+        </div>
         <input id="newProdUnit" type="text" placeholder="Unit (e.g. 1 Plate)"
-          class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
+          class="col-span-6 md:col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
         <input id="newProdPrice" type="number" required placeholder="Shop ₹" oninput="onNewShopPriceInput()"
-          class="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 font-semibold" />
-        <input id="newProdUserPrice" type="number" required placeholder="User Display ₹"
-          class="col-span-2 px-2.5 py-2 rounded-lg border border-orange-300 bg-orange-50/40 font-bold text-orange-900" />
-        <button type="submit" class="col-span-1 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-lg">+
-          Add</button>
+          class="col-span-5 md:col-span-1 px-2 py-2 rounded-lg border border-slate-300 font-semibold" />
+        <input id="newProdUserPrice" type="number" required placeholder="User ₹"
+          class="col-span-5 md:col-span-2 px-2 py-2 rounded-lg border border-orange-300 bg-orange-50/40 font-bold text-orange-900" />
+        <button type="submit" class="col-span-2 md:col-span-1 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-lg">+ Add</button>
+        <input id="newProdDesc" type="text" placeholder="Optional description (e.g. ingredients / portion)"
+          class="col-span-12 md:col-span-6 px-2.5 py-1.5 rounded-lg border border-slate-200 font-medium text-[11px]" />
+        <input id="newProdImg" type="text" placeholder="Optional image URL (https://...)"
+          class="col-span-12 md:col-span-6 px-2.5 py-1.5 rounded-lg border border-slate-200 font-medium text-[11px]" />
       </form>
+
+      <!-- Edit Product Details & Move Category Panel -->
+      <div id="editProdPanel" class="hidden my-2 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="font-extrabold text-amber-900" id="editProdHeading">✎ Edit Product Details</div>
+          <button type="button" onclick="closeEditProductPanel()" class="text-slate-500 hover:text-slate-800 font-bold">✕ Cancel</button>
+        </div>
+        <input type="hidden" id="editProdId" />
+        <div class="grid grid-cols-12 gap-2">
+          <div class="col-span-12 md:col-span-4">
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Product Name *</label>
+            <input id="editProdName" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold" />
+          </div>
+          <div class="col-span-12 md:col-span-4">
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Category (Move / Change)</label>
+            <div class="flex gap-1">
+              <select id="editProdSubSelect" onchange="onProdCatSelectChange('edit')"
+                class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                <option value="General">General</option>
+                <option value="__MANUAL__">+ Enter Manual...</option>
+              </select>
+              <input id="editProdSubManual" type="text" placeholder="New category"
+                class="hidden w-full px-2 py-1.5 rounded-lg border border-orange-400 bg-white font-semibold" />
+            </div>
+          </div>
+          <div class="col-span-6 md:col-span-2">
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Unit Label</label>
+            <input id="editProdUnit" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+          </div>
+          <div class="col-span-3 md:col-span-1">
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Shop ₹</label>
+            <input id="editProdPrice" type="number" oninput="document.getElementById('editProdUserPrice').value = calcUserPrice(this.value)"
+              class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold" />
+          </div>
+          <div class="col-span-3 md:col-span-1">
+            <label class="block text-[10px] font-bold text-orange-700 uppercase mb-0.5">User ₹</label>
+            <input id="editProdUserPrice" type="number" class="w-full px-2 py-1.5 rounded-lg border border-orange-300 bg-white font-extrabold text-orange-900" />
+          </div>
+          <div class="col-span-12 md:col-span-6">
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Description</label>
+            <input id="editProdDesc" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium" />
+          </div>
+          <div class="col-span-12 md:col-span-4">
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Image URL</label>
+            <input id="editProdImg" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium" />
+          </div>
+          <div class="col-span-12 md:col-span-2 flex items-end">
+            <button type="button" onclick="saveFullProductEdit()"
+              class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">
+              Save Changes
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- Search & Category Filter Bar -->
       <div class="flex flex-wrap items-center gap-2 py-2.5 border-b border-slate-100 text-xs">
@@ -2703,12 +2767,18 @@
       const searchEl = document.getElementById('prodModalSearchInput');
       if (searchEl) searchEl.value = '';
       const catEl = document.getElementById('prodModalCategorySelect');
+      const allCats = [...new Set([
+        ...(shop.subCategories || []),
+        ...(shop.products || []).map(p => (p.subCategory || 'General').trim()),
+      ].filter(Boolean))];
       if (catEl) {
-        const cats = [...new Set((shop.products || []).map(p => (p.subCategory || 'General').trim()).filter(Boolean))];
         catEl.innerHTML = '<option value="ALL">All Categories</option>' +
-          cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+          allCats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
         catEl.value = 'ALL';
       }
+      populateProductCategoryDropdown('newProdSubSelect', 'newProdSubManual', allCats);
+      populateProductCategoryDropdown('editProdSubSelect', 'editProdSubManual', allCats);
+      closeEditProductPanel();
 
       filterProductsModalList();
       document.getElementById('productsModal').classList.remove('hidden');
@@ -2813,6 +2883,7 @@
             </div>
             <span id="diff_${p.id}" class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${diff >= 0 ? 'bg-orange-100 text-orange-700' : 'bg-rose-100 text-rose-700'}">${diff >= 0 ? `+₹${diff}` : `-₹${Math.abs(diff)}`}</span>
             <button onclick="saveProductPrice('${shop.shopId}', '${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Save ₹</button>
+            <button onclick="openEditProductPanel('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold" title="Edit name, description, image, or move category">✎ Edit</button>
             <button onclick="toggleProductStock('${shop.shopId}', '${p.id}', ${!p.inStock})" class="px-2.5 py-1 rounded-lg font-bold ${p.inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
               ${p.inStock ? 'In Stock' : 'Out of Stock'}
             </button>
@@ -2916,6 +2987,101 @@
       } catch (e) { showToast(e.message, true); }
     }
 
+    function populateProductCategoryDropdown(selectId, manualId, cats) {
+      const sel = document.getElementById(selectId);
+      const man = document.getElementById(manualId);
+      if (!sel) return;
+      const list = cats.length ? cats : ['General'];
+      sel.innerHTML = list.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('') +
+        '<option value="__MANUAL__">+ Enter Manual Category...</option>';
+      if (man) {
+        man.value = '';
+        man.classList.add('hidden');
+      }
+    }
+
+    function onProdCatSelectChange(prefix) {
+      const sel = document.getElementById(`${prefix}ProdSubSelect`);
+      const man = document.getElementById(`${prefix}ProdSubManual`);
+      if (!sel || !man) return;
+      if (sel.value === '__MANUAL__') {
+        man.classList.remove('hidden');
+        man.focus();
+      } else {
+        man.classList.add('hidden');
+      }
+    }
+
+    function resolveProdCategoryValue(prefix) {
+      const sel = document.getElementById(`${prefix}ProdSubSelect`);
+      const man = document.getElementById(`${prefix}ProdSubManual`);
+      if (sel && sel.value === '__MANUAL__') {
+        return (man ? man.value.trim() : '') || 'General';
+      }
+      return (sel ? sel.value.trim() : '') || 'General';
+    }
+
+    function openEditProductPanel(productId) {
+      if (!activeProductsShopObj) return;
+      const p = (activeProductsShopObj.products || []).find(x => x.id === productId);
+      if (!p) return;
+      document.getElementById('editProdId').value = p.id;
+      document.getElementById('editProdHeading').textContent = `✎ Edit: ${p.name}`;
+      document.getElementById('editProdName').value = p.name || '';
+      document.getElementById('editProdUnit').value = p.unitLabel || 'Standard';
+      document.getElementById('editProdDesc').value = p.desc || '';
+      document.getElementById('editProdImg').value = p.imgUrl || '';
+      document.getElementById('editProdPrice').value = Number(p.price) || 0;
+      document.getElementById('editProdUserPrice').value =
+        (p.userPrice !== undefined && p.userPrice !== null) ? Number(p.userPrice) : calcUserPrice(Number(p.price) || 0);
+
+      const sel = document.getElementById('editProdSubSelect');
+      const man = document.getElementById('editProdSubManual');
+      const curCat = (p.subCategory || 'General').trim();
+      const hasOpt = Array.from(sel.options).some(o => o.value === curCat);
+      if (hasOpt) {
+        sel.value = curCat;
+        man.classList.add('hidden');
+      } else {
+        sel.value = '__MANUAL__';
+        man.value = curCat;
+        man.classList.remove('hidden');
+      }
+      document.getElementById('editProdPanel').classList.remove('hidden');
+    }
+
+    function closeEditProductPanel() {
+      const el = document.getElementById('editProdPanel');
+      if (el) el.classList.add('hidden');
+    }
+
+    async function saveFullProductEdit() {
+      const productId = document.getElementById('editProdId').value;
+      if (!activeProductsShopId || !productId) return;
+      const name = document.getElementById('editProdName').value.trim();
+      const subCategory = resolveProdCategoryValue('edit');
+      const unitLabel = document.getElementById('editProdUnit').value.trim() || 'Standard';
+      const desc = document.getElementById('editProdDesc').value.trim();
+      const imgUrl = document.getElementById('editProdImg').value.trim();
+      const price = Number(document.getElementById('editProdPrice').value);
+      const userPrice = Number(document.getElementById('editProdUserPrice').value);
+      if (!name || Number.isNaN(price)) {
+        return showToast('Product name and valid price are required', true);
+      }
+      try {
+        const res = await fetch(`${getApiBase()}/store/shops/${activeProductsShopId}/products/${productId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, subCategory, unitLabel, desc, imgUrl, price, userPrice }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+        showToast(`Updated "${name}" (${subCategory})`);
+        closeEditProductPanel();
+        openProductsModal(activeProductsShopId);
+      } catch (e) { showToast(e.message, true); }
+    }
+
     document.getElementById('addProdForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!activeProductsShopId) return;
@@ -2925,8 +3091,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             name: document.getElementById('newProdName').value.trim(),
-            subCategory: document.getElementById('newProdSub').value.trim() || 'General',
+            subCategory: resolveProdCategoryValue('new'),
             unitLabel: document.getElementById('newProdUnit').value.trim() || 'Standard',
+            desc: document.getElementById('newProdDesc').value.trim(),
+            imgUrl: document.getElementById('newProdImg').value.trim(),
             price: Number(document.getElementById('newProdPrice').value),
             userPrice: Number(document.getElementById('newProdUserPrice').value),
           }),
