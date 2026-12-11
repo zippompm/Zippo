@@ -132,6 +132,18 @@ connectDB().then(async () => {
         await StoreShop.updateOne({ shopId: sid }, { $set: { coverUrl: seedShop.coverUrl } });
       }
     }
+
+    // Seed newly added shops (3 Fast Food shops + Barith Cool Bar) if missing
+    for (const newSid of ['fastfood-1', 'fastfood-2', 'fastfood-3', 'juice-barith']) {
+      const exists = await StoreShop.exists({ shopId: newSid });
+      if (!exists) {
+        const seedNew = allSeedShops.find((s) => s.shopId === newSid);
+        if (seedNew) {
+          await StoreShop.create(seedNew);
+          console.log(`[Auto-Seed] ✅ Added new shop: ${seedNew.name}`);
+        }
+      }
+    }
     cacheManager.delPrefix('store_shop');
   } catch (err) {
     console.error('[Auto-Seed Error]:', err.message);

@@ -508,6 +508,18 @@ class LocationService {
     {'name': 'Araikulam (அரைகுளம்)', 'area': 'Araikulam', 'full': 'Araikulam, Tirunelveli - 627356', 'aliases': 'araikulam', 'lat': 8.6740, 'lng': 77.6940},
     {'name': 'Udaiyarpatti (உடையார்பட்டி)', 'area': 'Udaiyarpatti', 'full': 'Udaiyarpatti, Tirunelveli - 627001', 'aliases': 'udaiyarppati udaiyarpatti', 'lat': 8.7520, 'lng': 77.7160},
     {'name': 'Thachanallur (தச்சநல்லூர்)', 'area': 'Thachanallur', 'full': 'Thachanallur, Tirunelveli - 627358', 'aliases': 'thachanallur', 'lat': 8.7560, 'lng': 77.7120},
+    // Requested Melapalayam & Surrounding Main Localities
+    {'name': 'Kulavanigarpuram / Gulavanikapuram (குலவணிகர்புரம்)', 'area': 'Kulavanigarpuram', 'full': 'Kulavanigarpuram, Melapalayam, Tirunelveli - 627005', 'aliases': 'gulavanikapuram gulavanigarpuram kulavanigarpuram kulavanikapuram', 'lat': 8.7042, 'lng': 77.7058},
+    {'name': 'Veeramanikapuram (வீரமாணிக்கபுரம்)', 'area': 'Veeramanikapuram', 'full': 'Veeramanikapuram, Melapalayam, Tirunelveli - 627005', 'aliases': 'veeramanikapuram veeramanickapuram', 'lat': 8.7068, 'lng': 77.6945},
+    {'name': 'Palayamkottai Railway Gate (ரயில்வே கேட்)', 'area': 'Palayamkottai', 'full': 'Palayamkottai Railway Gate, Tirunelveli - 627002', 'aliases': 'palayamkottai railway gate railway gate palai gate', 'lat': 8.7172, 'lng': 77.7232},
+    {'name': 'Santhai Roundana (சந்தை ரவுண்டானா)', 'area': 'Melapalayam', 'full': 'Santhai Roundana, Melapalayam, Tirunelveli - 627005', 'aliases': 'santhai roundana sandhai roundana bazaar roundana', 'lat': 8.7098, 'lng': 77.7020},
+    {'name': 'Sivarajapuram (சிவராஜபுரம்)', 'area': 'Melapalayam', 'full': 'Sivarajapuram, Melapalayam, Tirunelveli - 627005', 'aliases': 'sivarajapuram', 'lat': 8.7055, 'lng': 77.7010},
+    {'name': 'Al-Ameen Nagar (அல்-அமீன் நகர்)', 'area': 'Melapalayam', 'full': 'Al-Ameen Nagar, Melapalayam, Tirunelveli - 627005', 'aliases': 'al ameen nagar alameen nagar', 'lat': 8.7072, 'lng': 77.6992},
+    {'name': 'Rahmath Nagar (ரஹ்மத் நகர்)', 'area': 'Palayamkottai', 'full': 'Rahmath Nagar, Palayamkottai, Tirunelveli - 627011', 'aliases': 'rahmath nagar', 'lat': 8.7040, 'lng': 77.7430},
+    {'name': 'Shanthi Nagar (சாந்தி நகர்)', 'area': 'Palayamkottai', 'full': 'Shanthi Nagar, Palayamkottai, Tirunelveli - 627002', 'aliases': 'shanthi nagar shanti nagar', 'lat': 8.7125, 'lng': 77.7380},
+    {'name': 'Maharaja Nagar (மகாராஜா நகர்)', 'area': 'Palayamkottai', 'full': 'Maharaja Nagar, Tirunelveli - 627011', 'aliases': 'maharaja nagar', 'lat': 8.7080, 'lng': 77.7485},
+    {'name': 'KTC Nagar (கேடிசி நகர்)', 'area': 'KTC Nagar', 'full': 'KTC Nagar, Tirunelveli - 627011', 'aliases': 'ktc nagar', 'lat': 8.7165, 'lng': 77.7610},
+    {'name': 'Murugankurichi (முருகன்குறிச்சி)', 'area': 'Palayamkottai', 'full': 'Murugankurichi, Palayamkottai, Tirunelveli - 627002', 'aliases': 'murugankurichi', 'lat': 8.7205, 'lng': 77.7275},
   ];
 
   /// Detailed reverse geocoding preserving exact coordinates and structured locality components.
@@ -946,16 +958,19 @@ class LocationService {
       'gandhi nagar', 'gandhinagar', 'samathana puram', 'samathanapuram',
       'xaviers college', 'xavier college', 'st xavier', 'anna stadium', 'anna statium',
       'high ground', 'highground', 'court', 'tharuvai', 'araikulam',
-      'udaiyarppati', 'udaiyarpatti', 'thachanallur',
+      'udaiyarppati', 'udaiyarpatti', 'thachanallur', 'ktc nagar', 'maharaja nagar',
     ];
     const zone1 = [
       'melapalayam', 'kurichi', 'kuruchi', 'melanatham', 'karungulam',
       'hameempuram', 'hammepuram', 'raja nagar', 'rajanagar',
       'reliance petrol', 'petrol bunk',
+      'gulavanikapuram', 'kulavanigarpuram', 'veeramanikapuram', 'veeramanickapuram',
+      'santhai roundana', 'sandhai roundana', 'sivarajapuram', 'al ameen nagar',
     ];
     const zone2 = [
       'new bus stand', 'new bustand', 'bustand', 'junction', 'railway station', 'nellai jn',
       'kurukkuthurai', 'kurukudurai', 'kurukuthurai', 'palayamkottai', 'palai',
+      'palayamkottai railway gate', 'railway gate', 'murugankurichi', 'shanthi nagar', 'rahmath nagar',
       'tirunelveli town', 'town', 'vannarpettai', 'vannar pettai', 'vannarpet',
       'kokkirakulam', 'perumalpuram', 'perumal puram', 'takkalmalpuram', 'thakkalmalpuram',
       'ngo colony', 'xavier colony', 'xevier colony', 'kunnathur', 'munnerpalam', 'munneerpallam',

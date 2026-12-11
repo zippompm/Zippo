@@ -371,6 +371,13 @@ class StoreV2Data {
       'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1795526760/zippo-store/Juice_Shop/Cool_Bar_Specials/lassi.jpg',
     },
     {
+      'id': 'Fast Food',
+      'label': 'Fast Food',
+      'subtitle': 'Kalan, Pani Puri, Fried Rice & Noodles',
+      'tag': 'Evening Street Food',
+      'imgUrl': 'https://res.cloudinary.com/pyinpnev/image/upload/v1796909778/zippo-store/Missing_Items_Pack/Street_Food/kalan.jpg',
+    },
+    {
       'id': 'Rice Shop',
       'label': 'Rice',
       'subtitle': '25kg Ponni, Idli & Basmati Sacks',

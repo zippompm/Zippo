@@ -7021,6 +7021,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     if (_storeSelectedCategory == 'Bakery') return Icons.cake_rounded;
     if (_storeSelectedCategory == 'Juice Shop') return Icons.local_drink_rounded;
     if (_storeSelectedCategory == 'Hotel') return Icons.restaurant_rounded;
+    if (_storeSelectedCategory == 'Fast Food') return Icons.fastfood_rounded;
     if (_storeSelectedCategory == 'Grocery') return Icons.shopping_basket_rounded;
     return Icons.tune_rounded;
   }
@@ -7088,8 +7089,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       {
         'id': 'Juice Shop',
         'title': 'Juice',
-        'sub': '2 Stores',
+        'sub': '3 Stores',
         'icon': '🧃',
+        'hasShops': true,
+      },
+      {
+        'id': 'Fast Food',
+        'title': 'Fast Food',
+        'sub': '3 Stores',
+        'icon': '🍜',
         'hasShops': true,
       },
       {
