@@ -1213,6 +1213,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
   }
 
+  String _formatStoreItemLabel(dynamic i, {bool stripTamil = false}) {
+    final qty = i['qty'] ?? 1;
+    final rawName = i['name']?.toString() ?? '';
+    final name = stripTamil ? _stripTamil(rawName) : rawName;
+    final wKey = (i['weightKey']?.toString() ?? '').trim();
+    final uLabel = (i['unitLabel']?.toString() ?? '').trim();
+    final weightTag = (wKey.isNotEmpty && wKey != 'std')
+        ? wKey
+        : (uLabel.isNotEmpty && uLabel != 'Standard' ? uLabel : '');
+    if (weightTag.isNotEmpty && !name.toLowerCase().contains(weightTag.toLowerCase())) {
+      return '${qty}x $name ($weightTag)';
+    }
+    return '${qty}x $name';
+  }
+
   OrderModel _storeOrderJsonToOrderModel(Map<String, dynamic> ord) {
     final stRaw = (ord['status'] ?? 'PLACED').toString();
     String mappedStatus = 'ORDER_PLACED';
@@ -1222,7 +1237,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     else if (stRaw == 'CANCELLED') mappedStatus = 'CANCELLED';
 
     final items = (ord['items'] as List?) ?? [];
-    final itemsList = items.map((i) => '${i['qty']}x ${i['name']}').toList();
+    final itemsList = items.map((i) => _formatStoreItemLabel(i)).toList();
     final riderMap = ord['rider'] is Map<String, dynamic> && (ord['rider']['name']?.toString().isNotEmpty ?? false)
         ? Map<String, dynamic>.from(ord['rider'])
         : null;
@@ -1907,7 +1922,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           if (ordNo.isNotEmpty && !seenOrderNumbers.add(ordNo)) continue;
           final soItems = (so['items'] as List?) ?? [];
           final itemStrings = soItems
-              .map((i) => '${i['qty']}x ${_stripTamil(i['name']?.toString() ?? '')}')
+              .map((i) => _formatStoreItemLabel(i, stripTamil: true))
               .toList();
           final shopName = _stripTamil(so['shopName']?.toString() ?? 'Partner Shop');
           final dropAddr = _stripTamil(so['customer']?['address']?.toString() ?? 'Melapalayam');
@@ -3770,32 +3785,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   // Customer Orders History Bottom Sheet (User order details, contact numbers & live track reopening)
   Future<void> _openCustomerHistorySheet() async {
-    final phone = _primaryPhoneCtrl.text.trim();
-    List<OrderModel> orders = [];
-
-    if (phone.isNotEmpty) {
-      try {
-        orders = await _apiService.getCustomerOrders(phone);
-      } catch (_) {
-        orders = [];
-      }
-    } else {
-      final stored = await PreferencesService.getStoredOrders();
-      for (final s in stored) {
-        try {
-          orders.add(OrderModel.fromJson(s));
-        } catch (_) {}
-      }
+    String phone = _primaryPhoneCtrl.text.trim();
+    if (phone.isEmpty) {
+      final profile = await PreferencesService.getCustomerProfile();
+      phone = (profile['phone'] ?? '').trim();
     }
-
-    if (_activeOrder != null) {
-      final exists = orders.any((o) => o.id == _activeOrder!.id || o.orderNumber == _activeOrder!.orderNumber);
-      if (!exists) {
-        orders.insert(0, _activeOrder!);
-      }
-    }
-
-    orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final List<OrderModel> orders = await _fetchCustomerOrders(phone);
 
     if (!mounted) return;
 
@@ -3860,7 +3855,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   ),
                                 ),
                                 Text(
-                                  ' order recorded on this device',
+                                  '${orders.length} order${orders.length == 1 ? '' : 's'} recorded',
                                   style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                                 ),
                               ],
@@ -5960,12 +5955,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                ord.shopName != null && ord.shopName!.isNotEmpty ? ord.shopName! : 'Active Order',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                              Expanded(
+                                child: ord.shopName != null && ord.shopName!.isNotEmpty
+                                    ? _buildShopNameSplit(
+                                        ord.shopName!,
+                                        engStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                                        tamilStyle: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 10),
+                                      )
+                                    : const Text(
+                                        'Active Order',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                                      ),
                               ),
                               const SizedBox(width: 6),
                               Container(
@@ -8008,30 +8012,32 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   // Helper: Time-of-day category priority (IST)
-  // Morning 5-11: Meat Shop | 10-4: Bakery & Juice | 11-2: Hotel | 2-6: Juice & Bakery | 6-12: Hotel, Bakery & Juice
+  // Morning 5-11: Meat Shop | 10-4: Bakery & Juice | 11-2: Hotel | 2-6: Juice & Bakery | Evening 6-12: Fast Food, Hotel, Bakery & Juice
   int _getTimeBasedCategoryRank(String category) {
     final istHour = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)).hour;
     List<String> order;
     if (istHour >= 5 && istHour < 10) {
-      order = ['Fresh Meat', 'Grocery', 'Rice Shop', 'Bakery', 'Cafe', 'Juice Shop', 'Hotel', 'Stationary', 'Stationery'];
+      order = ['Fresh Meat', 'Grocery', 'Rice Shop', 'Bakery', 'Cafe', 'Juice Shop', 'Hotel', 'Fast Food', 'Stationary', 'Stationery'];
     } else if (istHour == 10) {
-      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Cafe', 'Hotel', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
+      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Cafe', 'Hotel', 'Fast Food', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
     } else if (istHour >= 11 && istHour < 14) {
-      order = ['Hotel', 'Bakery', 'Juice Shop', 'Cafe', 'Fresh Meat', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
+      order = ['Hotel', 'Bakery', 'Juice Shop', 'Cafe', 'Fast Food', 'Fresh Meat', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
     } else if (istHour >= 14 && istHour < 18) {
-      order = ['Juice Shop', 'Bakery', 'Cafe', 'Hotel', 'Grocery', 'Rice Shop', 'Fresh Meat', 'Stationary', 'Stationery'];
+      order = ['Juice Shop', 'Bakery', 'Cafe', 'Hotel', 'Fast Food', 'Grocery', 'Rice Shop', 'Fresh Meat', 'Stationary', 'Stationery'];
     } else if (istHour >= 18 || istHour == 0) {
-      order = ['Hotel', 'Bakery', 'Juice Shop', 'Cafe', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery', 'Fresh Meat'];
+      order = ['Fast Food', 'Hotel', 'Bakery', 'Juice Shop', 'Cafe', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery', 'Fresh Meat'];
     } else {
-      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Cafe', 'Hotel', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
+      order = ['Fresh Meat', 'Bakery', 'Juice Shop', 'Cafe', 'Hotel', 'Fast Food', 'Grocery', 'Rice Shop', 'Stationary', 'Stationery'];
     }
     final idx = order.indexOf(category);
     return idx == -1 ? 99 : idx;
   }
 
-  // Helper: Orders shops: Open shops first (closed move down), then Admin Priority, then Time-of-day category, then default
+  // Helper: Orders shops: Open shops first (closed move down), Evening Fast Food boost (6 PM-12 AM), then Admin Priority, then Time-of-day category, then default
   List<StoreShopItem> _getOrderedShops(List<StoreShopItem> shops) {
     final list = List<StoreShopItem>.from(shops);
+    final istHour = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)).hour;
+    final isEveningFastFoodWindow = istHour >= 18 || istHour == 0;
     const defaultPriorityIds = [
       'juice-aj',
       'cafe-lazzy',
@@ -8045,7 +8051,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       final bOpen = b.isOpenNow ? 0 : 1;
       if (aOpen != bOpen) return aOpen.compareTo(bOpen);
 
-      // 2. Explicit Admin Priority (1 = top)
+      // 2. Evening 6 PM - 12 AM: Fast Food displayed at the front
+      if (isEveningFastFoodWindow) {
+        final aFf = a.category == 'Fast Food' ? 0 : 1;
+        final bFf = b.category == 'Fast Food' ? 0 : 1;
+        if (aFf != bFf) return aFf.compareTo(bFf);
+      }
+
+      // 3. Explicit Admin Priority (1 = top)
       final pCmp = a.priority.compareTo(b.priority);
       if (pCmp != 0) return pCmp;
 
@@ -8306,34 +8319,47 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Popular in Melapalayam',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
+              Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 30,
+                    margin: const EdgeInsets.only(right: 9),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6B926A),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Top Picks in Melapalayam',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Popular in Melapalayam',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      SizedBox(height: 1),
+                      Text(
+                        'Top Picks in Melapalayam',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                    ],
                   ),
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEFCE8),
+                  color: const Color(0xFFDCFCE7),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFEF3C7)),
+                  border: Border.all(color: const Color(0xFF86EFAC)),
                 ),
                 child: const Text(
                   '🔥 Trending',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF6B926A)),
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
                 ),
               ),
             ],
@@ -8352,31 +8378,64 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           const SizedBox(height: 18),
         ],
 
-        // Section Title: Zomato-style Best Offers Carousel
+        // Section Title: Best Offers % Carousel (Clean transparent header, Blue Theme)
         if (_storeSelectedCategory == null && _storeSearchQuery.isEmpty && _activeOffers.isNotEmpty) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Recommended Shops with',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF64748B),
-                      letterSpacing: 0.4,
+              Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 30,
+                    margin: const EdgeInsets.only(right: 9),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF38BDF8),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                  SizedBox(height: 1),
-                  Text(
-                    'Best Offers',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Recommended Shops with',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0284C7),
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Row(
+                        children: [
+                          const Text(
+                            'Best Offers',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF38BDF8),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              '%',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -8385,14 +8444,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 height: 36,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFA78BFA), Color(0xFF7C3AED)],
+                    colors: [Color(0xFF60A5FA), Color(0xFF38BDF8)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF7C3AED).withOpacity(0.28),
+                      color: const Color(0xFF38BDF8).withOpacity(0.32),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -8419,28 +8478,43 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ],
 
         // Section Title: All Partner Stores
+        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+        const SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
               children: [
-                Text(
-                  _storeSelectedCategory != null
-                      ? '${_storeSelectedCategory!} Stores'
-                      : 'All Partner Stores',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
+                Container(
+                  width: 4,
+                  height: 30,
+                  margin: const EdgeInsets.only(right: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  _storeSelectedCategory != null
-                      ? 'Showing ${_storeSelectedCategory!} in Melapalayam'
-                      : 'AJ Cool Bar, Lazzy Cafe & Local Markets',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _storeSelectedCategory != null
+                          ? '${_storeSelectedCategory!} Stores'
+                          : 'All Partner Stores',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      _storeSelectedCategory != null
+                          ? 'Showing ${_storeSelectedCategory!} in Melapalayam'
+                          : 'AJ Cool Bar, Lazzy Cafe & Local Markets',
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -8457,6 +8531,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     'Show All',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
                   ),
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Text(
+                  '${filteredShops.length} Shops',
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF334155)),
                 ),
               ),
           ],
@@ -8576,92 +8663,105 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: SizedBox(
-                    height: 128,
-                    width: double.infinity,
-                    child: _buildSmartImage(
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: 128,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _buildSmartImage(
                       cover,
                       fit: BoxFit.cover,
                       fallback: Container(
-                        color: const Color(0xFF4C1D95),
+                        color: const Color(0xFF1E3A8A),
                         child: const Icon(Icons.local_offer_rounded, color: Colors.white54, size: 32),
                       ),
                     ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withOpacity(0.12),
-                          Colors.black.withOpacity(0.45),
-                        ],
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.12),
+                            Colors.black.withOpacity(0.45),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                // Top-left Zomato purple discount ribbon
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 144),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF6D28D9),
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(16),
-                        bottomRight: Radius.circular(10),
-                      ),
-                    ),
-                    child: Text(
-                      offer.badgeText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-                // Bottom-left green rating pill
-                Positioned(
-                  bottom: 8,
-                  left: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF6B926A),
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.star_rounded, size: 11, color: Colors.white),
-                        const SizedBox(width: 2),
-                        Text(
-                          rating,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                    // Top-left diagonal cross-corner Light Blue zigzag discount ribbon
+                    Positioned(
+                      top: 17,
+                      left: -34,
+                      child: Transform.rotate(
+                        angle: -0.785398,
+                        child: ClipPath(
+                          clipper: _ZigzagRibbonClipper(),
+                          child: Container(
+                            width: 136,
+                            padding: const EdgeInsets.fromLTRB(14, 5, 14, 8),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF60A5FA), Color(0xFF38BDF8)],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF0284C7).withOpacity(0.32),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              offer.badgeText.toUpperCase().contains('OFF')
+                                  ? offer.badgeText
+                                  : '${offer.badgeText} OFFER',
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                    // Bottom-left green rating pill
+                    Positioned(
+                      bottom: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF6B926A),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.star_rounded, size: 11, color: Colors.white),
+                            const SizedBox(width: 2),
+                            Text(
+                              rating,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
             const SizedBox(height: 6),
             Text(
@@ -9270,27 +9370,38 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Future<List<OrderModel>> _fetchCustomerOrders(String phone) async {
-    List<OrderModel> orders = [];
-    if (phone.isNotEmpty) {
+    String effectivePhone = phone.trim();
+    if (effectivePhone.isEmpty) {
+      final profile = await PreferencesService.getCustomerProfile();
+      effectivePhone = (profile['phone'] ?? '').trim();
+    }
+
+    final List<OrderModel> orders = [];
+    final seen = <String>{};
+    void addUnique(OrderModel o) {
+      final key = o.orderNumber.isNotEmpty ? o.orderNumber : o.id;
+      if (key.isNotEmpty && !seen.add(key)) return;
+      orders.add(o);
+    }
+
+    if (effectivePhone.isNotEmpty) {
       try {
-        orders = await _apiService.getCustomerOrders(phone);
-      } catch (_) {
-        orders = [];
-      }
-    } else {
-      final stored = await PreferencesService.getStoredOrders();
-      for (final s in stored) {
-        try {
-          orders.add(OrderModel.fromJson(s));
-        } catch (_) {}
-      }
+        final remote = await _apiService.getCustomerOrders(effectivePhone);
+        for (final o in remote) {
+          addUnique(o);
+        }
+      } catch (_) {}
+    }
+
+    final stored = await PreferencesService.getStoredOrders();
+    for (final s in stored) {
+      try {
+        addUnique(OrderModel.fromJson(s));
+      } catch (_) {}
     }
 
     if (_activeOrder != null) {
-      final exists = orders.any((o) => o.id == _activeOrder!.id || o.orderNumber == _activeOrder!.orderNumber);
-      if (!exists) {
-        orders.insert(0, _activeOrder!);
-      }
+      addUnique(_activeOrder!);
     }
 
     orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -9838,11 +9949,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               .firstWhere((v) => v.label == selectedWeight, orElse: () => prod.variants.first)
                               .userPrice
                           : prod.userPrice);
-                  final activePrice = (offerItem != null && !isWeightSplit && !hasVariants)
-                      ? offerItem.offerPrice
+                  final int activePrice = offerItem != null
+                      ? (isWeightSplit
+                          ? _calculateSplitPrice(offerItem.offerPrice, selectedWeight)
+                          : (hasVariants
+                              ? (offerItem.originalPrice > 0
+                                  ? (basePrice * (offerItem.offerPrice / offerItem.originalPrice)).round()
+                                  : offerItem.offerPrice)
+                              : offerItem.offerPrice))
                       : basePrice;
-                  final strikePrice = (offerItem != null && !isWeightSplit && !hasVariants)
-                      ? offerItem.originalPrice
+                  final int strikePrice = offerItem != null
+                      ? (isWeightSplit
+                          ? _calculateSplitPrice(offerItem.originalPrice, selectedWeight)
+                          : (hasVariants ? basePrice : offerItem.originalPrice))
                       : _getOriginalDisplayPrice(activePrice);
                   final cartKey = '${prod.id}__$selectedWeight';
                   final inCartQty = (_storeCartShopId == shop.shopId && _storeCartItems.containsKey(cartKey))
@@ -12576,17 +12695,27 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('LIVE STATUS TRACKER',
-                        style: TextStyle(color: Color(0xFF86CF69), fontWeight: FontWeight.w800, fontSize: 9, letterSpacing: 1.2)),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Order #${_activeOrder!.orderNumber}',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15),
-                    ),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('LIVE STATUS TRACKER',
+                          style: TextStyle(color: Color(0xFF86CF69), fontWeight: FontWeight.w800, fontSize: 9, letterSpacing: 1.2)),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Order #${_activeOrder!.orderNumber}',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15),
+                      ),
+                      if (_activeOrder!.shopName != null && _activeOrder!.shopName!.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        _buildShopNameSplit(
+                          _activeOrder!.shopName!,
+                          engStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+                          tamilStyle: const TextStyle(color: Color(0xFF86CF69), fontWeight: FontWeight.w600, fontSize: 10.5),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close, color: Colors.white, size: 20),
@@ -13733,7 +13862,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Widget _buildRiderStorePoolCard(Map<String, dynamic> so) {
     final items = (so['items'] as List?) ?? [];
-    final itemsText = items.map((i) => '${i['qty']}x ${_stripTamil(i['name']?.toString() ?? '')}').join(', ');
+    final itemsText = items.map((i) => _formatStoreItemLabel(i, stripTamil: true)).join(', ');
     final grandTotal = so['pricing']?['grandTotal'] ?? 0;
     final shopAmt = so['pricing']?['shopItemsTotal'] ?? so['pricing']?['itemsTotal'] ?? 0;
     final paymentMethod = so['paymentMethod']?.toString() ?? 'Cash on Delivery';
@@ -14356,7 +14485,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               const Text('ORDER ITEMS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF64748B))),
               const SizedBox(height: 6),
               ...items.map((i) {
-                final itemName = _stripTamil(i['name']?.toString() ?? '');
+                final itemLabel = _formatStoreItemLabel(i, stripTamil: true);
                 final qty = i['qty'] ?? 1;
                 final userItemTotal = i['total'] ?? ((i['price'] ?? 0) * qty);
                 return Padding(
@@ -14364,7 +14493,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(child: Text('${qty}x $itemName', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)))),
+                      Expanded(child: Text(itemLabel, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)))),
                       Text('₹$userItemTotal', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                     ],
                   ),
@@ -15749,4 +15878,30 @@ class _BlinkingLiveDotState extends State<_BlinkingLiveDot>
       },
     );
   }
+}
+
+
+class _ZigzagRibbonClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    path.moveTo(0, 0);
+    path.lineTo(size.width, 0);
+    path.lineTo(size.width, size.height - 4);
+    const toothWidth = 7.0;
+    const toothHeight = 4.0;
+    double x = size.width;
+    bool goingUp = true;
+    while (x > 0) {
+      x = (x - toothWidth).clamp(0.0, size.width);
+      path.lineTo(x, goingUp ? size.height : size.height - toothHeight);
+      goingUp = !goingUp;
+    }
+    path.lineTo(0, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }

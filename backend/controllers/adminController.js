@@ -561,7 +561,15 @@ exports.getAdminAnalytics = async (req, res) => {
 
       const itemsSummary = (so.items || [])
         .slice(0, 3)
-        .map((i) => `${i.qty}x ${i.name}`)
+        .map((i) => {
+          const w =
+            i.weightKey && i.weightKey !== 'std'
+              ? i.weightKey
+              : i.unitLabel && i.unitLabel !== 'Standard'
+                ? i.unitLabel
+                : '';
+          return `${i.qty}x ${i.name}${w ? ` (${w})` : ''}`;
+        })
         .join(', ');
 
       normalizedOrders.push({
@@ -1290,12 +1298,21 @@ exports.getOrderHistoryReport = async (req, res) => {
         items: (so.items || []).map((i) => ({
           name: i.name,
           qty: i.qty || 1,
+          unitLabel: (i.weightKey && i.weightKey !== 'std' ? i.weightKey : '') || (i.unitLabel && i.unitLabel !== 'Standard' ? i.unitLabel : ''),
           shopPrice: i.shopPrice ?? i.price ?? 0,
           shopTotal: i.shopTotal ?? ((i.shopPrice ?? i.price ?? 0) * (i.qty || 1)),
           price: i.price || 0,
           total: i.total || ((i.price || 0) * (i.qty || 1)),
         })),
-        itemsSummary: (so.items || []).map((i) => `${i.qty}x ${i.name}`).join(', '),
+        itemsSummary: (so.items || []).map((i) => {
+          const w =
+            i.weightKey && i.weightKey !== 'std'
+              ? i.weightKey
+              : i.unitLabel && i.unitLabel !== 'Standard'
+                ? i.unitLabel
+                : '';
+          return `${i.qty}x ${i.name}${w ? ` (${w})` : ''}`;
+        }).join(', '),
         itemsTotal,
         deliveryFee,
         productMarkup,

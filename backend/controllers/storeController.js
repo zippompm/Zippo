@@ -1,5 +1,6 @@
 const StoreShop = require('../models/StoreShop');
 const StoreOrder = require('../models/StoreOrder');
+const Offer = require('../models/Offer');
 const Rider = require('../models/Rider');
 const Device = require('../models/Device');
 const AppSettings = require('../models/AppSettings');
@@ -756,6 +757,19 @@ exports.createStoreOrder = async (req, res) => {
     let hasHeavySack = false;
     const validatedItems = [];
 
+    const offerNow = new Date();
+    const activeOffer = await Offer.findOne({
+      shopId: shop.shopId,
+      isActive: true,
+      startDate: { $lte: offerNow },
+      endDate: { $gte: offerNow },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+    const offerProductMap = new Map(
+      (activeOffer?.products || []).map((op) => [String(op.productId), op])
+    );
+
     for (const item of items) {
       const dbProd = shop.products.find((p) => p.id === item.productId);
       if (!dbProd) {
@@ -789,14 +803,26 @@ exports.createStoreOrder = async (req, res) => {
         }
       }
 
-      // Proportional weight pricing or variant pricing check
+      // Proportional weight pricing or variant pricing check + active Offer override
       let baseUserPrice = resolveUserPrice(dbProd);
       let baseShopPrice = Number(dbProd.price) || 0;
-      if (Array.isArray(dbProd.variants) && dbProd.variants.length > 0 && item.weightKey) {
+      const hasMatchedVariant =
+        Array.isArray(dbProd.variants) && dbProd.variants.length > 0 && item.weightKey;
+      if (hasMatchedVariant) {
         const matchedVar = dbProd.variants.find((v) => v.label === item.weightKey);
         if (matchedVar) {
           baseShopPrice = Number(matchedVar.price) || baseShopPrice;
           baseUserPrice = resolveUserPrice(matchedVar);
+        }
+      }
+      const activeOfferItem = offerProductMap.get(String(dbProd.id));
+      if (activeOfferItem && Number.isFinite(Number(activeOfferItem.offerPrice))) {
+        const offPrice = Number(activeOfferItem.offerPrice);
+        const origPrice = Number(activeOfferItem.originalPrice);
+        if (hasMatchedVariant && !dbProd.weightSplit && origPrice > 0) {
+          baseUserPrice = Math.round(baseUserPrice * (offPrice / origPrice));
+        } else {
+          baseUserPrice = offPrice;
         }
       }
       let unitPrice = baseUserPrice;
@@ -818,11 +844,16 @@ exports.createStoreOrder = async (req, res) => {
         hasHeavySack = true;
       }
 
+      const resolvedUnitLabel =
+        item.weightKey && item.weightKey !== 'std'
+          ? String(item.weightKey)
+          : dbProd.unitLabel || 'Standard';
+
       validatedItems.push({
         productId: dbProd.id,
         name: dbProd.name,
         subCategory: dbProd.subCategory || 'General',
-        unitLabel: dbProd.unitLabel || item.weightKey || 'Standard',
+        unitLabel: resolvedUnitLabel,
         weightKey: item.weightKey || 'std',
         price: unitPrice,
         shopPrice: unitShopPrice,

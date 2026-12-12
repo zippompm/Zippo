@@ -242,8 +242,17 @@ class ApiService {
     } catch (_) {}
 
     final stored = await PreferencesService.getStoredOrders();
+    String last10(String p) {
+      final d = p.replaceAll(RegExp(r'\D'), '');
+      return d.length >= 10 ? d.substring(d.length - 10) : d;
+    }
+    final target10 = last10(phone);
     final list = stored
-        .where((s) => s['customerPhone'] == phone || s['dropPhone'] == phone)
+        .where((s) {
+          final c10 = last10(s['customerPhone']?.toString() ?? '');
+          final d10 = last10(s['dropPhone']?.toString() ?? '');
+          return target10.isNotEmpty && (c10 == target10 || d10 == target10);
+        })
         .map((s) => OrderModel.fromJson(s))
         .toList();
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));

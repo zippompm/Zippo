@@ -1772,13 +1772,22 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                               letterSpacing: 0.5)),
                       const SizedBox(height: 4),
                       ...items.map((i) {
+                        final wKey = (i['weightKey']?.toString() ?? '').trim();
+                        final uLabel = (i['unitLabel']?.toString() ?? '').trim();
+                        final weightTag = (wKey.isNotEmpty && wKey != 'std')
+                            ? wKey
+                            : (uLabel.isNotEmpty && uLabel != 'Standard' ? uLabel : '');
+                        final cleanName = _cleanDisplayTitle(i['name']?.toString() ?? '');
+                        final displayLabel = weightTag.isNotEmpty && !cleanName.toLowerCase().contains(weightTag.toLowerCase())
+                            ? '$cleanName ($weightTag)'
+                            : cleanName;
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Expanded(
-                                child: Text('• ${i['qty']}x ${_cleanDisplayTitle(i['name']?.toString() ?? '')}',
+                                child: Text('• ${i['qty']}x $displayLabel',
                                     style: const TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w600,
@@ -1987,6 +1996,15 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
               ...items.map((i) {
                 final qty = i['qty'] ?? 1;
                 final price = i['shopPrice'] ?? i['price'] ?? 0;
+                final wKey = (i['weightKey']?.toString() ?? '').trim();
+                final uLabel = (i['unitLabel']?.toString() ?? '').trim();
+                final weightTag = (wKey.isNotEmpty && wKey != 'std')
+                    ? wKey
+                    : (uLabel.isNotEmpty && uLabel != 'Standard' ? uLabel : '');
+                final cleanName = _cleanDisplayTitle(i['name']?.toString() ?? '');
+                final displayLabel = weightTag.isNotEmpty && !cleanName.toLowerCase().contains(weightTag.toLowerCase())
+                    ? '$cleanName ($weightTag)'
+                    : cleanName;
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
@@ -1994,7 +2012,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                     children: [
                       Expanded(
                         child: Text(
-                          '${qty}x ${_cleanDisplayTitle(i['name']?.toString() ?? '')}',
+                          '${qty}x $displayLabel',
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
                         ),
                       ),
@@ -2504,6 +2522,15 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                         ...items.map((i) {
                           final qty = (i['qty'] as num?)?.toInt() ?? 1;
                           final price = (i['price'] as num?)?.toInt() ?? 0;
+                          final wKey = (i['weightKey']?.toString() ?? '').trim();
+                          final uLabel = (i['unitLabel']?.toString() ?? '').trim();
+                          final weightTag = (wKey.isNotEmpty && wKey != 'std')
+                              ? wKey
+                              : (uLabel.isNotEmpty && uLabel != 'Standard' ? uLabel : '');
+                          final rawName = i['name']?.toString() ?? '';
+                          final displayLabel = weightTag.isNotEmpty && !rawName.toLowerCase().contains(weightTag.toLowerCase())
+                              ? '$rawName ($weightTag)'
+                              : rawName;
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 2.5),
                             child: Row(
@@ -2511,7 +2538,7 @@ class _ShopPortalScreenState extends State<ShopPortalScreen>
                               children: [
                                 Expanded(
                                   child: Text(
-                                    '• ${qty}x ${i['name']}',
+                                    '• ${qty}x $displayLabel',
                                     style: const TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,

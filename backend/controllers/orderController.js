@@ -1,4 +1,5 @@
 const Order = require('../models/Order');
+const StoreOrder = require('../models/StoreOrder');
 const Rider = require('../models/Rider');
 const Device = require('../models/Device');
 const Feedback = require('../models/Feedback');
@@ -307,13 +308,73 @@ exports.getOrderById = async (req, res) => {
   }
 };
 
-// 3. Get Orders for Customer Phone
+// 3. Get Orders for Customer Phone (Includes both Pick & Deliver/BuyForMe + Store Orders)
 exports.getCustomerOrders = async (req, res) => {
   try {
     const { phone } = req.params;
-    const orders = await Order.find({ customerPhone: phone })
-      .populate('assignedRider', 'name phone')
-      .sort({ createdAt: -1 });
+    const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+    const queryPhone = cleanPhone ? { $regex: cleanPhone + '$' } : phone;
+
+    const [v1Orders, storeOrders] = await Promise.all([
+      Order.find({ customerPhone: queryPhone })
+        .populate('assignedRider', 'name phone')
+        .sort({ createdAt: -1 })
+        .lean(),
+      StoreOrder.find({ 'customer.phone': queryPhone })
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
+
+    const mappedStoreOrders = storeOrders.map((so) => {
+      const stRaw = String(so.status || 'PLACED');
+      let mappedStatus = 'ORDER_PLACED';
+      if (stRaw === 'ASSIGNED') mappedStatus = 'RIDER_ASSIGNED';
+      else if (stRaw === 'PICKED_UP') mappedStatus = 'ON_THE_WAY';
+      else if (stRaw === 'DELIVERED') mappedStatus = 'DELIVERED';
+      else if (stRaw === 'CANCELLED') mappedStatus = 'CANCELLED';
+
+      const itemsList = (so.items || []).map((i) => {
+        const w =
+          i.weightKey && i.weightKey !== 'std'
+            ? i.weightKey
+            : i.unitLabel && i.unitLabel !== 'Standard'
+              ? i.unitLabel
+              : '';
+        return `${i.qty || 1}x ${i.name}${w ? ` (${w})` : ''}`;
+      });
+
+      return {
+        _id: so._id,
+        orderNumber: so.orderNumber,
+        customerName: so.customer?.name || 'Customer',
+        customerPhone: so.customer?.phone || '',
+        orderType: 'BUY_FOR_ME',
+        category: 'Store Order',
+        itemsList,
+        shopName: so.shopName || 'Partner Store',
+        budget: so.pricing?.itemsTotal || 0,
+        isUrgent: false,
+        pickupAddress: so.shopName || 'Partner Store',
+        dropAddress: so.customer?.address || 'Melapalayam',
+        status: mappedStatus,
+        assignedRider:
+          so.rider && so.rider.name
+            ? { _id: so.rider.riderId || '', name: so.rider.name, phone: so.rider.phone || '' }
+            : null,
+        deliveryPin: so.customerDeliveryPin || '0000',
+        isOtpBypassed: false,
+        estimatedDistanceKm: so.pricing?.distanceKm || 1.5,
+        fare: so.pricing?.grandTotal || 0,
+        paymentMode: so.paymentMethod || 'Cash on Delivery',
+        createdAt: so.createdAt,
+        completedAt: so.deliveredAt || null,
+      };
+    });
+
+    const orders = [...v1Orders, ...mappedStoreOrders].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+
     return res.status(200).json({ success: true, orders });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
