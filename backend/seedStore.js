@@ -11679,23 +11679,24 @@ const shopsData = [
   },
   {
     "shopId": "fastfood-1",
-    "name": "Melapalayam Fast Food Corner",
+    "name": "KSP Fast Food",
     "username": "fastfood1",
     "password": "f001",
     "category": "Fast Food",
-    "badge": "FF",
-    "area": "Bazaar Main Road",
-    "landmark": "Bazaar Main Road, Melapalayam",
+    "badge": "KSP",
+    "area": "Kurichi Bypass",
+    "landmark": "Kurichi Bypass, Melapalayam",
     "phone": "+91 98421 11231",
-    "openTime": "16:00",
-    "closeTime": "23:00",
-    "hours": "4:00 PM – 11:00 PM",
-    "distanceKm": 0.7,
+    "openTime": "17:00",
+    "closeTime": "22:00",
+    "hours": "5:00 PM – 10:00 PM (Sun Holiday)",
+    "sundayHoliday": true,
+    "distanceKm": 0.9,
     "deliveryTime": "15 mins",
     "baseFee": 24,
-    "rating": "4.6",
-    "fallbackColor": "#DC2626",
-    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909778/zippo-store/Missing_Items_Pack/Street_Food/kalan.jpg",
+    "rating": "4.7",
+    "fallbackColor": "#5C2D16",
+    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081671/zippo-store/Fast_Food/ksp_fast_food_profile.jpg",
     "subCategories": [
       "Street Food",
       "Fried Rice",
@@ -11704,10 +11705,36 @@ const shopsData = [
     "products": [
       {
         "id": "ff1-1",
-        "name": "Kalan (காளான்)",
+        "name": "Masal Puri (Half) (மசால் பூரி)",
+        "subCategory": "Street Food",
+        "desc": "Hot crushed puris topped with spiced peas masala, onions & sev.",
+        "unitLabel": "Half Plate",
+        "price": 30,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081673/zippo-store/Fast_Food/masal_puri.jpg"
+      },
+      {
+        "id": "ff1-2",
+        "name": "Masal Puri (Full) (மசால் பூரி)",
+        "subCategory": "Street Food",
+        "desc": "Full plate hot masal puri with rich peas masala, onion & sev.",
+        "unitLabel": "Full Plate",
+        "price": 50,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081673/zippo-store/Fast_Food/masal_puri.jpg"
+      },
+      {
+        "id": "ff1-3",
+        "name": "Kalan (Half) (காளான்)",
         "subCategory": "Street Food",
         "desc": "Hot crispy street-style mushroom kalan masala.",
-        "unitLabel": "1 Plate",
+        "unitLabel": "Half Plate",
         "price": 40,
         "weightSplit": false,
         "isHeavy": false,
@@ -11716,47 +11743,99 @@ const shopsData = [
         "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909778/zippo-store/Missing_Items_Pack/Street_Food/kalan.jpg"
       },
       {
-        "id": "ff1-2",
-        "name": "Pani Puri (பானி பூரி)",
+        "id": "ff1-4",
+        "name": "Kalan (Full) (காளான்)",
         "subCategory": "Street Food",
-        "desc": "Crispy puris stuffed with spiced potato & tangy mint pani.",
-        "unitLabel": "1 Plate (6 pcs)",
-        "price": 30,
+        "desc": "Full plate crispy street-style mushroom kalan masala.",
+        "unitLabel": "Full Plate",
+        "price": 50,
         "weightSplit": false,
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909779/zippo-store/Missing_Items_Pack/Street_Food/pani_puri.jpg"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909778/zippo-store/Missing_Items_Pack/Street_Food/kalan.jpg"
       },
       {
-        "id": "ff1-3",
-        "name": "Veg Fried Rice (வெஜ் ஃபிரைட் ரைஸ்)",
-        "subCategory": "Fried Rice",
-        "desc": "Wok-tossed aromatic veg fried rice with fresh veggies.",
+        "id": "ff1-5",
+        "name": "Egg Kalan (எக்காளான்)",
+        "subCategory": "Street Food",
+        "desc": "Crispy mushroom kalan stir-fried with scrambled egg & spices.",
         "unitLabel": "1 Plate",
-        "price": 70,
+        "price": 50,
         "weightSplit": false,
         "isHeavy": false,
         "inStock": true,
-        "fallbackColor": "#EA580C",
-        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081673/zippo-store/Fast_Food/egg_kalan.jpg"
       },
       {
-        "id": "ff1-4",
-        "name": "Egg Fried Rice (எக் ஃபிரைட் ரைஸ்)",
+        "id": "ff1-6",
+        "name": "Chilli Egg Kalan (சில்லி எக்காளான்)",
+        "subCategory": "Street Food",
+        "desc": "Spicy red chilli mushroom kalan tossed with egg & capsicum.",
+        "unitLabel": "1 Plate",
+        "price": 60,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081672/zippo-store/Fast_Food/chilli_egg_kalan.jpg"
+      },
+      {
+        "id": "ff1-7",
+        "name": "Veg Noodles (வெஜ் நூடுல்ஸ்)",
+        "subCategory": "Noodles",
+        "desc": "Wok-tossed spicy veg noodles.",
+        "unitLabel": "1 Plate",
+        "price": 80,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081672/zippo-store/Fast_Food/veg_noodles.jpg"
+      },
+      {
+        "id": "ff1-8",
+        "name": "Veg Fried Rice (வெஜ் பிரைடு ரைஸ்)",
         "subCategory": "Fried Rice",
-        "desc": "Street-style wok-tossed egg fried rice.",
+        "desc": "Wok-tossed aromatic veg fried rice with fresh veggies.",
         "unitLabel": "1 Plate",
         "price": 80,
         "weightSplit": false,
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081672/zippo-store/Fast_Food/veg_fried_rice.jpg"
       },
       {
-        "id": "ff1-5",
-        "name": "Chicken Fried Rice (சிக்கன் ஃபிரைட் ரைஸ்)",
+        "id": "ff1-9",
+        "name": "Egg Noodles (எக் நூடுல்ஸ்)",
+        "subCategory": "Noodles",
+        "desc": "Wok-tossed street-style egg noodles.",
+        "unitLabel": "1 Plate",
+        "price": 90,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540083/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/egg_noodles.jpg"
+      },
+      {
+        "id": "ff1-10",
+        "name": "Egg Fried Rice (எக் பிரைடு ரைஸ்)",
+        "subCategory": "Fried Rice",
+        "desc": "Street-style wok-tossed egg fried rice.",
+        "unitLabel": "1 Plate",
+        "price": 90,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EA580C",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540081/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/egg_fried_rice.jpg"
+      },
+      {
+        "id": "ff1-11",
+        "name": "Chicken Fried Rice (சிக்கன் பிரைடு ரைஸ்)",
         "subCategory": "Fried Rice",
         "desc": "Hot street-style chicken fried rice with spicy sauce.",
         "unitLabel": "1 Plate",
@@ -11765,36 +11844,10 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540079/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/chicken_fried_rice.jpg"
       },
       {
-        "id": "ff1-6",
-        "name": "Veg Noodles (வெஜ் நூடுல்ஸ்)",
-        "subCategory": "Noodles",
-        "desc": "Wok-tossed spicy veg noodles.",
-        "unitLabel": "1 Plate",
-        "price": 70,
-        "weightSplit": false,
-        "isHeavy": false,
-        "inStock": true,
-        "fallbackColor": "#B45309",
-        "imgUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
-      },
-      {
-        "id": "ff1-7",
-        "name": "Egg Noodles (எக் நூடுல்ஸ்)",
-        "subCategory": "Noodles",
-        "desc": "Wok-tossed street-style egg noodles.",
-        "unitLabel": "1 Plate",
-        "price": 80,
-        "weightSplit": false,
-        "isHeavy": false,
-        "inStock": true,
-        "fallbackColor": "#B45309",
-        "imgUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
-      },
-      {
-        "id": "ff1-8",
+        "id": "ff1-12",
         "name": "Chicken Noodles (சிக்கன் நூடுல்ஸ்)",
         "subCategory": "Noodles",
         "desc": "Spicy chicken noodles tossed on high flame.",
@@ -11804,29 +11857,30 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540079/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/chicken_noodles.jpg"
       }
     ]
   },
   {
     "shopId": "fastfood-2",
-    "name": "Bismillah Fast Food & Chats",
+    "name": "KS Fast Food",
     "username": "fastfood2",
     "password": "f002",
     "category": "Fast Food",
-    "badge": "BF",
-    "area": "Ambai Road",
-    "landmark": "Ambai Road, Melapalayam",
+    "badge": "KS",
+    "area": "Kurichi Bypass",
+    "landmark": "Kurichi Bypass, Melapalayam",
     "phone": "+91 98421 11232",
-    "openTime": "16:00",
-    "closeTime": "23:00",
-    "hours": "4:00 PM – 11:00 PM",
-    "distanceKm": 1.1,
+    "openTime": "17:00",
+    "closeTime": "22:00",
+    "hours": "5:00 PM – 10:00 PM",
+    "sundayHoliday": false,
+    "distanceKm": 0.9,
     "deliveryTime": "15 mins",
     "baseFee": 24,
     "rating": "4.7",
     "fallbackColor": "#EA580C",
-    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909779/zippo-store/Missing_Items_Pack/Street_Food/pani_puri.jpg",
+    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909778/zippo-store/Missing_Items_Pack/Street_Food/kalan.jpg",
     "subCategories": [
       "Street Food",
       "Fried Rice",
@@ -11835,10 +11889,36 @@ const shopsData = [
     "products": [
       {
         "id": "ff2-1",
-        "name": "Kalan (காளான்)",
+        "name": "Masal Puri (Half) (மசால் பூரி)",
+        "subCategory": "Street Food",
+        "desc": "Hot crushed puris topped with spiced peas masala, onions & sev.",
+        "unitLabel": "Half Plate",
+        "price": 30,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081673/zippo-store/Fast_Food/masal_puri.jpg"
+      },
+      {
+        "id": "ff2-2",
+        "name": "Masal Puri (Full) (மசால் பூரி)",
+        "subCategory": "Street Food",
+        "desc": "Full plate hot masal puri with rich peas masala, onion & sev.",
+        "unitLabel": "Full Plate",
+        "price": 50,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081673/zippo-store/Fast_Food/masal_puri.jpg"
+      },
+      {
+        "id": "ff2-3",
+        "name": "Kalan (Half) (காளான்)",
         "subCategory": "Street Food",
         "desc": "Hot crispy street-style mushroom kalan masala.",
-        "unitLabel": "1 Plate",
+        "unitLabel": "Half Plate",
         "price": 40,
         "weightSplit": false,
         "isHeavy": false,
@@ -11847,47 +11927,99 @@ const shopsData = [
         "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909778/zippo-store/Missing_Items_Pack/Street_Food/kalan.jpg"
       },
       {
-        "id": "ff2-2",
-        "name": "Pani Puri (பானி பூரி)",
+        "id": "ff2-4",
+        "name": "Kalan (Full) (காளான்)",
         "subCategory": "Street Food",
-        "desc": "Crispy puris stuffed with spiced potato & tangy mint pani.",
-        "unitLabel": "1 Plate (6 pcs)",
-        "price": 30,
+        "desc": "Full plate crispy street-style mushroom kalan masala.",
+        "unitLabel": "Full Plate",
+        "price": 50,
         "weightSplit": false,
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#DC2626",
-        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909779/zippo-store/Missing_Items_Pack/Street_Food/pani_puri.jpg"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1796909778/zippo-store/Missing_Items_Pack/Street_Food/kalan.jpg"
       },
       {
-        "id": "ff2-3",
-        "name": "Veg Fried Rice (வெஜ் ஃபிரைட் ரைஸ்)",
-        "subCategory": "Fried Rice",
-        "desc": "Wok-tossed aromatic veg fried rice with fresh veggies.",
+        "id": "ff2-5",
+        "name": "Egg Kalan (எக்காளான்)",
+        "subCategory": "Street Food",
+        "desc": "Crispy mushroom kalan stir-fried with scrambled egg & spices.",
         "unitLabel": "1 Plate",
-        "price": 70,
+        "price": 50,
         "weightSplit": false,
         "isHeavy": false,
         "inStock": true,
-        "fallbackColor": "#EA580C",
-        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081673/zippo-store/Fast_Food/egg_kalan.jpg"
       },
       {
-        "id": "ff2-4",
-        "name": "Egg Fried Rice (எக் ஃபிரைட் ரைஸ்)",
+        "id": "ff2-6",
+        "name": "Chilli Egg Kalan (சில்லி எக்காளான்)",
+        "subCategory": "Street Food",
+        "desc": "Spicy red chilli mushroom kalan tossed with egg & capsicum.",
+        "unitLabel": "1 Plate",
+        "price": 60,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#DC2626",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081672/zippo-store/Fast_Food/chilli_egg_kalan.jpg"
+      },
+      {
+        "id": "ff2-7",
+        "name": "Veg Noodles (வெஜ் நூடுல்ஸ்)",
+        "subCategory": "Noodles",
+        "desc": "Wok-tossed spicy veg noodles.",
+        "unitLabel": "1 Plate",
+        "price": 80,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081672/zippo-store/Fast_Food/veg_noodles.jpg"
+      },
+      {
+        "id": "ff2-8",
+        "name": "Veg Fried Rice (வெஜ் பிரைடு ரைஸ்)",
         "subCategory": "Fried Rice",
-        "desc": "Street-style wok-tossed egg fried rice.",
+        "desc": "Wok-tossed aromatic veg fried rice with fresh veggies.",
         "unitLabel": "1 Plate",
         "price": 80,
         "weightSplit": false,
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081672/zippo-store/Fast_Food/veg_fried_rice.jpg"
       },
       {
-        "id": "ff2-5",
-        "name": "Chicken Fried Rice (சிக்கன் ஃபிரைட் ரைஸ்)",
+        "id": "ff2-9",
+        "name": "Egg Noodles (எக் நூடுல்ஸ்)",
+        "subCategory": "Noodles",
+        "desc": "Wok-tossed street-style egg noodles.",
+        "unitLabel": "1 Plate",
+        "price": 90,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#B45309",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540083/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/egg_noodles.jpg"
+      },
+      {
+        "id": "ff2-10",
+        "name": "Egg Fried Rice (எக் பிரைடு ரைஸ்)",
+        "subCategory": "Fried Rice",
+        "desc": "Street-style wok-tossed egg fried rice.",
+        "unitLabel": "1 Plate",
+        "price": 90,
+        "weightSplit": false,
+        "isHeavy": false,
+        "inStock": true,
+        "fallbackColor": "#EA580C",
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540081/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/egg_fried_rice.jpg"
+      },
+      {
+        "id": "ff2-11",
+        "name": "Chicken Fried Rice (சிக்கன் பிரைடு ரைஸ்)",
         "subCategory": "Fried Rice",
         "desc": "Hot street-style chicken fried rice with spicy sauce.",
         "unitLabel": "1 Plate",
@@ -11896,36 +12028,10 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540079/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/chicken_fried_rice.jpg"
       },
       {
-        "id": "ff2-6",
-        "name": "Veg Noodles (வெஜ் நூடுல்ஸ்)",
-        "subCategory": "Noodles",
-        "desc": "Wok-tossed spicy veg noodles.",
-        "unitLabel": "1 Plate",
-        "price": 70,
-        "weightSplit": false,
-        "isHeavy": false,
-        "inStock": true,
-        "fallbackColor": "#B45309",
-        "imgUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
-      },
-      {
-        "id": "ff2-7",
-        "name": "Egg Noodles (எக் நூடுல்ஸ்)",
-        "subCategory": "Noodles",
-        "desc": "Wok-tossed street-style egg noodles.",
-        "unitLabel": "1 Plate",
-        "price": 80,
-        "weightSplit": false,
-        "isHeavy": false,
-        "inStock": true,
-        "fallbackColor": "#B45309",
-        "imgUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
-      },
-      {
-        "id": "ff2-8",
+        "id": "ff2-12",
         "name": "Chicken Noodles (சிக்கன் நூடுல்ஸ்)",
         "subCategory": "Noodles",
         "desc": "Spicy chicken noodles tossed on high flame.",
@@ -11935,7 +12041,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540079/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/chicken_noodles.jpg"
       }
     ]
   },
@@ -11957,7 +12063,7 @@ const shopsData = [
     "baseFee": 24,
     "rating": "4.5",
     "fallbackColor": "#B45309",
-    "coverUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80",
+    "coverUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540079/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/chicken_noodles.jpg",
     "subCategories": [
       "Street Food",
       "Fried Rice",
@@ -12001,7 +12107,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081672/zippo-store/Fast_Food/veg_fried_rice.jpg"
       },
       {
         "id": "ff3-4",
@@ -12014,7 +12120,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540081/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/egg_fried_rice.jpg"
       },
       {
         "id": "ff3-5",
@@ -12027,7 +12133,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#EA580C",
-        "imgUrl": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540079/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/chicken_fried_rice.jpg"
       },
       {
         "id": "ff3-6",
@@ -12040,7 +12146,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1797081672/zippo-store/Fast_Food/veg_noodles.jpg"
       },
       {
         "id": "ff3-7",
@@ -12053,7 +12159,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540083/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/egg_noodles.jpg"
       },
       {
         "id": "ff3-8",
@@ -12066,7 +12172,7 @@ const shopsData = [
         "isHeavy": false,
         "inStock": true,
         "fallbackColor": "#B45309",
-        "imgUrl": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"
+        "imgUrl": "https://res.cloudinary.com/pyinpnev/image/upload/v1795540079/zippo-store/Hotel_Menu/Fried_Rice_Noodles_Biryani/chicken_noodles.jpg"
       }
     ]
   },

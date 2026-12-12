@@ -123,6 +123,7 @@ class StoreShopItem {
   final Map<String, Map<String, String>> subCategoryTimings;
   final String fridayClosedStart;
   final String fridayClosedEnd;
+  final bool sundayHoliday;
 
   StoreShopItem({
     required this.shopId,
@@ -148,6 +149,7 @@ class StoreShopItem {
     this.subCategoryTimings = const {},
     this.fridayClosedStart = '',
     this.fridayClosedEnd = '',
+    this.sundayHoliday = false,
   });
 
   bool get isSubscribed =>
@@ -218,9 +220,16 @@ class StoreShopItem {
     return cur >= sMin && cur <= eMin;
   }
 
+  bool get isClosedForSundayHoliday {
+    if (!sundayHoliday) return false;
+    final ist = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    return ist.weekday == DateTime.sunday;
+  }
+
   bool get isOpenNow {
     if (isManuallyClosed) return false;
     if (isClosedForFridayPrayer) return false;
+    if (isClosedForSundayHoliday) return false;
     // Category-wise timings (e.g. Fresh Meat: Chicken, Mutton, Fish, Beef) take precedence over top single open/close
     if (subCategoryTimings.isNotEmpty) {
       return subCategoryTimings.keys.any((subCat) => isSubCategoryOpen(subCat));
@@ -329,6 +338,7 @@ class StoreShopItem {
       subCategoryTimings: parsedTimings,
       fridayClosedStart: json['fridayClosedStart']?.toString() ?? '',
       fridayClosedEnd: json['fridayClosedEnd']?.toString() ?? '',
+      sundayHoliday: json['sundayHoliday'] == true,
     );
   }
 }

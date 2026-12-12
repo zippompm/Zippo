@@ -152,6 +152,10 @@ const storeShopSchema = new mongoose.Schema(
       type: String,
       default: '', // Optional 24-hr HH:mm (e.g. '14:30')
     },
+    sundayHoliday: {
+      type: Boolean,
+      default: false,
+    },
     subCategoryTimings: {
       type: mongoose.Schema.Types.Mixed,
       default: undefined,

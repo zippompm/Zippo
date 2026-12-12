@@ -144,6 +144,24 @@ connectDB().then(async () => {
         }
       }
     }
+
+    // Sync KSP Fast Food & KS Fast Food if they still have placeholder names
+    const kspLive = await StoreShop.findOne({ shopId: 'fastfood-1' }).select('name').lean();
+    if (kspLive && kspLive.name === 'Melapalayam Fast Food Corner') {
+      const kspSeed = allSeedShops.find((s) => s.shopId === 'fastfood-1');
+      if (kspSeed) {
+        await StoreShop.findOneAndUpdate({ shopId: 'fastfood-1' }, { $set: kspSeed });
+        console.log('[Auto-Seed] ✅ Updated fastfood-1 to KSP Fast Food.');
+      }
+    }
+    const ksLive = await StoreShop.findOne({ shopId: 'fastfood-2' }).select('name').lean();
+    if (ksLive && ksLive.name === 'Bismillah Fast Food & Chats') {
+      const ksSeed = allSeedShops.find((s) => s.shopId === 'fastfood-2');
+      if (ksSeed) {
+        await StoreShop.findOneAndUpdate({ shopId: 'fastfood-2' }, { $set: ksSeed });
+        console.log('[Auto-Seed] ✅ Updated fastfood-2 to KS Fast Food.');
+      }
+    }
     cacheManager.delPrefix('store_shop');
   } catch (err) {
     console.error('[Auto-Seed Error]:', err.message);

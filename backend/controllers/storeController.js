@@ -202,6 +202,11 @@ function checkIsShopOpen(shop) {
   const ist = getISTDate();
   const currentMinutes = ist.getHours() * 60 + ist.getMinutes();
 
+  // Recurring Sunday holiday
+  if (shop.sundayHoliday && ist.getDay() === 0) {
+    return false;
+  }
+
   // Recurring Friday closure window (e.g. 12:00 PM – 2:30 PM Jummah prayer)
   if (
     ist.getDay() === 5 &&

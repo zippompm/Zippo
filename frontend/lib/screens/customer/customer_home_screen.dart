@@ -9744,7 +9744,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       child: Text(
                         shop.isClosedForFridayPrayer
                             ? 'Closed for Friday Prayer (12:00 PM – 2:30 PM)'
-                            : 'Shop Currently Closed • Opens at ${StoreShopItem.format12Hr(shop.openTime)}',
+                            : shop.isClosedForSundayHoliday
+                                ? 'Closed Today (Sunday Holiday)'
+                                : 'Shop Currently Closed • Opens at ${StoreShopItem.format12Hr(shop.openTime)}',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFBE123C)),
                       ),
                     ),
